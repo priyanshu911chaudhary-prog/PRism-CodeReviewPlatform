@@ -95,7 +95,6 @@ export function ProfilePage() {
         );
     }
 
-    const userInitials = name?.substring(0, 2).toUpperCase() || "US";
     const isUnchanged = name === profile?.name && email === profile?.email;
 
     return (

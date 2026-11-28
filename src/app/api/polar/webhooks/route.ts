@@ -1,3 +1,4 @@
+import { env } from "@/env";
 import { NextRequest, NextResponse } from "next/server";
 import { Webhook } from "standardwebhooks";
 import { prisma } from "@/lib/db";
@@ -15,7 +16,7 @@ export async function POST(req: NextRequest) {
     "webhook-signature": req.headers.get("webhook-signature") ?? "",
   };
 
-  const secret = process.env.POLAR_WEBHOOK_SECRET!;
+  const secret = env.POLAR_WEBHOOK_SECRET!;
 
   let event: { type: string; data: Record<string, unknown> };
   try {

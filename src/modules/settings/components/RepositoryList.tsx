@@ -26,7 +26,6 @@ import { toast } from "sonner";
 import {
     ExternalLink,
     Trash2,
-    AlertTriangle,
 } from "lucide-react";
 
 import {

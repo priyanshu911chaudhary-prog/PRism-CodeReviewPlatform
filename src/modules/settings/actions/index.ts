@@ -62,7 +62,7 @@ export async function updateUserProfile(
                 email:true,
             }
         })
-        revalidatePath("dashboard/settings","layout")
+        revalidatePath("/dashboard/settings","layout")
         return{
             success:true,
             message:"User profile updated successfully",
@@ -130,8 +130,8 @@ export async function disconnectRepository(repositoryId:string){
                 userId:session.user.id
             }
         })
-        revalidatePath("dashboard/settings","page")
-        revalidatePath("dashboard/repository","page")
+        revalidatePath("/dashboard/settings","page")
+        revalidatePath("/dashboard/repository","page")
         return {
             success:true,
             message:"Repository disconnected successfully",
@@ -168,8 +168,8 @@ export async function disconnectAllRepositories(){
                 userId:session.user.id
             }
         })
-        revalidatePath("dashboard/settings","page")
-        revalidatePath("dashboard/repository","page")
+        revalidatePath("/dashboard/settings","page")
+        revalidatePath("/dashboard/repository","page")
         return {
             success:true,
             message:"All repositories disconnected successfully",

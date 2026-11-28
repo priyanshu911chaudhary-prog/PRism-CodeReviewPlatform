@@ -10,7 +10,6 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
-import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert"
 import {
     AlertDialog,
     AlertDialogAction,
@@ -23,7 +22,7 @@ import {
     AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Skeleton } from "@/components/ui/skeleton"
-import { CheckCircle2, XCircle, AlertCircle, Sparkles, CreditCard, RefreshCw, Zap } from "lucide-react"
+import { CheckCircle2, XCircle, Sparkles, CreditCard, RefreshCw, Zap } from "lucide-react"
 import { PageHeader } from "@/components/PageHeader"
 import { ErrorState } from "@/components/ErrorState"
 

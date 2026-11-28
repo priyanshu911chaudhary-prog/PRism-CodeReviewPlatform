@@ -1,3 +1,4 @@
+import { env } from "@/env";
 import { Octokit } from "octokit"
 import { auth } from "@/lib/auth"
 import prisma from "@/lib/db"
@@ -5,7 +6,7 @@ import { headers } from "next/headers"
 
 export const getGithubToken = async () => {
     try {
-        if (process.env.NEXT_PUBLIC_DEMO_MODE === "true") {
+        if (env.NEXT_PUBLIC_DEMO_MODE === "true") {
             return "demo_token";
         }
         const session = await auth.api.getSession({
@@ -41,7 +42,7 @@ export const getGithubToken = async () => {
 }
 
 export async function fetchUserContribution(token: string, username: string) {
-    if (process.env.NEXT_PUBLIC_DEMO_MODE === "true") {
+    if (env.NEXT_PUBLIC_DEMO_MODE === "true") {
         const weeks = [];
         const now = new Date();
         for (let w = 0; w < 52; w++) {
@@ -112,7 +113,7 @@ export async function fetchUserContribution(token: string, username: string) {
 
 export const getRepositories = async (page: number = 1, perPage: number = 10) => {
     try {
-        if (process.env.NEXT_PUBLIC_DEMO_MODE === "true") {
+        if (env.NEXT_PUBLIC_DEMO_MODE === "true") {
             const dbRepos = await prisma.repository.findMany({
                 take: perPage,
                 skip: (page - 1) * perPage,
@@ -152,7 +153,7 @@ export const createWebhook = async (owner: string, repo: string) => {
     const octokit = new Octokit({
         auth: token
     });
-    const webhookURL = `${process.env.NEXT_PUBLIC_APP_BASE_URL}/api/webhooks/github`;
+    const webhookURL = `${env.NEXT_PUBLIC_APP_BASE_URL}/api/webhooks/github`;
     const { data: hooks } = await octokit.rest.repos.listWebhooks({
         owner,
         repo,
@@ -180,7 +181,7 @@ export const deleteWebhook = async (owner: string, repo: string) => {
     const octokit = new Octokit({
         auth: token
     });
-    const webhookURL = `${process.env.NEXT_PUBLIC_APP_BASE_URL}/api/webhooks/github`;
+    const webhookURL = `${env.NEXT_PUBLIC_APP_BASE_URL}/api/webhooks/github`;
     try {
         const { data: hooks } = await octokit.rest.repos.listWebhooks({
             owner,

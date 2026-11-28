@@ -1,5 +1,6 @@
 "use server"
 
+import { env } from "@/env";
 import { fetchUserContribution, getGithubToken } from "@/modules/github/lib/github"
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
@@ -19,7 +20,7 @@ export async function getContributionStats() {
         const token = await getGithubToken()
 
         let username = "demo_user";
-        if (process.env.NEXT_PUBLIC_DEMO_MODE !== "true") {
+        if (env.NEXT_PUBLIC_DEMO_MODE !== "true") {
             const octokit = new Octokit({ auth: token })
             const { data: user } = await octokit.rest.users.getAuthenticated()
             username = user.login;
@@ -63,7 +64,7 @@ export async function getDashboardStats() {
         const token = await getGithubToken()
         const octokit = new Octokit({ auth: token })
 
-        const { data: user } = process.env.NEXT_PUBLIC_DEMO_MODE === "true" 
+        const { data: user } = env.NEXT_PUBLIC_DEMO_MODE === "true"
             ? { data: { login: "demo-user" } } 
             : await octokit.rest.users.getAuthenticated()
 
@@ -76,7 +77,7 @@ export async function getDashboardStats() {
         const totalCommits = calendar?.totalContributions || 0
 
         let totalPRs = 25;
-        if (process.env.NEXT_PUBLIC_DEMO_MODE !== "true") {
+        if (env.NEXT_PUBLIC_DEMO_MODE !== "true") {
             const { data: prs } = await octokit.rest.search.issuesAndPullRequests({
                 q: `author:${user.login} type:pr`,
                 sort: "created",
@@ -126,7 +127,7 @@ export async function getMonthlyActivity() {
         const token = await getGithubToken()
         const octokit = new Octokit({ auth: token })
 
-        const { data: user } = process.env.NEXT_PUBLIC_DEMO_MODE === "true" 
+        const { data: user } = env.NEXT_PUBLIC_DEMO_MODE === "true"
             ? { data: { login: "demo-user" } } 
             : await octokit.rest.users.getAuthenticated()
 
@@ -205,7 +206,7 @@ export async function getMonthlyActivity() {
             }
         })
 
-        if (process.env.NEXT_PUBLIC_DEMO_MODE === "true") {
+        if (env.NEXT_PUBLIC_DEMO_MODE === "true") {
             Object.keys(monthlyData).forEach(key => {
                 monthlyData[key].prs = Math.floor(Math.random() * 10) + 1;
             });
@@ -236,4 +237,3 @@ export async function getMonthlyActivity() {
         return [];
     }
 }
-

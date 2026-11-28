@@ -1,7 +1,6 @@
 import React from "react";
 import { GithubLight } from "@/components/ui/svgs/githubLight";
 import { GithubDark } from "@/components/ui/svgs/githubDark";
-import { Separator } from "@/components/ui/separator";
 import { LogoHorizontal } from "@/components/Logo";
 
 export default function Footer() {
