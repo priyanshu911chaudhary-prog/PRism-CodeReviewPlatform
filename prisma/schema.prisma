@@ -30,6 +30,7 @@ model User {
 
   polarCustomerId String? @unique
   polarSubscriptionId String? @unique
+  paidThrough DateTime?
 
   @@map("user")
 }

@@ -35,10 +35,13 @@ const TIER_LIMITS = {
 export async function getUserTier(userId: string): Promise<SubscriptionTier> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { subscriptionTier: true },
+    select: { subscriptionTier: true, paidThrough: true },
   });
 
-  return (user?.subscriptionTier as SubscriptionTier) || "FREE";
+  return user?.subscriptionTier === "PRO" &&
+    (!user.paidThrough || user.paidThrough > new Date())
+    ? "PRO"
+    : "FREE";
 }
 
 async function getUserUsage(userId: string) {
@@ -171,32 +174,4 @@ export async function getRemainingLimits(userId: string): Promise<UserLimits> {
   }
 
   return limits;
-}
-
-export async function updateUserTier(
-  userId: string,
-  tier: SubscriptionTier,
-  status: SubscriptionStatus,
-  polarSubscriptionId?: string,
-): Promise<void> {
-  await prisma.user.update({
-    where: { id: userId },
-    data: {
-      subscriptionTier: tier,
-      subscriptionStatus: status,
-      polarSubscriptionId: polarSubscriptionId,
-    },
-  });
-}
-
-export async function updatePolarCustomerId(
-  userId: string,
-  polarCustomerId: string,
-): Promise<void> {
-  await prisma.user.update({
-    where: { id: userId },
-    data: {
-      polarCustomerId,
-    },
-  });
 }
