@@ -34,7 +34,10 @@ export async function POST(req: Request) {
       subscription.product.id !== subscription.productId)
   )
     return new Response(null, { status: 400 });
-  if (event.type === "customer.created" && !event.data.id)
+  if (
+    event.type === "customer.created" &&
+    (!event.data.id || !event.data.externalId)
+  )
     return new Response(null, { status: 400 });
   try {
     await prisma.$transaction(
@@ -55,7 +58,13 @@ export async function POST(req: Request) {
         if (!receipt.count) return;
         if (event.type === "customer.created") {
           const updated = await tx.user.updateMany({
-            where: { email: event.data.email ?? "" },
+            where: {
+              id: event.data.externalId!,
+              OR: [
+                { polarCustomerId: null },
+                { polarCustomerId: event.data.id },
+              ],
+            },
             data: { polarCustomerId: event.data.id },
           });
           if (!updated.count) throw new UnmatchedCustomer();

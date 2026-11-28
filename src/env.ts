@@ -6,6 +6,8 @@ const schema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   NEXT_PUBLIC_APP_BASE_URL: httpUrl,
   NEXT_PUBLIC_DEMO_MODE: z.enum(["true", "false"]).default("false"),
+  SMTP_URL: z.url({ protocol: /^smtps?$/ }),
+  SMTP_FROM: z.email(),
   BETTER_AUTH_SECRET: z.string().min(32),
   GITHUB_CLIENT_ID: required,
   GITHUB_CLIENT_SECRET: required,
