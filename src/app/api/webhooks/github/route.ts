@@ -1,46 +1,43 @@
-import { reviewPullRequest } from "@/modules/ai/lib/dispatch";
-import { NextResponse, NextRequest } from "next/server";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { z } from "zod";
+import { env } from "@/env";
+import { acceptDelivery } from "@/modules/github/lib/delivery";
 
-export async function POST(request: NextRequest) {
+const pullRequest = z.object({
+  action: z.string().min(1),
+  number: z.int().positive(),
+  repository: z.object({ full_name: z.string().regex(/^[\w.-]+\/[\w.-]+$/) }),
+});
+export async function POST(req: Request) {
+  const body = Buffer.from(await req.arrayBuffer());
+  const header = req.headers.get("x-hub-signature-256") ?? "";
+  const expected = createHmac("sha256", env.GITHUB_WEBHOOK_SECRET)
+    .update(body)
+    .digest();
+  if (
+    !/^sha256=[a-f0-9]{64}$/.test(header) ||
+    !timingSafeEqual(expected, Buffer.from(header.slice(7), "hex"))
+  )
+    return new Response(null, { status: 401 });
+  const delivery = z.uuid().safeParse(req.headers.get("x-github-delivery"));
+  if (!delivery.success) return new Response(null, { status: 400 });
+  let payload: unknown;
   try {
-    const body = await request.json();
-    const event = request.headers.get("x-github-event");
-    if (event === "ping") {
-      return NextResponse.json({ message: "Pong" }, { status: 200 });
-    }
-
-    if (event === "pull_request") {
-      const action = body.action;
-      const repo = body.repository.full_name;
-      const prNumber = body.number;
-
-      const [owner, repoName] = repo.split("/");
-
-      if (action === "opened" || action === "synchronize") {
-        reviewPullRequest(owner, repoName, prNumber)
-          .then(() => {
-            console.log(
-              `PR reviewed successfully for ${owner}/${repoName}#${prNumber}`,
-            );
-          })
-          .catch((err) => {
-            console.log(
-              `Error reviewing PR for ${owner}/${repoName}#${prNumber}`,
-              err,
-            );
-          });
-      }
-    }
-
-    return NextResponse.json(
-      { message: "Event processed successfully" },
-      { status: 200 },
-    );
-  } catch (err) {
-    console.log("Error processing github webhook", err);
-    return NextResponse.json(
-      { message: "Error processing webhook", error: String(err) },
-      { status: 500 },
-    );
+    payload = JSON.parse(body.toString("utf8"));
+  } catch {
+    return new Response(null, { status: 400 });
   }
+  if (req.headers.get("x-github-event") !== "pull_request")
+    return new Response(null, { status: 200 });
+  const result = pullRequest.safeParse(payload);
+  if (!result.success) return new Response(null, { status: 400 });
+  if (["opened", "synchronize"].includes(result.data.action)) {
+    const [owner, repo] = result.data.repository.full_name.split("/");
+    try {
+      await acceptDelivery(delivery.data, owner, repo, result.data.number);
+    } catch {
+      return new Response(null, { status: 503 });
+    }
+  }
+  return new Response(null, { status: 200 });
 }

@@ -9,6 +9,7 @@ const schema = z.object({
   SMTP_URL: z.url({ protocol: /^smtps?$/ }),
   SMTP_FROM: z.email(),
   BETTER_AUTH_SECRET: z.string().min(32),
+  GITHUB_WEBHOOK_SECRET: z.string().min(32),
   GITHUB_CLIENT_ID: required,
   GITHUB_CLIENT_SECRET: required,
   PINECONE_API_KEY: required,

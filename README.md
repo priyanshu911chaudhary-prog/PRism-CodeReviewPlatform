@@ -23,3 +23,9 @@ Install generates the Prisma client and configures Git hooks. Typecheck generate
 For live features, configure a PostgreSQL database and replace the example values with credentials for GitHub OAuth, Gemini, Pinecone and Polar. Generate a private random Better Auth secret (at least 32 characters). Set the public URL to the origin of your deployment and use that origin for callbacks. Choose the matching Polar server and product ID. Supply hosted Inngest keys or use a local Inngest dev server. See [.env.example](.env.example) for variable names. The application validates configuration on startup.
 
 Run `npx prisma migrate deploy` against the intended database, then `npm run dev`. Open [localhost:3000](http://localhost:3000). For a production build use `npm run build` followed by `npm start`.
+
+## Existing connections
+
+Before enabling the signed GitHub receiver, set a private random `GITHUB_WEBHOOK_SECRET` of at least 32 characters, apply migrations with `npx prisma migrate deploy`, and run `npx tsx scripts/migrate-github-hooks.ts` with deployment credentials. The script updates hooks matching the configured callback URL and reports failed repositories for retry. Deploy the receiver and sync the Inngest functions. Redeliver PR webhooks that failed during the transition.
+
+Set `SMTP_URL` and `SMTP_FROM` to a working mail transport for Better Auth email-change confirmations. Reconcile existing subscriptions after migration to populate their paid-through dates.

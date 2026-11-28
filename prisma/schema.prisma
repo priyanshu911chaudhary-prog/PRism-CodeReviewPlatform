@@ -139,3 +139,8 @@ model PolarWebhookEvent {
   @@index([subscriptionId, eventTime, precedence])
   processedAt DateTime @default(now())
 }
+
+model GithubDelivery {
+  id String @id
+  receivedAt DateTime @default(now())
+}

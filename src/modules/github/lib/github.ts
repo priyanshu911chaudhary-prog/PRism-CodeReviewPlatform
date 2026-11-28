@@ -1,3 +1,4 @@
+import { configureReviewHook } from "./signing";
 import { env } from "@/env";
 import { Octokit } from "octokit";
 import { auth } from "@/lib/auth";
@@ -166,26 +167,14 @@ export const createWebhook = async (owner: string, repo: string) => {
     auth: token,
   });
   const webhookURL = `${env.NEXT_PUBLIC_APP_BASE_URL}/api/webhooks/github`;
-  const { data: hooks } = await octokit.rest.repos.listWebhooks({
+  return configureReviewHook(
+    octokit,
     owner,
     repo,
-  });
-  const existingHook = hooks.find((hook) => hook.config.url === webhookURL);
-  if (existingHook) {
-    console.log("Webhook already exists");
-    return existingHook;
-  }
-  const { data } = await octokit.rest.repos.createWebhook({
-    owner,
-    repo,
-    config: {
-      url: webhookURL,
-      content_type: "json",
-    },
-    events: ["push", "pull_request"],
-    active: true,
-  });
-  return data;
+    webhookURL,
+    env.GITHUB_WEBHOOK_SECRET,
+    true,
+  );
 };
 
 export const deleteWebhook = async (owner: string, repo: string) => {
