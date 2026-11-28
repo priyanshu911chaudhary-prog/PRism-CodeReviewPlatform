@@ -1,106 +1,57 @@
+import { validateEvent } from "@polar-sh/sdk/webhooks";
 import { env } from "@/env";
-import { NextRequest, NextResponse } from "next/server";
-import { Webhook } from "standardwebhooks";
 import { prisma } from "@/lib/db";
-import {
-  updateUserTier,
-  updatePolarCustomerId,
-  SubscriptionTier,
-} from "@/modules/payment/lib/subscription";
 
-export async function POST(req: NextRequest) {
-  const body = await req.text();
-  const headers = {
-    "webhook-id": req.headers.get("webhook-id") ?? "",
-    "webhook-timestamp": req.headers.get("webhook-timestamp") ?? "",
-    "webhook-signature": req.headers.get("webhook-signature") ?? "",
-  };
-
-  const secret = env.POLAR_WEBHOOK_SECRET!;
-
-  let event: { type: string; data: Record<string, unknown> };
+export async function POST(req: Request) {
+  let event: ReturnType<typeof validateEvent>;
   try {
-    const wh = new Webhook(secret);
-    event = wh.verify(body, headers) as typeof event;
-  } catch {
-    return NextResponse.json(
-      { error: "Invalid webhook signature" },
-      { status: 400 }
+    event = validateEvent(
+      await req.text(),
+      Object.fromEntries(req.headers),
+      env.POLAR_WEBHOOK_SECRET,
     );
-  }
-
-  try {
-    switch (event.type) {
-      case "subscription.active": {
-        const customerId = event.data.customerId as string;
-
-        const user = await prisma.user.findFirst({
-          where: { polarCustomerId: customerId },
-        });
-
-        if (!user) break;
-
-        await updateUserTier(user.id, "PRO", "ACTIVE", event.data.id as string);
-        break;
-      }
-
-      case "subscription.canceled": {
-        const customerId = event.data.customerId as string;
-
-        const user = await prisma.user.findFirst({
-          where: { polarCustomerId: customerId },
-        });
-
-        if (!user) break;
-
-        await updateUserTier(
-          user.id,
-          user.subscriptionTier as SubscriptionTier,
-          "CANCELED",
-          event.data.id as string
-        );
-        break;
-      }
-
-      case "subscription.revoked": {
-        const customerId = event.data.customerId as string;
-
-        const user = await prisma.user.findFirst({
-          where: { polarCustomerId: customerId },
-        });
-
-        if (!user) break;
-
-        await updateUserTier(user.id, "FREE", "EXPIRED");
-        break;
-      }
-
-      case "order.paid": {
-        break;
-      }
-
-      case "customer.created": {
-        if (!event.data.email) break;
-
-        const user = await prisma.user.findUnique({
-          where: { email: event.data.email as string },
-        });
-
-        if (!user) break;
-
-        await updatePolarCustomerId(user.id, event.data.id as string);
-        break;
-      }
-
-      default:
-        break;
-    }
   } catch {
-    return NextResponse.json(
-      { error: "Webhook processing failed" },
-      { status: 500 }
-    );
+    return Response.json({ error: "Invalid Polar delivery" }, { status: 400 });
   }
-
-  return NextResponse.json({ received: true });
+  if (event.type === "customer.created") {
+    const { email, id } = event.data;
+    if (!id || !email) return new Response(null, { status: 400 });
+    const user = await prisma.user.updateMany({
+      where: { email },
+      data: { polarCustomerId: id },
+    });
+    return new Response(null, { status: user.count ? 200 : 409 });
+  }
+  if (
+    event.type !== "subscription.active" &&
+    event.type !== "subscription.canceled" &&
+    event.type !== "subscription.revoked"
+  )
+    return new Response(null, { status: 200 });
+  const sub = event.data;
+  if (!sub.customerId || sub.customerId !== sub.customer.id)
+    return new Response(null, { status: 400 });
+  const user = await prisma.user.findUnique({
+    where: { polarCustomerId: sub.customerId },
+  });
+  if (!user) return new Response(null, { status: 409 });
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      polarSubscriptionId: sub.id,
+      subscriptionTier:
+        event.type === "subscription.revoked"
+          ? "FREE"
+          : event.type === "subscription.active"
+            ? "PRO"
+            : user.subscriptionTier,
+      subscriptionStatus:
+        event.type === "subscription.revoked"
+          ? "EXPIRED"
+          : event.type === "subscription.active"
+            ? "ACTIVE"
+            : "CANCELED",
+    },
+  });
+  return new Response(null, { status: 200 });
 }
