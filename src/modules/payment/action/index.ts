@@ -86,6 +86,7 @@ export async function syncSubscriptionStatus() {
 
   try {
     // Fetch subscriptions from Polar
+    const observedAt = new Date();
     const result = await polarClient.subscriptions.list({
       customerId: user.polarCustomerId,
     });
@@ -97,7 +98,7 @@ export async function syncSubscriptionStatus() {
     );
     const write = await prisma.user.updateMany({
       where: { id: user.id, updatedAt: user.updatedAt },
-      data: state,
+      data: { ...state, billingUpdatedAt: observedAt },
     });
     if (!write.count)
       return {
@@ -161,7 +162,10 @@ export async function cancelSubscription() {
         polarSubscriptionId: subscription.id,
         updatedAt: user.updatedAt,
       },
-      data: state,
+      data: {
+        ...state,
+        billingUpdatedAt: subscription.modifiedAt ?? subscription.createdAt,
+      },
     });
     return {
       success: true,

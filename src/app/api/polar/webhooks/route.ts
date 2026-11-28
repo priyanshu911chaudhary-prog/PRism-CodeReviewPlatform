@@ -1,6 +1,12 @@
 import { validateEvent } from "@polar-sh/sdk/webhooks";
 import { env } from "@/env";
 import { prisma } from "@/lib/db";
+import {
+  entitlement,
+  freeEntitlement,
+} from "@/modules/payment/lib/entitlement";
+
+class UnmatchedCustomer extends Error {}
 
 export async function POST(req: Request) {
   let event: ReturnType<typeof validateEvent>;
@@ -11,47 +17,90 @@ export async function POST(req: Request) {
       env.POLAR_WEBHOOK_SECRET,
     );
   } catch {
-    return Response.json({ error: "Invalid Polar delivery" }, { status: 400 });
-  }
-  if (event.type === "customer.created") {
-    const { email, id } = event.data;
-    if (!id || !email) return new Response(null, { status: 400 });
-    const user = await prisma.user.updateMany({
-      where: { email },
-      data: { polarCustomerId: id },
-    });
-    return new Response(null, { status: user.count ? 200 : 409 });
-  }
-  if (
-    event.type !== "subscription.active" &&
-    event.type !== "subscription.canceled" &&
-    event.type !== "subscription.revoked"
-  )
-    return new Response(null, { status: 200 });
-  const sub = event.data;
-  if (!sub.customerId || sub.customerId !== sub.customer.id)
     return new Response(null, { status: 400 });
-  const user = await prisma.user.findUnique({
-    where: { polarCustomerId: sub.customerId },
-  });
-  if (!user) return new Response(null, { status: 409 });
-  await prisma.user.update({
-    where: { id: user.id },
-    data: {
-      polarSubscriptionId: sub.id,
-      subscriptionTier:
-        event.type === "subscription.revoked"
-          ? "FREE"
-          : event.type === "subscription.active"
-            ? "PRO"
-            : user.subscriptionTier,
-      subscriptionStatus:
-        event.type === "subscription.revoked"
-          ? "EXPIRED"
-          : event.type === "subscription.active"
-            ? "ACTIVE"
-            : "CANCELED",
-    },
-  });
+  }
+  const id = req.headers.get("webhook-id");
+  if (!id) return new Response(null, { status: 400 });
+  const subscription =
+    event.type === "subscription.active" ||
+    event.type === "subscription.canceled" ||
+    event.type === "subscription.revoked"
+      ? event.data
+      : null;
+  if (
+    subscription &&
+    (!subscription.customerId ||
+      subscription.customer.id !== subscription.customerId ||
+      subscription.product.id !== subscription.productId)
+  )
+    return new Response(null, { status: 400 });
+  if (event.type === "customer.created" && !event.data.id)
+    return new Response(null, { status: 400 });
+  try {
+    await prisma.$transaction(
+      async (tx) => {
+        const precedence =
+          event.type === "subscription.revoked"
+            ? 2
+            : Number(event.type === "subscription.canceled");
+        const receipt = await tx.polarWebhookEvent.createMany({
+          data: {
+            id,
+            subscriptionId: subscription?.id,
+            eventTime: event.timestamp,
+            precedence,
+          },
+          skipDuplicates: true,
+        });
+        if (!receipt.count) return;
+        if (event.type === "customer.created") {
+          const updated = await tx.user.updateMany({
+            where: { email: event.data.email ?? "" },
+            data: { polarCustomerId: event.data.id },
+          });
+          if (!updated.count) throw new UnmatchedCustomer();
+          return;
+        }
+        if (!subscription || subscription.productId !== env.POLAR_PRODUCT_ID)
+          return;
+        const user = await tx.user.findUnique({
+          where: { polarCustomerId: subscription.customerId },
+        });
+        if (!user) throw new UnmatchedCustomer();
+        const superseded = await tx.polarWebhookEvent.count({
+          where: {
+            subscriptionId: subscription.id,
+            OR: [
+              { eventTime: { gt: event.timestamp } },
+              { eventTime: event.timestamp, precedence: { gt: precedence } },
+            ],
+          },
+        });
+        if (
+          superseded ||
+          (user.billingUpdatedAt && user.billingUpdatedAt > event.timestamp)
+        )
+          return;
+        if (
+          event.type !== "subscription.active" &&
+          subscription.id !== user.polarSubscriptionId
+        )
+          return;
+        const state =
+          event.type === "subscription.revoked"
+            ? freeEntitlement
+            : entitlement(subscription, env.POLAR_PRODUCT_ID, new Date());
+        await tx.user.update({
+          where: { id: user.id },
+          data: { ...state, billingUpdatedAt: event.timestamp },
+        });
+      },
+      { isolationLevel: "Serializable" },
+    );
+  } catch (error) {
+    return new Response(null, {
+      status: error instanceof UnmatchedCustomer ? 409 : 503,
+    });
+  }
   return new Response(null, { status: 200 });
 }
