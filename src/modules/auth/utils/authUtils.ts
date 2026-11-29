@@ -2,16 +2,18 @@
 
 import {auth} from "@/lib/auth"
 import {headers} from "next/headers"
-import {redirect} from "next/navigation"
+import {redirect, unstable_rethrow} from "next/navigation"
 
 export const requireAuth=async()=>{
 
     let session;
+    const requestHeaders = await headers();
     try {
         session=await auth.api.getSession({
-            headers:await headers()
+            headers:requestHeaders
         })
     } catch (err) {
+        unstable_rethrow(err);
         console.error("[requireAuth] Failed to get session:", err);
         session = null;
     }
@@ -26,11 +28,13 @@ export const requireAuth=async()=>{
 export const requireUnAuth=async()=>{
     
     let session;
+    const requestHeaders = await headers();
     try {
         session=await auth.api.getSession({
-            headers:await headers()
+            headers:requestHeaders
         })
     } catch (err) {
+        unstable_rethrow(err);
         console.error("[requireUnAuth] Failed to get session:", err);
         session = null;
     }

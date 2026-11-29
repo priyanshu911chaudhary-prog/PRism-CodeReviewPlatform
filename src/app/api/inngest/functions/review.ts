@@ -2,7 +2,7 @@ import {inngest} from "../../../../inngest/client";
 import {getDiff} from "../../../../modules/github/lib/github"
 import { retrieveContext } from "../../../../modules/ai/lib/rag";
 import { generateText } from "ai";
-import {google} from "@ai-sdk/google";
+import {google} from "@/lib/ai";
 import prisma from "../../../../lib/db";
 import { postReviewComment } from "../../../../modules/github/lib/github";
 

@@ -147,18 +147,20 @@ export default function PipelineSection() {
             <div className="flex flex-col md:flex-row gap-8 md:gap-12 items-start">
                 <div className="w-full md:w-1/3 md:sticky md:top-24 space-y-2">
                     {steps.map((step) => (
-                        <div 
+                        <button
+                            type="button"
+                            aria-pressed={activeStep === step.id}
                             key={step.id}
-                            className={`p-4 rounded-lg cursor-pointer transition-colors ${activeStep === step.id ? 'bg-muted' : 'hover:bg-muted/50'}`}
+                            className={`block w-full text-left p-4 rounded-lg cursor-pointer transition-colors ${activeStep === step.id ? 'bg-muted' : 'hover:bg-muted/50'}`}
                             onClick={() => setActiveStep(step.id)}
                         >
-                            <h3 className={`font-medium text-lg ${activeStep === step.id ? 'text-foreground' : 'text-muted-foreground'}`}>{step.title}</h3>
+                            <span className={`font-medium text-lg ${activeStep === step.id ? 'text-foreground' : 'text-muted-foreground'}`}>{step.title}</span>
                             {activeStep === step.id && (
-                                <p className="text-muted-foreground text-sm mt-2 leading-relaxed">
+                                <span className="block text-muted-foreground text-sm mt-2 leading-relaxed">
                                     {step.desc}
-                                </p>
+                                </span>
                             )}
-                        </div>
+                        </button>
                     ))}
                 </div>
                 

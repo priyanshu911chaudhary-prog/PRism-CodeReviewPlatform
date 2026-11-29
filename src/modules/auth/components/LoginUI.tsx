@@ -1,13 +1,15 @@
 "use client"
 
 import { authClient } from "@/lib/authClient"
+import { useRouter } from "next/navigation"
 import { useState } from "react"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { GithubLight } from "@/components/ui/svgs/githubLight"
 import { GithubDark } from "@/components/ui/svgs/githubDark"
 
 const LoginUI = () => {
+    const router = useRouter()
     const { signIn } = authClient
     const [isLoading, setIsLoading] = useState(false)
     const [error, setError] = useState<string | null>(null)
@@ -39,7 +41,7 @@ const LoginUI = () => {
                 setError("Failed to sign in with Demo Account. Please try again.")
                 setIsLoading(false)
             } else {
-                window.location.href = "/dashboard"
+                router.push("/dashboard")
             }
         } catch (error) {
             console.log("Error in Demo Login:", error)

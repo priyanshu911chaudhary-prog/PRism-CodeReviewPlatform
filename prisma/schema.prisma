@@ -30,6 +30,8 @@ model User {
 
   polarCustomerId String? @unique
   polarSubscriptionId String? @unique
+  paidThrough DateTime?
+  billingUpdatedAt DateTime?
 
   @@map("user")
 }
@@ -127,4 +129,18 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+model PolarWebhookEvent {
+  id String @id
+  subscriptionId String?
+  eventTime DateTime?
+  precedence Int @default(0)
+  @@index([subscriptionId, eventTime, precedence])
+  processedAt DateTime @default(now())
+}
+
+model GithubDelivery {
+  id String @id
+  receivedAt DateTime @default(now())
 }

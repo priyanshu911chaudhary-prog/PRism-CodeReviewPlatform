@@ -1,15 +1,15 @@
+import Link from "next/link";
+import { syncSubscriptionStatus } from "@/modules/payment/action";
+
 export const instant = false;
 
-import { redirect } from "next/navigation";
-
-export default async function SuccessPage({
-    searchParams,
-}: {
-    searchParams: Promise<{ checkout_id?: string }>;
-}) {
-    const params = await searchParams;
-    const checkoutId = params.checkout_id;
-
-    // Redirect to subscription page with success flag so it can sync
-    redirect(`/dashboard/subscription?success=${checkoutId || "true"}`);
+export default async function SuccessPage() {
+  const result = await syncSubscriptionStatus();
+  return (
+    <main>
+      <h1>Subscription status</h1>
+      <p>{result.success ? result.status : result.error || result.message}</p>
+      <Link href="/dashboard/subscription">View subscription</Link>
+    </main>
+  );
 }

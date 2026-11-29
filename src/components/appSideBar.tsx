@@ -7,8 +7,6 @@ import { BookOpen, Settings, Code2, MessageSquare, CreditCard, ChevronUp, User, 
 import { useTheme } from "next-themes"
 import { authClient } from "@/lib/authClient"
 
-import { GithubDark } from "@/components/ui/svgs/githubDark"
-import { GithubLight } from "@/components/ui/svgs/githubLight"
 import { LogoSymbol } from "@/components/Logo"
 
 import {

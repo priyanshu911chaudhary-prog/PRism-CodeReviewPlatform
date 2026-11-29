@@ -1,105 +1,115 @@
-import { NextRequest, NextResponse } from "next/server";
-import { Webhook } from "standardwebhooks";
+import { validateEvent } from "@polar-sh/sdk/webhooks";
+import { env } from "@/env";
 import { prisma } from "@/lib/db";
 import {
-  updateUserTier,
-  updatePolarCustomerId,
-  SubscriptionTier,
-} from "@/modules/payment/lib/subscription";
+  entitlement,
+  freeEntitlement,
+} from "@/modules/payment/lib/entitlement";
 
-export async function POST(req: NextRequest) {
-  const body = await req.text();
-  const headers = {
-    "webhook-id": req.headers.get("webhook-id") ?? "",
-    "webhook-timestamp": req.headers.get("webhook-timestamp") ?? "",
-    "webhook-signature": req.headers.get("webhook-signature") ?? "",
-  };
+class UnmatchedCustomer extends Error {}
 
-  const secret = process.env.POLAR_WEBHOOK_SECRET!;
-
-  let event: { type: string; data: Record<string, unknown> };
+export async function POST(req: Request) {
+  let event: ReturnType<typeof validateEvent>;
   try {
-    const wh = new Webhook(secret);
-    event = wh.verify(body, headers) as typeof event;
-  } catch {
-    return NextResponse.json(
-      { error: "Invalid webhook signature" },
-      { status: 400 }
+    event = validateEvent(
+      await req.text(),
+      Object.fromEntries(req.headers),
+      env.POLAR_WEBHOOK_SECRET,
     );
+  } catch {
+    return new Response(null, { status: 400 });
   }
-
+  const id = req.headers.get("webhook-id");
+  if (!id) return new Response(null, { status: 400 });
+  const subscription =
+    event.type === "subscription.active" ||
+    event.type === "subscription.canceled" ||
+    event.type === "subscription.revoked"
+      ? event.data
+      : null;
+  if (
+    subscription &&
+    (!subscription.customerId ||
+      subscription.customer.id !== subscription.customerId ||
+      subscription.product.id !== subscription.productId)
+  )
+    return new Response(null, { status: 400 });
+  if (
+    event.type === "customer.created" &&
+    (!event.data.id || !event.data.externalId)
+  )
+    return new Response(null, { status: 400 });
   try {
-    switch (event.type) {
-      case "subscription.active": {
-        const customerId = event.data.customerId as string;
-
-        const user = await prisma.user.findFirst({
-          where: { polarCustomerId: customerId },
+    await prisma.$transaction(
+      async (tx) => {
+        const precedence =
+          event.type === "subscription.revoked"
+            ? 2
+            : Number(event.type === "subscription.canceled");
+        const receipt = await tx.polarWebhookEvent.createMany({
+          data: {
+            id,
+            subscriptionId: subscription?.id,
+            eventTime: event.timestamp,
+            precedence,
+          },
+          skipDuplicates: true,
         });
-
-        if (!user) break;
-
-        await updateUserTier(user.id, "PRO", "ACTIVE", event.data.id as string);
-        break;
-      }
-
-      case "subscription.canceled": {
-        const customerId = event.data.customerId as string;
-
-        const user = await prisma.user.findFirst({
-          where: { polarCustomerId: customerId },
+        if (!receipt.count) return;
+        if (event.type === "customer.created") {
+          const updated = await tx.user.updateMany({
+            where: {
+              id: event.data.externalId!,
+              OR: [
+                { polarCustomerId: null },
+                { polarCustomerId: event.data.id },
+              ],
+            },
+            data: { polarCustomerId: event.data.id },
+          });
+          if (!updated.count) throw new UnmatchedCustomer();
+          return;
+        }
+        if (!subscription || subscription.productId !== env.POLAR_PRODUCT_ID)
+          return;
+        const user = await tx.user.findUnique({
+          where: { polarCustomerId: subscription.customerId },
         });
-
-        if (!user) break;
-
-        await updateUserTier(
-          user.id,
-          user.subscriptionTier as SubscriptionTier,
-          "CANCELED",
-          event.data.id as string
-        );
-        break;
-      }
-
-      case "subscription.revoked": {
-        const customerId = event.data.customerId as string;
-
-        const user = await prisma.user.findFirst({
-          where: { polarCustomerId: customerId },
+        if (!user) throw new UnmatchedCustomer();
+        const superseded = await tx.polarWebhookEvent.count({
+          where: {
+            subscriptionId: subscription.id,
+            OR: [
+              { eventTime: { gt: event.timestamp } },
+              { eventTime: event.timestamp, precedence: { gt: precedence } },
+            ],
+          },
         });
-
-        if (!user) break;
-
-        await updateUserTier(user.id, "FREE", "EXPIRED");
-        break;
-      }
-
-      case "order.paid": {
-        break;
-      }
-
-      case "customer.created": {
-        if (!event.data.email) break;
-
-        const user = await prisma.user.findUnique({
-          where: { email: event.data.email as string },
+        if (
+          superseded ||
+          (user.billingUpdatedAt && user.billingUpdatedAt > event.timestamp)
+        )
+          return;
+        if (
+          event.type !== "subscription.active" &&
+          subscription.id !== user.polarSubscriptionId
+        )
+          return;
+        const state =
+          event.type === "subscription.revoked"
+            ? freeEntitlement
+            : entitlement(subscription, env.POLAR_PRODUCT_ID, new Date());
+        await tx.user.update({
+          where: { id: user.id },
+          data: { ...state, billingUpdatedAt: event.timestamp },
         });
-
-        if (!user) break;
-
-        await updatePolarCustomerId(user.id, event.data.id as string);
-        break;
-      }
-
-      default:
-        break;
-    }
-  } catch {
-    return NextResponse.json(
-      { error: "Webhook processing failed" },
-      { status: 500 }
+      },
+      { isolationLevel: "Serializable" },
     );
+  } catch (error) {
+    return new Response(null, {
+      status: error instanceof UnmatchedCustomer ? 409 : 503,
+    });
   }
-
-  return NextResponse.json({ received: true });
+  return new Response(null, { status: 200 });
 }

@@ -1,8 +1,9 @@
+import { env } from "@/env";
 import {PrismaClient} from "@/generated/prisma/client"
 import {PrismaPg} from "@prisma/adapter-pg"
 
 // Extend connect timeout for Neon free-tier cold starts (default 5s is too short)
-const dbUrl = process.env.DATABASE_URL || "";
+const dbUrl = env.DATABASE_URL || "";
 const connectionString = dbUrl.includes("?")
     ? `${dbUrl}&connect_timeout=30`
     : `${dbUrl}?connect_timeout=30`;

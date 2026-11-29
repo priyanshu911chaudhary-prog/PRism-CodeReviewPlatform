@@ -1,6 +1,6 @@
 import { pineconeIndex } from "@/lib/pinecone";
 import { embed } from "ai";
-import { google } from "@ai-sdk/google"
+import { google } from "@/lib/ai"
 
 export async function generateEmbedding(text: string) {
     const { embedding } = await embed({
