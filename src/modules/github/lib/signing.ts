@@ -8,12 +8,14 @@ export async function configureReviewHook(
   secret: string,
   createMissing: boolean,
 ) {
-  const hooks = await client.paginate(client.rest.repos.listWebhooks, {
+  const matching = await rotateReviewHooks(
+    client,
     owner,
     repo,
-    per_page: 100,
-  });
-  const matching = hooks.filter((hook) => hook.config.url === url);
+    url,
+    secret,
+    true,
+  );
   const config = { url, content_type: "json", secret };
   if (!matching.length) {
     if (!createMissing)
@@ -28,12 +30,32 @@ export async function configureReviewHook(
       })
     ).data;
   }
-  for (const hook of matching)
-    await client.rest.repos.updateWebhook({
-      owner,
-      repo,
-      hook_id: hook.id,
-      config,
-    });
   return matching[0];
+}
+
+export async function rotateReviewHooks(
+  client: Octokit,
+  owner: string,
+  repo: string,
+  url: string,
+  secret: string,
+  apply: boolean,
+) {
+  const hooks = await client.paginate(client.rest.repos.listWebhooks, {
+    owner,
+    repo,
+    per_page: 100,
+  });
+  const matching = hooks.filter((hook) => hook.config.url === url);
+  const config = { url, content_type: "json", secret };
+  if (apply) {
+    for (const hook of matching)
+      await client.rest.repos.updateWebhook({
+        owner,
+        repo,
+        hook_id: hook.id,
+        config,
+      });
+  }
+  return matching;
 }

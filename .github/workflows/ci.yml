@@ -15,5 +15,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - name: Verify Docker for PostgreSQL and Mailpit Testcontainers
+        run: docker info --format "{{.ServerVersion}}"
       - run: npm test
       - run: npm run build

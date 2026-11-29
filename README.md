@@ -26,6 +26,8 @@ Run `npx prisma migrate deploy` against the intended database, then `npm run dev
 
 ## Existing connections
 
-Before enabling the signed GitHub receiver, set a private random `GITHUB_WEBHOOK_SECRET` of at least 32 characters, apply migrations with `npx prisma migrate deploy`, and run `npx tsx scripts/migrate-github-hooks.ts` with deployment credentials. The script updates hooks matching the configured callback URL and reports failed repositories for retry. Deploy the receiver and sync the Inngest functions. Redeliver PR webhooks that failed during the transition.
+Before enabling the signed GitHub receiver, set a private random `GITHUB_WEBHOOK_SECRET` of at least 32 characters, apply migrations with `npx prisma migrate deploy`, and run `npm run migrate:hooks -- --apply` with deployment credentials. The script updates hooks matching the configured callback URL and reports failed repositories for retry. Deploy the receiver and sync the Inngest functions. Redeliver PR webhooks that failed during the transition.
 
 Set `SMTP_URL` and `SMTP_FROM` to a working mail transport for Better Auth email-change confirmations. Reconcile existing subscriptions after migration to populate their paid-through dates.
+
+Preview hook updates with `npm run migrate:hooks` and entitlement changes with `npm run reconcile:billing`. Both accept `--dry-run` (default). Pass `-- --apply` to the corresponding npm command to write the displayed changes. Each command reads provider state. Billing skips customers whose external ID cannot establish ownership, including legacy customers without one. Verify those identities separately before retrying. GitHub masks hook secrets, so preview lists every matching callback that would be rotated.

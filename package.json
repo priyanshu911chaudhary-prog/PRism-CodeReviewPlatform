@@ -14,7 +14,9 @@
     "test": "vitest run",
     "prepare": "husky",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "migrate:hooks": "tsx scripts/migrate-github-hooks.ts",
+    "reconcile:billing": "tsx scripts/reconcile-billing.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.76",
@@ -80,6 +82,7 @@
     "prettier": "^3.10.1",
     "prisma": "^7.9.1",
     "tailwindcss": "^4",
+    "testcontainers": "^11.14.0",
     "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^4.1.12"

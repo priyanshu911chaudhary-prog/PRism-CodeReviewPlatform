@@ -2,9 +2,11 @@ import "dotenv/config";
 import { Octokit } from "octokit";
 import { env } from "../src/env";
 import { prisma } from "../src/lib/db";
-import { configureReviewHook } from "../src/modules/github/lib/signing";
+import { rotateReviewHooks } from "../src/modules/github/lib/signing";
+import { applyChanges } from "./migration-options";
 
 async function migrate() {
+  const apply = applyChanges(process.argv.slice(2));
   const url = env.NEXT_PUBLIC_APP_BASE_URL + "/api/webhooks/github";
   const repos = await prisma.repository.findMany({
     select: {
@@ -21,28 +23,46 @@ async function migrate() {
       },
     },
   });
-  for (const repo of repos) {
+  for (const { owner, name, user } of repos) {
+    const target = owner + "/" + name;
     try {
-      const token = repo.user.accounts[0]?.accessToken;
-      if (!token) throw new Error("Missing GitHub credential");
-      await configureReviewHook(
+      const token = user.accounts[0]?.accessToken;
+      if (!token) {
+        console.error(target, "missing GitHub credential");
+        process.exitCode = 1;
+        continue;
+      }
+      const hooks = await rotateReviewHooks(
         new Octokit({ auth: token }),
-        repo.owner,
-        repo.name,
+        owner,
+        name,
         url,
         env.GITHUB_WEBHOOK_SECRET,
-        false,
+        apply,
       );
-      console.info("Updated", repo.owner, repo.name);
+      if (!hooks.length) {
+        console.error(target, "registered callback missing");
+        process.exitCode = 1;
+        continue;
+      }
+      console.info(
+        target,
+        apply
+          ? "updated signing secret on hooks"
+          : "would set signing secret on hooks",
+        hooks.map((h) => h.id).join(", "),
+      );
     } catch {
-      console.error("Could not update", repo.owner, repo.name);
+      console.error(target, "hook migration failed");
       process.exitCode = 1;
     }
   }
 }
 migrate()
   .catch(() => {
-    console.error("Hook migration failed");
+    console.error(
+      "Hook migration failed. Check configuration and command flags.",
+    );
     process.exitCode = 1;
   })
   .finally(() => prisma.$disconnect());

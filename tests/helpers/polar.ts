@@ -9,13 +9,17 @@ export const productId = "854f55e7-2166-4afd-a8f6-a5708b2a83ac";
 const secret = "synthetic-test-signing-key";
 
 export function polarHarness() {
+  const settings = {
+    POLAR_WEBHOOK_SECRET: secret,
+    POLAR_PRODUCT_ID: productId,
+  };
   let database: Awaited<ReturnType<typeof startDatabase>>;
   let route: typeof import("../../src/app/api/polar/webhooks/route");
   beforeAll(async () => {
     database = await startDatabase();
     vi.doMock("server-only", () => ({}));
     vi.doMock("@/env", () => ({
-      env: { POLAR_WEBHOOK_SECRET: secret, POLAR_PRODUCT_ID: productId },
+      env: settings,
     }));
     vi.doMock("@/lib/db", () => ({
       default: database.db,
@@ -27,6 +31,9 @@ export function polarHarness() {
     await database?.stop();
   });
   return {
+    useProduct(id: string) {
+      settings.POLAR_PRODUCT_ID = id;
+    },
     get db() {
       return database.db;
     },
