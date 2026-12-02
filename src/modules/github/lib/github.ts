@@ -1,4 +1,3 @@
-import { configureReviewHook } from "./signing";
 import { env } from "@/env";
 import { Octokit } from "octokit";
 import { auth } from "@/lib/auth";
@@ -161,21 +160,12 @@ export const getRepositories = async (
   }
 };
 
-export const createWebhook = async (owner: string, repo: string) => {
-  const token = await getGithubToken();
-  const octokit = new Octokit({
-    auth: token,
-  });
-  const webhookURL = `${env.NEXT_PUBLIC_APP_BASE_URL}/api/webhooks/github`;
-  return configureReviewHook(
-    octokit,
-    owner,
-    repo,
-    webhookURL,
-    env.GITHUB_WEBHOOK_SECRET,
-    true,
-  );
-};
+export async function hookRemover() {
+  const client = new Octokit({ auth: await getGithubToken() });
+  return async (owner: string, repo: string, hook_id: number) => {
+    await client.rest.repos.deleteWebhook({ owner, repo, hook_id });
+  };
+}
 
 export const deleteWebhook = async (owner: string, repo: string) => {
   const token = await getGithubToken();

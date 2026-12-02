@@ -15,6 +15,7 @@
     "prepare": "husky",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
+    "migrate:data": "tsx scripts/migrate-github-hooks.ts",
     "migrate:hooks": "tsx scripts/migrate-github-hooks.ts",
     "reconcile:billing": "tsx scripts/reconcile-billing.ts"
   },

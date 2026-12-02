@@ -42,37 +42,6 @@ async function getUserUsage(userId: string) {
   });
 }
 
-export async function canConnectRepository(userId: string): Promise<boolean> {
-  const tier = await getUserTier(userId);
-
-  if (tier === "PRO") {
-    return true; // Unlimited for pro users
-  }
-
-  const usage = await getUserUsage(userId);
-  const limit = TIER_LIMITS.FREE.repositories;
-
-  return usage.repositoriesCount < limit;
-}
-
-/**
- * Increment repository count for user
- */
-export async function incrementRepositoryCount(userId: string): Promise<void> {
-  await prisma.userUsage.upsert({
-    where: { userId },
-    create: {
-      userId,
-      repositoriesCount: 1,
-    },
-    update: {
-      repositoriesCount: {
-        increment: 1,
-      },
-    },
-  });
-}
-
 export async function getRemainingLimits(userId: string): Promise<UserLimits> {
   const tier = await getUserTier(userId);
   const usage = await getUserUsage(userId);

@@ -5,7 +5,8 @@ import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import prisma from "@/lib/db";
 import { revalidatePath } from "next/cache";
-import { deleteWebhook } from "@/modules/github/lib/github";
+import { disconnect } from "@/modules/repository/lib/connections";
+import { deleteWebhook, hookRemover } from "@/modules/github/lib/github";
 
 export async function getUserProfile() {
   try {
@@ -104,23 +105,12 @@ export async function disconnectRepository(repositoryId: string) {
     if (!session?.user) {
       throw new Error("Unauthorized");
     }
-    const repository = await prisma.repository.findUnique({
-      where: {
-        id: repositoryId,
-        userId: session.user.id,
-      },
-    });
-    if (!repository) {
-      throw new Error("Repository not found");
-    }
-    await deleteWebhook(repository.owner, repository.name);
-
-    await prisma.repository.delete({
-      where: {
-        id: repositoryId,
-        userId: session.user.id,
-      },
-    });
+    await disconnect(
+      prisma,
+      session.user.id,
+      repositoryId,
+      await hookRemover(),
+    );
     revalidatePath("/dashboard/settings", "page");
     revalidatePath("/dashboard/repository", "page");
     return {
