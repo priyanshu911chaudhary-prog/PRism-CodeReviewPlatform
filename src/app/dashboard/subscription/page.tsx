@@ -204,7 +204,7 @@ export default function SubscriptionPage() {
     );
   }
 
-  const currentTier = data.user.subscriptionTier as "FREE" | "PRO";
+  const currentTier = data.user.subscriptionTier;
   const isPro = currentTier === "PRO";
   const isActive = data.user.subscriptionStatus === "ACTIVE";
 

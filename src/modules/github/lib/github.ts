@@ -1,4 +1,4 @@
-import { configureReviewHook } from "./signing";
+import type { Calendar } from "@/modules/dashboard/lib/metrics";
 import { env } from "@/env";
 import { Octokit } from "octokit";
 import { auth } from "@/lib/auth";
@@ -94,24 +94,10 @@ export async function fetchUserContribution(token: string, username: string) {
         }
     }`;
 
-  // interface contributionData{
-  //     user:{
-  //         contributionCollection:{
-  //             contributionCalendar:{
-  //                 totalContributions:number,
-  //                 weeks:{
-  //                     contributionCount:number,
-  //                     date:string | Date,
-  //                     color:string
-  //                 }
-  //             }
-  //         }
-  //     }
-  // }
-
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const res: any = await octokit.graphql(query, { username });
+    const res = await octokit.graphql<{
+      user: { contributionsCollection: { contributionCalendar: Calendar } };
+    }>(query, { username });
     return res.user.contributionsCollection.contributionCalendar;
   } catch (err) {
     console.log(err);
@@ -161,47 +147,12 @@ export const getRepositories = async (
   }
 };
 
-export const createWebhook = async (owner: string, repo: string) => {
-  const token = await getGithubToken();
-  const octokit = new Octokit({
-    auth: token,
-  });
-  const webhookURL = `${env.NEXT_PUBLIC_APP_BASE_URL}/api/webhooks/github`;
-  return configureReviewHook(
-    octokit,
-    owner,
-    repo,
-    webhookURL,
-    env.GITHUB_WEBHOOK_SECRET,
-    true,
-  );
-};
-
-export const deleteWebhook = async (owner: string, repo: string) => {
-  const token = await getGithubToken();
-  const octokit = new Octokit({
-    auth: token,
-  });
-  const webhookURL = `${env.NEXT_PUBLIC_APP_BASE_URL}/api/webhooks/github`;
-  try {
-    const { data: hooks } = await octokit.rest.repos.listWebhooks({
-      owner,
-      repo,
-    });
-    const existingHook = hooks.find((hook) => hook.config.url === webhookURL);
-    if (existingHook) {
-      await octokit.rest.repos.deleteWebhook({
-        owner,
-        repo,
-        hook_id: existingHook.id,
-      });
-    }
-    return { success: true };
-  } catch (err) {
-    console.log(err);
-    throw new Error("Failed to delete webhook");
-  }
-};
+export async function hookRemover() {
+  const client = new Octokit({ auth: await getGithubToken() });
+  return async (owner: string, repo: string, hook_id: number) => {
+    await client.rest.repos.deleteWebhook({ owner, repo, hook_id });
+  };
+}
 
 export async function getRepoFileContents(
   token: string,
@@ -299,23 +250,8 @@ export async function getDiff(
   });
   return {
     diff: diff as unknown as string,
+    headSha: pr.head.sha,
     title: pr.title,
     description: pr.body || "",
   };
-}
-
-export async function postReviewComment(
-  token: string,
-  owner: string,
-  repo: string,
-  prNumber: number,
-  review: string,
-) {
-  const octokit = new Octokit({ auth: token });
-  await octokit.rest.issues.createComment({
-    owner,
-    repo,
-    issue_number: prNumber,
-    body: `PRism Code Review \n\n ${review}\n\n---\n make better changes`,
-  });
 }

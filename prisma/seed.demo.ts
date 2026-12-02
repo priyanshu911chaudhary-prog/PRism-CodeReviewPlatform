@@ -1,30 +1,43 @@
-import { config } from 'dotenv';
-config();
-import { Pool } from 'pg';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../src/generated/prisma/client';
-import { hashPassword } from 'better-auth/crypto';
-
-let connectionString = process.env.DATABASE_URL || '';
-connectionString = connectionString.replace('&channel_binding=require', '');
-connectionString = connectionString.replace('?sslmode=verify-full', '?sslmode=require');
-
-const pool = new Pool({ connectionString });
-const adapter = new PrismaPg(pool);
-const prisma = new PrismaClient({ adapter });
-
+import type { PrismaClient } from "../src/generated/prisma/client";
 const DEMO_USER_ID = "demo-user-1";
-
-async function main() {
-  console.log("Starting demo data seed...");
-
+const EMAIL = "demo@prism.local";
+const date = new Date("2026-11-01T00:00:00Z");
+// Stable hash of the published demo password.
+const password =
+  "faaaac5aaa763ae4aa44725a2dc2a8c6:2b39730de3bfbfe01c32382154695d612a40be57efd3ff3332403efe0886647a05a5fb7b9146b395079d9216865aebb264f2d546bf1ebb228316f98e827d1ece";
+export async function seedDemo(db: PrismaClient, reset: boolean) {
+  let state = 42;
+  const random = () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
   // 1. Generate Repositories Data first so we know their IDs
   const repos = [
-    { name: "prism-dashboard", desc: "PRism's web dashboard for AI-powered pull request reviews.", lang: "TypeScript" },
-    { name: "commerce-api", desc: "Backend API for the PRism demo commerce platform.", lang: "TypeScript" },
-    { name: "auth-service", desc: "Authentication and authorization service.", lang: "TypeScript" },
-    { name: "notification-service", desc: "Notification and email processing service.", lang: "TypeScript" },
-    { name: "analytics-engine", desc: "Analytics processing and reporting service.", lang: "Python" }
+    {
+      name: "prism-dashboard",
+      desc: "PRism's web dashboard for AI-powered pull request reviews.",
+      lang: "TypeScript",
+    },
+    {
+      name: "commerce-api",
+      desc: "Backend API for the PRism demo commerce platform.",
+      lang: "TypeScript",
+    },
+    {
+      name: "auth-service",
+      desc: "Authentication and authorization service.",
+      lang: "TypeScript",
+    },
+    {
+      name: "notification-service",
+      desc: "Notification and email processing service.",
+      lang: "TypeScript",
+    },
+    {
+      name: "analytics-engine",
+      desc: "Analytics processing and reporting service.",
+      lang: "Python",
+    },
   ];
 
   const repoRecordsData = repos.map((r, i) => ({
@@ -36,7 +49,7 @@ async function main() {
     url: `https://github.com/prism-demo-org/${r.name}`,
     description: r.desc,
     language: r.lang,
-    createdAt: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000)
+    createdAt: new Date(date.getTime() - 60 * 24 * 60 * 60 * 1000),
   }));
 
   // 2. Generate Reviews Data
@@ -70,7 +83,7 @@ The current implementation performs one database query per event.
 **Consider extracting this logic to a separate function.**
 *Location: \`src/api/webhooks/github.ts\` line 210*
 *Status: OPEN*
-`
+`,
     },
     {
       repoId: repoRecordsData[1].id,
@@ -99,7 +112,7 @@ The cache array is never cleared during batch processing.
 
 ### 🟡 Medium (x3)
 Several minor code quality issues regarding typing and imports.
-`
+`,
     },
     {
       repoId: repoRecordsData[2].id,
@@ -109,7 +122,7 @@ Several minor code quality issues regarding typing and imports.
       daysAgo: 10,
       reviewText: `The implementation is clean and consistent with the existing architecture. No blocking issues were detected.
 
-Looks great! Safe to merge.`
+Looks great! Safe to merge.`,
     },
     {
       repoId: repoRecordsData[1].id,
@@ -133,8 +146,8 @@ Looks great! Safe to merge.`
 **Magic numbers used for retry delays.**
 *Location: \`src/services/payment.ts\` line 105*
 *Status: FIXED*
-`
-    }
+`,
+    },
   ];
 
   const standardPRTitles = [
@@ -158,142 +171,119 @@ Looks great! Safe to merge.`
     "feat: introduce rate limiting middleware",
     "fix: handle null response from GitHub API",
     "chore: clean up unused variables",
-    "feat: user avatar upload"
+    "feat: user avatar upload",
   ];
 
   const allReviews = [...showcasePRs];
   for (let i = 0; i < standardPRTitles.length; i++) {
     const title = standardPRTitles[i];
     const repoRecord = repoRecordsData[i % repoRecordsData.length];
-    const daysAgo = Math.floor(Math.random() * 45) + 1;
+    const daysAgo = Math.floor(random() * 45) + 1;
     let reviewText = "The pull request is generally well structured.";
     if (title.startsWith("feat")) {
-        reviewText += "\n\n### 🟡 Medium\n**Consider adding unit tests for this new feature.**\n*Status: OPEN*";
+      reviewText +=
+        "\n\n### 🟡 Medium\n**Consider adding unit tests for this new feature.**\n*Status: OPEN*";
     } else if (title.startsWith("fix")) {
-        reviewText += "\n\n### 🟢 Low\n**Ensure this fix is covered by regression tests.**\n*Status: FIXED*";
+      reviewText +=
+        "\n\n### 🟢 Low\n**Ensure this fix is covered by regression tests.**\n*Status: FIXED*";
     } else if (title.startsWith("refactor")) {
-        reviewText += "\n\nNo significant issues found. The refactor improves maintainability.";
+      reviewText +=
+        "\n\nNo significant issues found. The refactor improves maintainability.";
     }
 
     allReviews.push({
       repoId: repoRecord.id,
       prNumber: 100 + i,
       prTitle: title,
-      status: Math.random() > 0.8 ? "failed" : "completed",
+      status: random() > 0.8 ? "failed" : "completed",
       daysAgo: daysAgo,
-      reviewText: reviewText
+      reviewText: reviewText,
     });
   }
 
-  // 3. Compute dynamic usage
-  const reviewsCounts: Record<string, number> = {};
-  for (const r of allReviews) {
-      reviewsCounts[r.repoId] = (reviewsCounts[r.repoId] || 0) + 1;
-  }
-
-  // 4. Upsert User
-  console.log("Upserting demo user...");
-  const user = await prisma.user.upsert({
-    where: { email: "demo@prism.local" },
-    update: {},
-    create: {
-      id: DEMO_USER_ID,
+  await db.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('prism-demo-seed'))`;
+    const owner = await tx.user.findUnique({ where: { id: DEMO_USER_ID } });
+    if (owner && owner.email !== EMAIL)
+      throw Error("Demo ID belongs to a different account");
+    if (reset && owner) await tx.user.delete({ where: { id: DEMO_USER_ID } });
+    const user = {
       name: "Aarav Sharma",
-      email: "demo@prism.local",
+      email: EMAIL,
       emailVerified: true,
-      subscriptionTier: "PRO", // Corrected case for PRO mapping
-      subscriptionStatus: "ACTIVE", // Corrected case
+      subscriptionTier: "PRO",
+      subscriptionStatus: "ACTIVE",
       polarCustomerId: "mock_polar_cus_123",
       polarSubscriptionId: "mock_polar_sub_123",
-      usage: {
-        create: {
-          repositoriesCount: repoRecordsData.length,
-          reviewsCounts: reviewsCounts // Correctly dynamically generated
-        }
-      }
-    },
-  });
-
-  const hashedPassword = await hashPassword("Demo@123");
-  await prisma.account.upsert({
-    where: { id: `account-${DEMO_USER_ID}` },
-    update: {
-      password: hashedPassword
-    },
-    create: {
-      id: `account-${DEMO_USER_ID}`,
+      updatedAt: date,
+    } as const;
+    await tx.user.upsert({
+      where: { id: DEMO_USER_ID },
+      create: { ...user, id: DEMO_USER_ID, createdAt: date },
+      update: user,
+    });
+    const account = {
+      id: "account-" + DEMO_USER_ID,
+      userId: DEMO_USER_ID,
       accountId: DEMO_USER_ID,
       providerId: "credential",
-      userId: DEMO_USER_ID,
-      password: hashedPassword,
-      accessToken: "demo_token" // Satisfies GitHub integration tests
+      password,
+      updatedAt: date,
+    };
+    await tx.account.upsert({
+      where: { id: account.id, userId: DEMO_USER_ID },
+      create: { ...account, createdAt: date },
+      update: account,
+    });
+    for (const r of repoRecordsData) {
+      await tx.repository.upsert({
+        where: { id: r.id, userId: DEMO_USER_ID },
+        create: { ...r, userId: DEMO_USER_ID, updatedAt: date },
+        update: { ...r, updatedAt: date },
+      });
+      const count = allReviews.filter(
+        (review) => review.repoId === r.id && review.status === "completed",
+      ).length;
+      await tx.repositoryReviewUsage.upsert({
+        where: { repositoryId: r.id },
+        create: { repositoryId: r.id, count },
+        update: { count },
+      });
+    }
+    const repositoriesCount = await tx.repository.count({
+      where: { userId: DEMO_USER_ID },
+    });
+    await tx.userUsage.upsert({
+      where: { userId: DEMO_USER_ID },
+      create: {
+        id: "usage-" + DEMO_USER_ID,
+        userId: DEMO_USER_ID,
+        repositoriesCount,
+        createdAt: date,
+        updatedAt: date,
+      },
+      update: { repositoriesCount, updatedAt: date },
+    });
+    for (const r of allReviews) {
+      const repo = repoRecordsData.find((repo) => repo.id === r.repoId)!;
+      const createdAt = new Date(date.getTime() - r.daysAgo * 86400000);
+      const id = "demo-review-" + r.repoId + "-" + r.prNumber;
+      const data = {
+        prTitle: r.prTitle,
+        prNumber: r.prNumber,
+        headSha: id,
+        prUrl: repo.url + "/pull/" + r.prNumber,
+        review: r.reviewText,
+        createdAt,
+        updatedAt: createdAt,
+        status:
+          r.status === "completed" ? ("POSTED" as const) : ("FAILED" as const),
+      };
+      await tx.review.upsert({
+        where: { id, repositoryId: r.repoId },
+        create: { ...data, id, repositoryId: r.repoId },
+        update: data,
+      });
     }
   });
-
-  // 5. Upsert Repositories
-  console.log("Upserting repositories...");
-  const repoRecords = [];
-  for (const r of repoRecordsData) {
-    const repoRecord = await prisma.repository.upsert({
-      where: { githubId: r.githubId },
-      update: {
-        description: r.description,
-        language: r.language
-      },
-      create: {
-        id: r.id,
-        githubId: r.githubId,
-        name: r.name,
-        owner: r.owner,
-        fullName: r.fullName,
-        url: r.url,
-        userId: user.id,
-        description: r.description,
-        language: r.language,
-        createdAt: r.createdAt,
-      }
-    });
-    repoRecords.push(repoRecord);
-  }
-
-  // 6. Delete and Recreate Reviews
-  console.log("Upserting reviews...");
-  await prisma.review.deleteMany({
-    where: { repository: { userId: DEMO_USER_ID } }
-  });
-
-  for (const r of allReviews) {
-    const createdAt = new Date(Date.now() - r.daysAgo * 24 * 60 * 60 * 1000);
-    const prUrl = `https://github.com/prism-demo-org/${repoRecordsData.find(re => re.id === r.repoId)?.name}/pull/${r.prNumber}`;
-    console.log("Creating review:", r.repoId, r.prNumber, r.prTitle, r.status, prUrl, !!r.reviewText);
-    await prisma.$executeRawUnsafe(`
-      INSERT INTO "review" ("id", "repositoryId", "prNumber", "prTitle", "status", "prUrl", "review", "createdAt", "updatedAt", "headSha")
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8, $9)
-    `, 
-      crypto.randomUUID(), 
-      r.repoId, 
-      r.prNumber, 
-      r.prTitle, 
-      r.status, 
-      prUrl, 
-      r.reviewText,
-      createdAt,
-      "mock-sha-1234567890" // Matches undocumented required DB field
-    );
-  }
-
-  console.log("✅ Demo data seeded successfully.");
-  console.log("-----------------------------------------");
-  console.log("Login Email: demo@prism.local");
-  console.log("Login Password: Demo@123");
-  console.log("-----------------------------------------");
 }
-
-main()
-  .catch((e) => {
-    console.error(e);
-    process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });

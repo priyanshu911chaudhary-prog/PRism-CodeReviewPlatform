@@ -7,9 +7,23 @@ datasource db {
   provider = "postgresql"
 }
 
-model Test {
-  id   String @id
-  name String
+enum SubscriptionTier {
+  FREE
+  PRO
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELED
+  EXPIRED
+}
+
+enum ReviewStatus {
+  QUEUED
+  RUNNING
+  POSTED
+  FAILED
+  SUPERSEDED
 }
 
 model User {
@@ -25,8 +39,8 @@ model User {
   sessions      Session[]
 
   usage         UserUsage?
-  subscriptionTier String @default("free")
-  subscriptionStatus String?
+  subscriptionTier SubscriptionTier @default(FREE)
+  subscriptionStatus SubscriptionStatus?
 
   polarCustomerId String? @unique
   polarSubscriptionId String? @unique
@@ -38,7 +52,8 @@ model User {
 
 model Repository {
   id          String   @id @default(uuid())
-  githubId    BigInt   @unique
+  githubId    BigInt
+  githubHookId BigInt?
   name        String
   owner       String
   fullName    String
@@ -50,6 +65,9 @@ model Repository {
   updatedAt   DateTime @updatedAt
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   review Review[]
+  reviewUsage RepositoryReviewUsage?
+
+  @@unique([userId, githubId])
 
   @@index([userId])
   @@map("repository")
@@ -61,14 +79,24 @@ model Review{
   repository Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
   prNumber Int
   prTitle String
-  status String @default("completed")
+  status ReviewStatus @default(QUEUED)
+  headSha String
+  githubCommentId BigInt?
+  error String?
   prUrl String
   review String @db.Text
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@unique([repositoryId, prNumber, headSha])
   @@index([repositoryId])
   @@map("review")
+}
+
+model RepositoryReviewUsage {
+  repositoryId String @id
+  repository Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  count Int @default(0)
 }
 
 model UserUsage{

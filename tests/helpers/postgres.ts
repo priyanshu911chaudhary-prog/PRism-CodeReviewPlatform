@@ -8,7 +8,10 @@ import { PrismaClient } from "../../src/generated/prisma/client";
 
 const requireModule = createRequire(import.meta.url);
 const prismaPackage = requireModule.resolve("prisma/package.json");
-const prismaCli = join(dirname(prismaPackage), requireModule(prismaPackage).bin.prisma);
+const prismaCli = join(
+  dirname(prismaPackage),
+  requireModule(prismaPackage).bin.prisma,
+);
 
 export async function startDatabase() {
   const container = await new PostgreSqlContainer("postgres:16-alpine").start();
@@ -18,8 +21,11 @@ export async function startDatabase() {
       env: { ...process.env, DATABASE_URL: url },
       stdio: "inherit",
     });
-    const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
+    const db = new PrismaClient({
+      adapter: new PrismaPg({ connectionString: url }),
+    });
     return {
+      url,
       db,
       async stop() {
         try {
@@ -37,7 +43,9 @@ export async function startDatabase() {
 
 export function createUser(db: PrismaClient) {
   const id = randomUUID();
-  return db.user.create({ data: { id, name: "Test user", email: id + "@example.test" } });
+  return db.user.create({
+    data: { id, name: "Test user", email: id + "@example.test" },
+  });
 }
 
 export function createRepository(db: PrismaClient, userId: string) {
@@ -45,6 +53,13 @@ export function createRepository(db: PrismaClient, userId: string) {
   const fullName = "fixtures/" + name;
   const githubId = BigInt("0x" + name.replaceAll("-", "").slice(0, 15));
   return db.repository.create({
-    data: { userId, githubId, name, fullName, owner: "fixtures", url: "https://github.com/" + fullName },
+    data: {
+      userId,
+      githubId,
+      name,
+      fullName,
+      owner: "fixtures",
+      url: "https://github.com/" + fullName,
+    },
   });
 }

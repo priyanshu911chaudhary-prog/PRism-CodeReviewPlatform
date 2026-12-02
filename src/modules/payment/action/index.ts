@@ -12,7 +12,7 @@ export interface SubscriptionData {
     id: string;
     name: string;
     email: string;
-    subscriptionTier: string;
+    subscriptionTier: "FREE" | "PRO";
     subscriptionStatus: string | null;
     polarCustomerId: string | null;
     polarSubscriptionId: string | null;
