@@ -1,3 +1,4 @@
+import type { Calendar } from "@/modules/dashboard/lib/metrics";
 import { env } from "@/env";
 import { Octokit } from "octokit";
 import { auth } from "@/lib/auth";
@@ -93,24 +94,10 @@ export async function fetchUserContribution(token: string, username: string) {
         }
     }`;
 
-  // interface contributionData{
-  //     user:{
-  //         contributionCollection:{
-  //             contributionCalendar:{
-  //                 totalContributions:number,
-  //                 weeks:{
-  //                     contributionCount:number,
-  //                     date:string | Date,
-  //                     color:string
-  //                 }
-  //             }
-  //         }
-  //     }
-  // }
-
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const res: any = await octokit.graphql(query, { username });
+    const res = await octokit.graphql<{
+      user: { contributionsCollection: { contributionCalendar: Calendar } };
+    }>(query, { username });
     return res.user.contributionsCollection.contributionCalendar;
   } catch (err) {
     console.log(err);

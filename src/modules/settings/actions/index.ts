@@ -94,7 +94,7 @@ export async function getConnectedRepositories() {
     return repositories;
   } catch (err) {
     console.log(err);
-    return [];
+    throw new Error("Could not load connected repositories");
   }
 }
 
