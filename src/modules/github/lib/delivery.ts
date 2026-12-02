@@ -7,6 +7,7 @@ export async function acceptDelivery(
   owner: string,
   repo: string,
   prNumber: number,
+  headSha?: string,
 ) {
   await prisma.$transaction(
     async (tx) => {
@@ -19,7 +20,7 @@ export async function acceptDelivery(
       await inngest.send({
         id: "github-" + id,
         name: "github.pull-request.received",
-        data: { owner, repo, prNumber },
+        data: { owner, repo, prNumber, headSha },
       });
     },
     { timeout: 15000 },
