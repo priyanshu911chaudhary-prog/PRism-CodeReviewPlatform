@@ -11,7 +11,7 @@ const legacy = {
   subscriptionTier: "PRO",
   subscriptionStatus: "ACTIVE",
   polarSubscriptionId: "old",
-};
+} as const;
 test("migration flags default to read-only and reject ambiguity", () => {
   expect(applyChanges([])).toBe(false);
   expect(applyChanges(["--dry-run"])).toBe(false);
