@@ -56,6 +56,10 @@ test("upgrades populated legacy rows and retains their original counters and his
     expect((await client.query('SELECT name FROM "Test"')).rows).toEqual([
       { name: "historical" },
     ]);
+    await client.query(sql("202612020002_queue"));
+    expect((await client.query('SELECT job FROM "QueueOutbox"')).rows).toEqual(
+      [],
+    );
   } finally {
     await client.end();
     await database.stop();

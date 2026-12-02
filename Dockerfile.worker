@@ -5,6 +5,7 @@ COPY package*.json prisma.config.ts ./
 COPY prisma ./prisma
 RUN --mount=type=cache,target=/root/.npm npm ci --include=dev --no-audit --no-fund
 COPY src ./src
+COPY scripts ./scripts
 COPY tsconfig.json ./
 USER node
 CMD ["node","--conditions=react-server","--import","tsx","src/worker/index.ts"]

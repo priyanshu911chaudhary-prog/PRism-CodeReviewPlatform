@@ -3,7 +3,7 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: prism
-      POSTGRES_PASSWORD: prism
+      POSTGRES_PASSWORD: ${COMPOSE_POSTGRES_PASSWORD:?Set a local Postgres password}
       POSTGRES_DB: prism
     ports: ["127.0.0.1:5432:5432"]
     volumes: [postgres-data:/var/lib/postgresql/data]
@@ -17,7 +17,7 @@ services:
     hostname: rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: prism
-      RABBITMQ_DEFAULT_PASS: prism
+      RABBITMQ_DEFAULT_PASS: ${COMPOSE_RABBIT_PASSWORD:?Set a local RabbitMQ password}
     ports: ["127.0.0.1:5672:5672", "127.0.0.1:15672:15672"]
     volumes: [rabbit-data:/var/lib/rabbitmq]
     healthcheck:
@@ -31,8 +31,8 @@ services:
       dockerfile: Dockerfile.worker
     env_file: .env
     environment:
-      DATABASE_URL: postgresql://prism:prism@postgres:5432/prism
-      RABBITMQ_URL: amqp://prism:prism@rabbitmq:5672
+      DATABASE_URL: postgresql://prism:${COMPOSE_POSTGRES_PASSWORD:?Set a local Postgres password}@postgres:5432/prism
+      RABBITMQ_URL: amqp://prism:${COMPOSE_RABBIT_PASSWORD:?Set a local RabbitMQ password}@rabbitmq:5672
       WORKER_HEALTH_PORT: 8081
     depends_on:
       postgres: { condition: service_healthy }

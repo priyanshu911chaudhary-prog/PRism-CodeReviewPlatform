@@ -10,6 +10,7 @@ import { createServer } from "node:net";
 import { fork } from "node:child_process";
 import { once } from "node:events";
 import { RabbitQueue, queueName } from "../src/lib/queue/rabbit";
+import { replayLetter, storeLetter } from "../src/lib/queue/dead-letters";
 import { relayOne } from "../src/lib/queue/outbox";
 import { handlers, type Providers } from "../src/worker/handlers";
 import {
@@ -200,13 +201,43 @@ test("retry queues delay attempts exponentially and terminal failure refunds bef
         })
       ).count,
     ).toBe(0);
-    const dead = await inspect.get(queueName("generate-review.dead"), {
-      noAck: true,
-    });
-    expect(dead && JSON.parse(dead.content.toString())).toEqual({ id: job.id });
     expect(
-      (await db.review.findUniqueOrThrow({ where: { id: job.id } })).error,
-    ).toContain("FETCHING");
+      (await inspect.checkQueue(queueName("generate-review.dead")))
+        .messageCount,
+    ).toBe(1);
+    await queue.collectDeadLetters((letter) => storeLetter(db, letter));
+    const letter = await db.queueDeadLetter.findFirstOrThrow({
+      where: { targetId: job.id },
+    });
+    expect(letter).toMatchObject({
+      job: "generate-review",
+      attempt: 3,
+      replayedAt: null,
+    });
+    expect(
+      (await inspect.checkQueue(queueName("generate-review.dead")))
+        .messageCount,
+    ).toBe(0);
+    expect(await replayLetter(db, letter.id)).toBe("Queued for replay");
+    expect(await replayLetter(db, letter.id)).toBe("Already replayed");
+    expect(
+      await db.queueOutbox.findFirstOrThrow({ where: { targetId: job.id } }),
+    ).toMatchObject({ publishedAt: null });
+    await relayOne(db, queue);
+    await vi.waitFor(
+      async () =>
+        expect(
+          await db.review.findUniqueOrThrow({ where: { id: job.id } }),
+        ).toMatchObject({ status: "FAILED", quotaRefunded: true }),
+      { timeout: 12000 },
+    );
+    expect(
+      (
+        await db.repositoryReviewUsage.findUniqueOrThrow({
+          where: { repositoryId: job.repositoryId },
+        })
+      ).count,
+    ).toBe(0);
   } finally {
     await inspect.close();
     await queue.drain();
@@ -336,3 +367,24 @@ test("standalone worker becomes ready again after the broker closes its connecti
     await exit;
   }
 }, 60000);
+
+test("a confirmed persistent job survives a RabbitMQ container restart", async () => {
+  const queue = await RabbitQueue.open(url, options);
+  const id = randomUUID();
+  await queue.publish("index-repo", { id });
+  await queue.drain();
+  await observer.close();
+  await broker.restart({ timeout: 10 });
+  url =
+    "amqp://test:test@" + broker.getHost() + ":" + broker.getMappedPort(5672);
+  observer = await connect(url);
+  const ch = await observer.createChannel();
+  try {
+    const msg = await ch.get(queueName("index-repo"), { noAck: false });
+    expect(msg && msg.properties.deliveryMode).toBe(2);
+    expect(msg && JSON.parse(msg.content.toString())).toEqual({ id });
+    if (msg) ch.ack(msg);
+  } finally {
+    await ch.close();
+  }
+}, 90000);

@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
 import { jobs, type Job, type Handler } from "@/lib/queue/contracts";
 import { RabbitQueue, type Options } from "@/lib/queue/rabbit";
+import { purgeExpired } from "@/lib/queue/retention";
 import { relayOne } from "@/lib/queue/outbox";
 import type { PrismaClient } from "@/generated/prisma/client";
 
@@ -12,6 +13,7 @@ export async function runWorker(
   options: Options,
   port: number,
   signal: AbortSignal,
+  retentionDays: number,
 ) {
   let ready = false;
   const server = createServer((req, res) => {
@@ -23,6 +25,22 @@ export async function runWorker(
     server.listen(port, resolve);
   });
   let failures = 0;
+  const stopMaintenance = new AbortController();
+  const maintenanceSignal = AbortSignal.any([stopMaintenance.signal, signal]);
+  const maintenance = (async () => {
+    while (!maintenanceSignal.aborted) {
+      let retryMs = 3600000;
+      try {
+        await purgeExpired(db, retentionDays);
+      } catch {
+        console.error("Queue retention cleanup failed");
+        retryMs = 60000;
+      }
+      await delay(retryMs, undefined, { signal: maintenanceSignal }).catch(
+        () => {},
+      );
+    }
+  })();
   try {
     while (!signal.aborted) {
       let queue: RabbitQueue | undefined;
@@ -57,6 +75,8 @@ export async function runWorker(
         ).catch(() => {});
     }
   } finally {
+    stopMaintenance.abort();
+    await maintenance;
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 }

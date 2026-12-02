@@ -7,6 +7,8 @@ import { runWorker } from "./runtime";
 const stop = new AbortController();
 process.once("SIGTERM", () => stop.abort());
 process.once("SIGINT", () => stop.abort());
+if (!env.RABBITMQ_URL)
+  throw new Error("RABBITMQ_URL is required for the worker");
 runWorker(
   db,
   handlers(db, providers(db)),
@@ -18,6 +20,7 @@ runWorker(
   },
   env.WORKER_HEALTH_PORT,
   stop.signal,
+  env.QUEUE_RETENTION_DAYS,
 )
   .catch(() => {
     console.error("Worker startup failed");

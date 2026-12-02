@@ -76,26 +76,25 @@ export async function finishInTransaction(
   status: "SUPERSEDED" | "FAILED",
   error: string | null,
 ) {
-  const updated = await tx.review.updateManyAndReturn({
-    where: {
-      id,
-      status: {
-        in: [
-          "RUNNING",
-          "QUEUED",
-          "FETCHING",
-          "RETRIEVING",
-          "GENERATING",
-          "POSTING",
-        ],
-      },
+  const [job] = await tx.$queryRaw<
+    { repositoryId: string; quotaRefunded: boolean }[]
+  >`SELECT "repositoryId","quotaRefunded" FROM review WHERE id=${id} AND status IN ('QUEUED','RUNNING','FETCHING','RETRIEVING','GENERATING','POSTING') FOR UPDATE`;
+  if (!job) return;
+  await tx.review.update({
+    where: { id },
+    data: {
+      status,
+      error,
+      quotaRefunded: true,
+      diff: null,
+      description: null,
+      context: [],
+      review: "",
     },
-    data: { status, error, diff: null, description: null, context: [] },
-    select: { repositoryId: true },
   });
-  if (updated.length)
+  if (!job.quotaRefunded)
     await tx.repositoryReviewUsage.update({
-      where: { repositoryId: updated[0].repositoryId },
+      where: { repositoryId: job.repositoryId },
       data: { count: { decrement: 1 } },
     });
 }

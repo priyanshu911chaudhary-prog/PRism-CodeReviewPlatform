@@ -14,6 +14,7 @@ import {
   type Queue,
 } from "./contracts";
 
+import type { DeadLetter } from "./dead-letters";
 const exchange = "prism.jobs";
 export const queueName = (key: string) => "prism." + key;
 export interface Options {
@@ -174,6 +175,28 @@ export class RabbitQueue implements Queue {
       }
     }
     this.ch.ack(msg);
+  }
+  async collectDeadLetters(store: (letter: DeadLetter) => Promise<void>) {
+    for (const job of jobs) {
+      const name = queueName(job + ".dead");
+      const { messageCount } = await this.ch.checkQueue(name);
+      for (let n = 0; n < messageCount; n++) {
+        const msg = await this.ch.get(name, { noAck: false });
+        if (!msg) break;
+        // Every dead letter published by this adapter has a stable correlation ID.
+        const id = msg.properties.correlationId;
+        if (typeof id !== "string" || !id)
+          throw Error("Missing dead-letter ID");
+        const payload = payloadSchema.parse(JSON.parse(msg.content.toString()));
+        await store({
+          id,
+          job,
+          targetId: payload.id,
+          attempt: Number(msg.properties.headers?.attempt ?? 1),
+        });
+        this.ch.ack(msg);
+      }
+    }
   }
   async drain() {
     this.stopped = true;

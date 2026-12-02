@@ -14,5 +14,4 @@ CREATE TABLE "QueueOutbox" (
 CREATE UNIQUE INDEX "QueueOutbox_job_targetId_key" ON "QueueOutbox"(job,"targetId");
 CREATE INDEX "QueueOutbox_publishedAt_availableAt_idx" ON "QueueOutbox"("publishedAt","availableAt");
 INSERT INTO "QueueOutbox"(id,job,"targetId") SELECT gen_random_uuid()::text,'generate-review',id FROM review WHERE status IN ('QUEUED','RUNNING');
-INSERT INTO "QueueOutbox"(id,job,"targetId") SELECT gen_random_uuid()::text,'index-repo',id FROM repository;
 COMMIT;

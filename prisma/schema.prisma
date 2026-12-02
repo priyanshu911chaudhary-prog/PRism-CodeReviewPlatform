@@ -90,6 +90,7 @@ model Review{
   diff String?
   description String?
   context String[] @default([])
+  quotaRefunded Boolean @default(false)
   headSha String
   githubCommentId BigInt?
   error String?
@@ -181,6 +182,7 @@ model PolarWebhookEvent {
 model GithubDelivery {
   id String @id
   receivedAt DateTime @default(now())
+  @@index([receivedAt])
 }
 
 model QueueOutbox {
@@ -193,4 +195,13 @@ model QueueOutbox {
   error String?
   @@unique([job,targetId])
   @@index([publishedAt,availableAt])
+}
+
+model QueueDeadLetter {
+  id String @id
+  job String
+  targetId String
+  attempt Int
+  collectedAt DateTime @default(now())
+  replayedAt DateTime?
 }

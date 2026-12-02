@@ -1,4 +1,5 @@
 import "server-only";
+import { finishInTransaction } from "./jobs";
 import type { PrismaClient } from "@/generated/prisma/client";
 
 export interface CommentTarget {
@@ -34,19 +35,7 @@ export async function publishReview(
           ? await remote.find(marker)
           : Number(job.githubCommentId);
       if ((await remote.head()) !== job.headSha) {
-        await tx.review.update({
-          where: { id },
-          data: {
-            status: "SUPERSEDED",
-            diff: null,
-            description: null,
-            context: [],
-          },
-        });
-        await tx.repositoryReviewUsage.update({
-          where: { repositoryId: job.repositoryId },
-          data: { count: { decrement: 1 } },
-        });
+        await finishInTransaction(tx, id, "SUPERSEDED", null);
         return "SUPERSEDED";
       }
       const body = "PRism Code Review\n\n" + review + "\n\n" + marker;

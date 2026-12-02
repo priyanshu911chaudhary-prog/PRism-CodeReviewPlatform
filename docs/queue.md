@@ -25,15 +25,27 @@ flowchart LR
 
 Use a **long-running host** for the worker. Vercel serverless can host the Next.js web application. The worker needs a persistent AMQP connection, a polling relay and time to drain active jobs. With a configured database and broker, run `npx prisma migrate deploy` and `npm run worker`. Point the web app and worker at the same Postgres database. Configure provider credentials only on services that use them.
 
-For local development copy `.env.example` to `.env`, configure live providers as needed, then run `docker compose up --build -d`. Compose uses persistent volumes and local-only ports for Postgres, RabbitMQ management (15672), AMQP (5672) and worker health (8081). The local management login is `prism` / `prism`. Supply private credentials and TLS for hosted infrastructure. The Compose worker applies migrations on startup.
+For local development copy `.env.example` to `.env`, configure live providers as needed, then run `docker compose up --build -d`. Compose uses persistent volumes and local-only ports for Postgres, RabbitMQ management (15672), AMQP (5672) and worker health (8081). Choose distinct URL-safe local passwords in `COMPOSE_POSTGRES_PASSWORD` and `COMPOSE_RABBIT_PASSWORD` and match the local client URLs to them. Supply private credentials and TLS for hosted infrastructure. The Compose worker applies migrations on startup.
 
-| Setting              |               Default | Purpose                                                                                       |
-| -------------------- | --------------------: | --------------------------------------------------------------------------------------------- |
-| `RABBITMQ_URL`       | amqp://localhost:5672 | Worker broker URL. Use amqps for TLS.                                                         |
-| `QUEUE_PREFETCH`     |                     4 | Maximum outstanding deliveries per consumer. Each worker registers two consumers.             |
-| `QUEUE_MAX_ATTEMPTS` |                     5 | Initial delivery plus delayed attempts.                                                       |
-| `QUEUE_RETRY_MS`     |                  1000 | First delay. Each successive delay doubles.                                                   |
-| `WORKER_HEALTH_PORT` |                  8081 | GET /health returns 200 once the relay can poll PostgreSQL and both consumers are registered. |
+| Setting              |             Default | Purpose                                                                                       |
+| -------------------- | ------------------: | --------------------------------------------------------------------------------------------- |
+| `RABBITMQ_URL`       | required for worker | Worker broker URL. Use amqps for TLS.                                                         |
+| `QUEUE_PREFETCH`     |                   4 | Maximum outstanding deliveries per consumer. Each worker registers two consumers.             |
+| `QUEUE_MAX_ATTEMPTS` |                   5 | Initial delivery plus delayed attempts.                                                       |
+| `QUEUE_RETRY_MS`     |                1000 | First delay. Each successive delay doubles.                                                   |
+| `WORKER_HEALTH_PORT` |                8081 | GET /health returns 200 once the relay can poll PostgreSQL and both consumers are registered. |
+
+## Broker declarations
+
+The worker asserts `prism.jobs` as a durable direct exchange (`autoDelete=false`, `internal=false`, no exchange arguments). Each queue is durable, non-exclusive and non-auto-deleting. Bindings have no arguments. For each job name J (`index-repo` or `generate-review`), the queue name is `prism.` plus its binding key:
+
+| Binding key | Queue arguments                                                                                                                                                                                                |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| J           | `x-queue-type=quorum`, `x-delivery-limit=-1`                                                                                                                                                                   |
+| J.dead      | Same as J                                                                                                                                                                                                      |
+| J.retry.N   | Same as J, plus `x-message-ttl=QUEUE_RETRY_MS × 2^(N−1)` milliseconds, `x-dead-letter-exchange=prism.jobs`, `x-dead-letter-routing-key=J`, `x-dead-letter-strategy=at-least-once`, `x-overflow=reject-publish` |
+
+N runs from 1 through MAX_ATTEMPTS−1. The consumer publishes final failures explicitly on the dead binding with confirms; the broker applies dead-letter routing on retry queue expiry. The quorum delivery limit of −1 disables automatic discard on repeated unacknowledged redelivery. Publish uses persistent delivery mode 2 and mandatory routing. Consumers use manual acknowledgments and per-consumer prefetch.
 
 ## Delivery and recovery
 
@@ -49,6 +61,14 @@ Delivery is at least once. Row locks serialize duplicate stage execution; extern
 
 Pause webhook and connect traffic before draining. Wait until unpublished outbox rows, main and retry queue depths and unacknowledged counts reach zero. Inspect and retain dead letters separately. SIGTERM cancels consumers, lets active jobs finish, flushes acknowledgements and closes AMQP. A hard stop returns unacknowledged deliveries to RabbitMQ. Give the process enough shutdown time for the longest index job. Broker loss triggers reconnect with backoff.
 
-Inspect the review or repository by the ID in a dead letter. Terminal rows intentionally ignore duplicate messages. Repair the cause before scheduling new work; a terminally failed review has already refunded its quota. Never republish a refunded review as a new charge outside the reservation transaction. Changing queue TTLs requires draining and recreating the affected retry queues because RabbitMQ checks declaration arguments.
+### Dead letters
 
-The migration adds outbox intents for existing connections and unfinished reviews. Allow capacity for a one-time reindex. The GitHub hook rotation command and delivery receipts continue to use the existing signing secret. See [the database rollout instructions](migrations.md).
+Run `npm run queue:dlq -- list`, then `npm run queue:dlq -- show <id>` or `npm run queue:dlq -- replay <id>`. Use the **letter ID** printed by list. Each command first collects currently ready dead letters into the database inbox. It acknowledges a broker message only after persisting it under its correlation ID. A crash during collection can redeliver the message safely. List returns unreplayed letters; show includes target status and its safe error. Replayed letters remain available by ID.
+
+Replay locks the letter, resets only a failed target, and rearms its outbox row in the same transaction. Repeating a successful replay for that letter is a no-op. The original review reservation stays refunded through replay success, failure, or supersession. A deleted target or malformed letter cannot be replayed. Changing queue TTLs requires draining and recreating the affected retry queues because RabbitMQ checks declaration arguments.
+
+### Retention and opt-in indexing
+
+`QUEUE_RETENTION_DAYS` defaults to 14. The worker sweeps hourly for expired published outbox rows and GitHub delivery receipts. Pending outbox rows stay retryable. The review revision key continues deduplication after a receipt expires. The same cutoff on a review’s last update clears expired diff, description and retrieval context; stale active checkpoints restart at FETCHING with a fresh outbox intent. Completed review text, comment IDs, usage and Polar billing event ordering records are retained.
+
+Existing connections are indexed only when selected by the backfill command. `npm run queue:backfill-index` (or `-- --dry-run`) lists eligible connections with a file-count estimate from the default branch’s recursive Git tree. Truncated results are lower bounds. Unavailable estimates are reported and skipped. `-- --apply` stores an index outbox intent per eligible connection. Already indexed, failed or scheduled connections are skipped. New connections still enqueue indexing in the connection transaction. See [the cutover instructions](migrations.md).

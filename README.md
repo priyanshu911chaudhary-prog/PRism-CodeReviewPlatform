@@ -24,7 +24,7 @@ For live features, configure a PostgreSQL database and replace the example value
 
 Run `npx prisma migrate deploy` against the intended database, then `npm run dev`. Open [localhost:3000](http://localhost:3000). For a production build use `npm run build` followed by `npm start`.
 
-For local services run `docker compose up --build -d` from the configured checkout. The worker applies migrations to the Compose database. Use `DATABASE_URL=postgresql://prism:prism@localhost:5432/prism` for the web app. With hosted services run `npm run worker` on a long-running host. See [queue operation and recovery](docs/queue.md).
+For local services run `docker compose up --build -d` from the configured checkout. The worker applies migrations to the Compose database. Match the web app’s database URL to the local password and loopback port configured in Compose. Use separately provisioned credentials from your secret manager for hosted services. With hosted services run `npm run worker` on a long-running host. See [queue operation and recovery](docs/queue.md).
 
 ## Existing connections
 
