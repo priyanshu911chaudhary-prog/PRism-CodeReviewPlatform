@@ -4,12 +4,15 @@ import { env } from "@/env";
 import { acceptDelivery } from "@/modules/github/lib/delivery";
 
 const pullRequest = z.object({
-  pull_request: z
-    .object({ head: z.object({ sha: z.string().regex(/^[0-9a-f]{40}$/i) }) })
-    .optional(),
+  pull_request: z.object({
+    head: z.object({ sha: z.string().regex(/^[0-9a-f]{40}$/i) }),
+  }),
   action: z.string().min(1),
   number: z.int().positive(),
-  repository: z.object({ full_name: z.string().regex(/^[\w.-]+\/[\w.-]+$/) }),
+  repository: z.object({
+    id: z.int().positive(),
+    full_name: z.string().regex(/^[\w.-]+\/[\w.-]+$/),
+  }),
 });
 export async function POST(req: Request) {
   const body = Buffer.from(await req.arrayBuffer());
@@ -35,18 +38,14 @@ export async function POST(req: Request) {
   const result = pullRequest.safeParse(payload);
   if (!result.success) return new Response(null, { status: 400 });
   if (["opened", "synchronize"].includes(result.data.action)) {
-    const [owner, repo] = result.data.repository.full_name.split("/");
     try {
-      const head = result.data.pull_request?.head.sha;
-      if (head)
-        await acceptDelivery(
-          delivery.data,
-          owner,
-          repo,
-          result.data.number,
-          head,
-        );
-      else await acceptDelivery(delivery.data, owner, repo, result.data.number);
+      await acceptDelivery(
+        delivery.data,
+        result.data.repository.id,
+        result.data.number,
+        result.data.pull_request.head.sha,
+      );
+      return new Response(null, { status: 202 });
     } catch {
       return new Response(null, { status: 503 });
     }

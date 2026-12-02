@@ -1,0 +1,263 @@
+import { afterAll, beforeAll, expect, test, vi } from "vitest";
+import {
+  GenericContainer,
+  Wait,
+  type StartedTestContainer,
+} from "testcontainers";
+import { connect, type ChannelModel } from "amqplib";
+import { createHmac, randomUUID } from "node:crypto";
+import { fork } from "node:child_process";
+import { once } from "node:events";
+import { RabbitQueue, queueName } from "../src/lib/queue/rabbit";
+import { relayOne } from "../src/lib/queue/outbox";
+import { handlers, type Providers } from "../src/worker/handlers";
+import {
+  startDatabase,
+  createRepository,
+  createUser,
+} from "./helpers/postgres";
+vi.mock("server-only", () => ({}));
+let database: Awaited<ReturnType<typeof startDatabase>>,
+  broker: StartedTestContainer,
+  observer: ChannelModel,
+  url: string;
+const options = { prefetch: 2, maxAttempts: 3, retryMs: 100 };
+beforeAll(async () => {
+  database = await startDatabase();
+  broker = await new GenericContainer("rabbitmq:4-management")
+    .withEnvironment({
+      RABBITMQ_DEFAULT_USER: "test",
+      RABBITMQ_DEFAULT_PASS: "test",
+    })
+    .withExposedPorts(5672)
+    .withWaitStrategy(Wait.forLogMessage(/Server startup complete/))
+    .start();
+  url =
+    "amqp://test:test@" + broker.getHost() + ":" + broker.getMappedPort(5672);
+  observer = await connect(url);
+  vi.doMock("@/env", () => ({ env: { GITHUB_WEBHOOK_SECRET: "secret" } }));
+  vi.doMock("@/lib/db", () => ({ prisma: database.db }));
+});
+afterAll(async () => {
+  await observer?.close();
+  await broker?.stop();
+  await database?.stop();
+});
+async function webhook(githubId: number, sha: string) {
+  const { POST } = await import("../src/app/api/webhooks/github/route");
+  const body = JSON.stringify({
+    action: "opened",
+    number: 1,
+    repository: { id: githubId, full_name: "org/repo" },
+    pull_request: { head: { sha } },
+  });
+  return POST(
+    new Request("http://localhost/api/webhooks/github", {
+      method: "POST",
+      body,
+      headers: {
+        "x-hub-signature-256":
+          "sha256=" + createHmac("sha256", "secret").update(body).digest("hex"),
+        "x-github-delivery": randomUUID(),
+        "x-github-event": "pull_request",
+      },
+    }),
+  );
+}
+test("signed delivery survives publisher crash after confirm, duplicate execution and a superseded head", async () => {
+  const queue = await RabbitQueue.open(url, options);
+  const db = database.db;
+  const sha = "a".repeat(40);
+  try {
+    const repo = await createRepository(db, (await createUser(db)).id);
+    await db.repository.update({
+      where: { id: repo.id },
+      data: { githubId: 3 },
+    });
+    expect((await webhook(3, sha)).status).toBe(202);
+    const job = await db.review.findFirstOrThrow({
+      where: { repositoryId: repo.id },
+    });
+    const remote = {
+      head: vi.fn(async () => sha),
+      find: vi.fn(async () => null),
+      update: vi.fn(),
+      create: vi.fn(async () => 17),
+    };
+    const api = {
+      index: vi.fn(),
+      fetch: vi.fn(async () => ({
+        title: "title",
+        description: "body",
+        headSha: sha,
+        diff: "diff",
+      })),
+      retrieve: vi.fn(async () => ["ctx"]),
+      generate: vi.fn(async () => "review"),
+      comments: async () => remote,
+    } satisfies Providers;
+    await relayOne(db, {
+      publish: async () => {
+        throw Error("broker unavailable");
+      },
+    });
+    expect(await db.queueOutbox.findFirstOrThrow()).toMatchObject({
+      publishedAt: null,
+      error: "Broker publication unconfirmed",
+      attempts: 1,
+    });
+    await db.queueOutbox.updateMany({ data: { availableAt: new Date(0) } });
+    // Lose the local commit after a real publisher confirm, as on process death.
+    await db.$executeRawUnsafe(
+      `CREATE FUNCTION reject_mark() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'publisher interrupted'; END $$`,
+    );
+    await db.$executeRawUnsafe(
+      `CREATE TRIGGER lose_mark BEFORE UPDATE ON "QueueOutbox" FOR EACH ROW EXECUTE FUNCTION reject_mark()`,
+    );
+    await expect(relayOne(db, queue)).rejects.toThrow();
+    await db.$executeRawUnsafe('DROP TRIGGER lose_mark ON "QueueOutbox"');
+    expect((await db.queueOutbox.findFirstOrThrow()).publishedAt).toBeNull();
+    await relayOne(db, queue);
+    const inspect = await observer.createChannel();
+    expect(
+      (await inspect.checkQueue(queueName("generate-review"))).messageCount,
+    ).toBe(2);
+    await inspect.close();
+    await queue.registerHandler(
+      "generate-review",
+      handlers(db, api)["generate-review"],
+    );
+    await vi.waitFor(
+      async () =>
+        expect(
+          await db.review.findUnique({ where: { id: job.id } }),
+        ).toMatchObject({ status: "DONE", githubCommentId: BigInt(17) }),
+      { timeout: 10000 },
+    );
+    expect(api.fetch).toHaveBeenCalledOnce();
+    expect(remote.create).toHaveBeenCalledOnce();
+    const stale = "b".repeat(40);
+    api.fetch.mockResolvedValueOnce({
+      title: "title",
+      description: "",
+      diff: "diff",
+      headSha: stale,
+    });
+    await webhook(3, stale);
+    await relayOne(db, queue);
+    await vi.waitFor(
+      async () =>
+        expect(
+          await db.review.findFirst({ where: { headSha: stale } }),
+        ).toMatchObject({ status: "SUPERSEDED" }),
+      { timeout: 10000 },
+    );
+    expect(remote.create).toHaveBeenCalledTimes(1);
+  } finally {
+    await queue.drain();
+  }
+}, 30000);
+test("retry queues delay attempts exponentially and terminal failure refunds before ack", async () => {
+  const db = database.db;
+  const queue = await RabbitQueue.open(url, options);
+  const inspect = await observer.createChannel();
+  try {
+    const repo = await createRepository(db, (await createUser(db)).id);
+    await db.repository.update({
+      where: { id: repo.id },
+      data: { githubId: 4 },
+    });
+    const sha = "c".repeat(40);
+    await webhook(4, sha);
+    const job = await db.review.findFirstOrThrow({ where: { headSha: sha } });
+    const times: number[] = [];
+    const api = {
+      fetch: async () => {
+        times.push(Date.now());
+        throw Error("fake token must never be persisted");
+      },
+    } as unknown as Providers;
+    await queue.registerHandler(
+      "generate-review",
+      handlers(db, api)["generate-review"],
+    );
+    await relayOne(db, queue);
+    await vi.waitFor(
+      async () =>
+        expect(
+          (await db.review.findUniqueOrThrow({ where: { id: job.id } })).status,
+        ).toBe("FAILED"),
+      { timeout: 15000 },
+    );
+    expect(times).toHaveLength(3);
+    expect(times[1] - times[0]).toBeGreaterThanOrEqual(90);
+    expect(times[2] - times[1]).toBeGreaterThanOrEqual(190);
+    expect(
+      (
+        await db.repositoryReviewUsage.findUniqueOrThrow({
+          where: { repositoryId: job.repositoryId },
+        })
+      ).count,
+    ).toBe(0);
+    const dead = await inspect.get(queueName("generate-review.dead"), {
+      noAck: true,
+    });
+    expect(dead && JSON.parse(dead.content.toString())).toEqual({ id: job.id });
+    expect(
+      (await db.review.findUniqueOrThrow({ where: { id: job.id } })).error,
+    ).toContain("FETCHING");
+  } finally {
+    await inspect.close();
+    await queue.drain();
+  }
+}, 30000);
+test("SIGTERM drains an in-flight message and a killed consumer redelivers it", async () => {
+  const queue = await RabbitQueue.open(url, options);
+  try {
+    for (const graceful of [true, false]) {
+      const child = fork("tests/helpers/drain-worker.ts", [], {
+        execArgv: ["--import", "tsx"],
+        env: { ...process.env, TEST_AMQP: url },
+        stdio: ["ignore", "ignore", "inherit", "ipc"],
+      });
+      const received: string[] = [];
+      child.on("message", (m) => received.push(String(m)));
+      const wait = (m: string) =>
+        vi.waitFor(() => expect(received).toContain(m), { timeout: 12000 });
+      const exited = once(child, "exit");
+      try {
+        await wait("ready");
+        await queue.publish("index-repo", { id: "drain-test" });
+        await wait("started");
+        if (graceful) {
+          if (process.platform === "win32") child.send("term");
+          else child.kill("SIGTERM");
+          await wait("draining");
+          child.send("release");
+          await exited;
+          expect(received).toContain("completed");
+        } else {
+          child.kill("SIGKILL");
+          await exited;
+        }
+        const inspect = await observer.createChannel();
+        await vi.waitFor(
+          async () =>
+            expect(
+              (await inspect.checkQueue(queueName("index-repo"))).messageCount,
+            ).toBe(graceful ? 0 : 1),
+          { timeout: 8000 },
+        );
+        if (!graceful) {
+          const m = await inspect.get(queueName("index-repo"), { noAck: true });
+          expect(m && m.fields.redelivered).toBe(true);
+        }
+        await inspect.close();
+      } finally {
+        if (child.exitCode === null && !child.signalCode) child.kill("SIGKILL");
+      }
+    }
+  } finally {
+    await queue.drain();
+  }
+}, 45000);

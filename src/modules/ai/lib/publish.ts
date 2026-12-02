@@ -1,7 +1,7 @@
 import "server-only";
 import type { PrismaClient } from "@/generated/prisma/client";
 
-interface CommentTarget {
+export interface CommentTarget {
   head(): Promise<string>;
   find(marker: string): Promise<number | null>;
   create(body: string): Promise<number>;
@@ -22,7 +22,11 @@ export async function publishReview(
       >`SELECT r.id FROM repository r JOIN review j ON j."repositoryId"=r.id WHERE j.id=${id} FOR UPDATE OF r,j`;
       if (!locked.length) return "SUPERSEDED";
       const job = await tx.review.findUniqueOrThrow({ where: { id } });
-      if (job.status !== "QUEUED" && job.status !== "RUNNING")
+      if (
+        job.status !== "QUEUED" &&
+        job.status !== "RUNNING" &&
+        job.status !== "POSTING"
+      )
         return job.status;
       const marker = "<!-- prism-review:" + id + " -->";
       const existing =
@@ -32,7 +36,12 @@ export async function publishReview(
       if ((await remote.head()) !== job.headSha) {
         await tx.review.update({
           where: { id },
-          data: { status: "SUPERSEDED" },
+          data: {
+            status: "SUPERSEDED",
+            diff: null,
+            description: null,
+            context: [],
+          },
         });
         await tx.repositoryReviewUsage.update({
           where: { repositoryId: job.repositoryId },
@@ -49,10 +58,13 @@ export async function publishReview(
           githubCommentId: BigInt(commentId),
           prTitle,
           review,
-          status: "POSTED",
+          status: "DONE",
+          diff: null,
+          description: null,
+          context: [],
         },
       });
-      return "POSTED";
+      return "DONE";
     },
     { timeout: 60000, maxWait: 30000 },
   );

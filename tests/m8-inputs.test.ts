@@ -29,7 +29,6 @@ test("M8 rejects unsafe integer, excessive page size and malformed repository id
     },
   }));
   vi.doMock("@/lib/db", () => ({ default: database.db }));
-  vi.doMock("@/inngest/client", () => ({ inngest: {} }));
   const { fetchRepositories, connectRepository } =
     await import("../src/modules/repository/actions");
   const { disconnectRepository } =

@@ -1,68 +1,73 @@
 import { pineconeIndex } from "@/lib/pinecone";
 import { embed } from "ai";
-import { google } from "@/lib/ai"
+import { google } from "@/lib/ai";
 
 export async function generateEmbedding(text: string) {
-    const { embedding } = await embed({
-        model: google.embeddingModel("gemini-embedding-2"),
-        value: text
-    })
+  const { embedding } = await embed({
+    model: google.embeddingModel("gemini-embedding-2"),
+    value: text,
+  });
 
-    console.log("Embedding dimension:", embedding.length);
+  console.log("Embedding dimension:", embedding.length);
 
-    return embedding;
+  return embedding;
 }
 
-export async function indexCodebase(repoId: string, files: { path: string, content: string }[]) {
-    const vectors = [];
+export async function indexCodebase(
+  repoId: string,
+  files: { path: string; content: string }[],
+) {
+  const vectors = [];
 
-    for (const file of files) {
-        const content = `File:${file.path}\n\n${file.content}`;
-        const truncatedContent = content.slice(0, 8000);
-        try {
-            const embedding = await generateEmbedding(truncatedContent);
+  for (const file of files) {
+    const content = `File:${file.path}\n\n${file.content}`;
+    const truncatedContent = content.slice(0, 8000);
+    {
+      const embedding = await generateEmbedding(truncatedContent);
 
-            vectors.push({
-                id: `${repoId}-${file.path.replace(/\//g, '_')}`,
-                values: embedding,
-                metadata: {
-                    repoId,
-                    path: file.path,
-                    content: truncatedContent
-                }
-            })
-        } catch (err) {
-            console.error(`Failed to embed file ${file.path}:`, err);
-            throw err
-        }
+      vectors.push({
+        id: `${repoId}-${file.path.replace(/\//g, "_")}`,
+        values: embedding,
+        metadata: {
+          repoId,
+          path: file.path,
+          content: truncatedContent,
+        },
+      });
     }
+  }
 
-    if (vectors.length > 0) {
-        const batchSize = 100;
+  if (vectors.length > 0) {
+    const batchSize = 100;
 
-        for (let i = 0; i < vectors.length; i += batchSize) {
-            const batch = vectors.slice(i, i + batchSize);
+    for (let i = 0; i < vectors.length; i += batchSize) {
+      const batch = vectors.slice(i, i + batchSize);
 
-            console.log(`Upserting ${batch.length} vectors...`);
+      console.log(`Upserting ${batch.length} vectors...`);
 
-            await pineconeIndex.upsert({
-                records: batch,
-            });
-        }
+      await pineconeIndex.upsert({
+        records: batch,
+      });
     }
+  }
 
-    console.log(`Indexed ${vectors.length} vectors for repo ${repoId}`)
-
+  console.log(`Indexed ${vectors.length} vectors for repo ${repoId}`);
 }
 
-export async function retrieveContext(query: string, repoId: string, topK: number = 5) {
-    const embedding = await generateEmbedding(query);
-    const results = await pineconeIndex.query({
-        vector: embedding,
-        filter: { repoId },
-        topK: topK,
-        includeMetadata: true
-    });
+export async function retrieveContext(
+  query: string,
+  repoId: string,
+  topK: number = 5,
+) {
+  const embedding = await generateEmbedding(query);
+  const results = await pineconeIndex.query({
+    vector: embedding,
+    filter: { repoId },
+    topK: topK,
+    includeMetadata: true,
+  });
 
-    return results.matches.map(match => match.metadata?.content as string).filter(Boolean);
+  return results.matches
+    .map((match) => match.metadata?.content as string)
+    .filter(Boolean);
 }

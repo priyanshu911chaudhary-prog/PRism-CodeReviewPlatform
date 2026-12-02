@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 
 test.each([
   "src/modules/payment/lib/subscription.ts",
-  "src/modules/ai/lib/dispatch.ts",
+  "src/modules/ai/lib/jobs.ts",
 ])("%s is private to the server", (path) => {
   const source = readFileSync(path, "utf8");
   expect(source).toContain('import "server-only"');
