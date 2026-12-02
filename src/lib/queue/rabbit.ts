@@ -35,7 +35,10 @@ export class RabbitQueue implements Queue {
     ch.on("error", () => {});
   }
   static async open(url: string, options: Options) {
-    const conn = await connect(url, { timeout: 10000 });
+    const conn = await connect(url, {
+      timeout: 10000,
+      clientProperties: { connection_name: "prism-worker" },
+    });
     conn.on("error", () => {});
     try {
       const queue = new RabbitQueue(

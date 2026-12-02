@@ -22,19 +22,17 @@ export async function indexCodebase(
   for (const file of files) {
     const content = `File:${file.path}\n\n${file.content}`;
     const truncatedContent = content.slice(0, 8000);
-    {
-      const embedding = await generateEmbedding(truncatedContent);
+    const embedding = await generateEmbedding(truncatedContent);
 
-      vectors.push({
-        id: `${repoId}-${file.path.replace(/\//g, "_")}`,
-        values: embedding,
-        metadata: {
-          repoId,
-          path: file.path,
-          content: truncatedContent,
-        },
-      });
-    }
+    vectors.push({
+      id: `${repoId}-${file.path.replace(/\//g, "_")}`,
+      values: embedding,
+      metadata: {
+        repoId,
+        path: file.path,
+        content: truncatedContent,
+      },
+    });
   }
 
   if (vectors.length > 0) {

@@ -1,13 +1,14 @@
-import { Octokit } from "octokit";
+export async function githubClient(token: string) {
+  const { Octokit } = await import("octokit");
+  return new Octokit({ auth: token });
+}
 export async function getRepoFileContents(
   token: string,
   owner: string,
   repo: string,
   path: string = "",
 ): Promise<{ path: string; content: string }[]> {
-  const octokit = new Octokit({
-    auth: token,
-  });
+  const octokit = await githubClient(token);
   const { data: file } = await octokit.rest.repos.getContent({
     owner,
     repo,
@@ -65,7 +66,7 @@ export async function getDiff(
   repo: string,
   prNumber: number,
 ) {
-  const octokit = new Octokit({ auth: token });
+  const octokit = await githubClient(token);
   const { data: pr } = await octokit.rest.pulls.get({
     owner,
     repo,

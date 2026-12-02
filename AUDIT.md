@@ -30,6 +30,8 @@ Remediation verified locally on 29 November 2026. The findings, line references,
 
 See [the migration runbook](docs/migrations.md) for SQL backfill, existing-hook preview and rollback.
 
+**Queue migration.** H2, H5 and the remaining H6 worker changes are implemented. M1's duplicate dispatch fetch is removed. Real RabbitMQ and PostgreSQL tests cover signed deliveries, confirmed messages followed by lost commits, bounded retries, dead letters, refunds, supersession and consumer shutdown. The [worker runbook](docs/queue.md) covers the deployed topology.
+
 **Fixture provenance.** The specified `src/__fixtures__/polar/` directory was absent from this checkout. The Polar tests are labeled synthetic and use the pinned SDK's outbound subscription serializer and a test signing key. They confirm that wire field `customer_id` becomes `customerId` and must agree with `customer.id`. A captured sandbox delivery remains unverified.
 
 **Deployment.** Apply the migrations, configure SMTP and a private GitHub webhook secret, run the documented existing-hook migration, start the worker, and reconcile legacy subscriptions. Local verification exercised disposable databases. Production hooks, billing accounts and email delivery were outside this run. See [the rollout instructions](README.md#existing-connections).

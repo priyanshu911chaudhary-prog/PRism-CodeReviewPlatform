@@ -1,11 +1,11 @@
 import "dotenv/config";
-import { Octokit } from "octokit";
 import { env } from "../src/env";
 import { prisma } from "../src/lib/db";
 import { rotateReviewHooks } from "../src/modules/github/lib/signing";
 import { applyChanges } from "./migration-options";
 
 async function migrate() {
+  const { Octokit } = await import("octokit");
   const apply = applyChanges(process.argv.slice(2));
   const url = env.NEXT_PUBLIC_APP_BASE_URL + "/api/webhooks/github";
   let changed = 0;

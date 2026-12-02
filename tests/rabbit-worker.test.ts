@@ -6,6 +6,7 @@ import {
 } from "testcontainers";
 import { connect, type ChannelModel } from "amqplib";
 import { createHmac, randomUUID } from "node:crypto";
+import { createServer } from "node:net";
 import { fork } from "node:child_process";
 import { once } from "node:events";
 import { RabbitQueue, queueName } from "../src/lib/queue/rabbit";
@@ -29,7 +30,7 @@ beforeAll(async () => {
       RABBITMQ_DEFAULT_USER: "test",
       RABBITMQ_DEFAULT_PASS: "test",
     })
-    .withExposedPorts(5672)
+    .withExposedPorts(5672, 15672)
     .withWaitStrategy(Wait.forLogMessage(/Server startup complete/))
     .start();
   url =
@@ -261,3 +262,77 @@ test("SIGTERM drains an in-flight message and a killed consumer redelivers it", 
     await queue.drain();
   }
 }, 45000);
+
+test("standalone worker becomes ready again after the broker closes its connection", async () => {
+  const reservation = createServer();
+  reservation.listen(0, "127.0.0.1");
+  await once(reservation, "listening");
+  const address = reservation.address();
+  if (!address || typeof address === "string") throw Error("Missing test port");
+  await new Promise<void>((resolve) => reservation.close(() => resolve()));
+  const child = fork("src/worker/index.ts", [], {
+    execArgv: ["--conditions=react-server", "--import", "tsx"],
+    env: {
+      ...process.env,
+      DOTENV_CONFIG_PATH: ".env.example",
+      RABBITMQ_URL: url,
+      DATABASE_URL: database.url,
+      QUEUE_MAX_ATTEMPTS: "3",
+      QUEUE_RETRY_MS: "100",
+      WORKER_HEALTH_PORT: String(address.port),
+    },
+    stdio: ["ignore", "ignore", "inherit", "ipc"],
+  });
+  const exit = once(child, "exit");
+  const health = async () =>
+    expect(
+      (await fetch("http://127.0.0.1:" + address.port + "/health")).status,
+    ).toBe(200);
+  const management =
+    "http://" +
+    broker.getHost() +
+    ":" +
+    broker.getMappedPort(15672) +
+    "/api/connections";
+  const headers = {
+    Authorization: "Basic " + Buffer.from("test:test").toString("base64"),
+  };
+  async function consumerConnection() {
+    const response = await fetch(management, { headers });
+    const connections = (await response.json()) as {
+      name: string;
+      client_properties: { connection_name?: string };
+    }[];
+    return connections.find(
+      (c) => c.client_properties.connection_name === "prism-worker",
+    )?.name;
+  }
+  try {
+    await vi.waitFor(health, { timeout: 20000 });
+    let original: string | undefined;
+    await vi.waitFor(
+      async () => {
+        original = await consumerConnection();
+        expect(original).toBeTruthy();
+      },
+      { timeout: 12000 },
+    );
+    const closed = await fetch(
+      management + "/" + encodeURIComponent(original!),
+      { method: "DELETE", headers },
+    );
+    expect(closed.ok).toBe(true);
+    await vi.waitFor(
+      async () => {
+        const replacement = await consumerConnection();
+        expect(replacement).toBeTruthy();
+        expect(replacement).not.toBe(original);
+        await health();
+      },
+      { timeout: 20000 },
+    );
+  } finally {
+    child.kill("SIGTERM");
+    await exit;
+  }
+}, 60000);

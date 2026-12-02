@@ -1,8 +1,8 @@
-import { Octokit } from "octokit";
 import { generateText } from "ai";
 import { google } from "@/lib/ai";
 import type { PrismaClient, Prisma } from "@/generated/prisma/client";
 import {
+  githubClient,
   getDiff,
   getRepoFileContents,
 } from "@/modules/github/lib/worker-github";
@@ -85,7 +85,7 @@ export function providers(db: PrismaClient): Providers {
         })
       ).text,
     comments: async (r, prNumber) => {
-      const client = new Octokit({ auth: await token(r.userId) });
+      const client = await githubClient(await token(r.userId));
       const { owner, name: repo } = r;
       const args = { owner, repo, issue_number: prNumber };
       return {
