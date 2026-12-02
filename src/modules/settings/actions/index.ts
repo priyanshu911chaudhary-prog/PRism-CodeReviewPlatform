@@ -1,5 +1,9 @@
 "use server";
 
+import {
+  repositoryId as idSchema,
+  invalidInput,
+} from "@/modules/repository/lib/inputs";
 import { profilePatch } from "../lib/profile";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
@@ -99,6 +103,7 @@ export async function getConnectedRepositories() {
 }
 
 export async function disconnectRepository(repositoryId: string) {
+  if (!idSchema.safeParse(repositoryId).success) return invalidInput;
   try {
     const session = await auth.api.getSession({
       headers: await headers(),

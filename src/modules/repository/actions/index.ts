@@ -9,7 +9,9 @@ import { connect } from "../lib/connections";
 import { Octokit } from "octokit";
 import { env } from "@/env";
 import { configureReviewHook } from "@/modules/github/lib/signing";
+import { pagination, connection, invalidInput } from "../lib/inputs";
 export const fetchRepositories = async (page: number, perPage: number) => {
+  if (!pagination.safeParse([page, perPage]).success) return invalidInput;
   try {
     const session = await auth.api.getSession({
       headers: await headers(),
@@ -45,6 +47,8 @@ export const connectRepository = async (
   repo: string,
   githubId: number,
 ) => {
+  if (!connection.safeParse([owner, repo, githubId]).success)
+    return invalidInput;
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user) {
     throw new Error("Unauthorized");
@@ -81,7 +85,7 @@ export const connectRepository = async (
     });
     revalidatePath("/dashboard/settings");
     revalidatePath("/dashboard/repository");
-    return { success: true };
+    return { success: true as const };
   } catch {
     throw new Error("Failed to connect repository");
   }

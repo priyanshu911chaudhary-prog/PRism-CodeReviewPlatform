@@ -56,7 +56,9 @@ export function RepositoryList() {
 
   const disconnectMutation = useMutation({
     mutationFn: async (repositoryId: string) => {
-      return await disconnectRepository(repositoryId);
+      const result = await disconnectRepository(repositoryId);
+      if (!result.success) throw Error(result.message);
+      return result;
     },
     onSuccess: (result) => {
       if (result?.success) {
