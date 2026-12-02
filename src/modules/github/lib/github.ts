@@ -299,23 +299,8 @@ export async function getDiff(
   });
   return {
     diff: diff as unknown as string,
+    headSha: pr.head.sha,
     title: pr.title,
     description: pr.body || "",
   };
-}
-
-export async function postReviewComment(
-  token: string,
-  owner: string,
-  repo: string,
-  prNumber: number,
-  review: string,
-) {
-  const octokit = new Octokit({ auth: token });
-  await octokit.rest.issues.createComment({
-    owner,
-    repo,
-    issue_number: prNumber,
-    body: `PRism Code Review \n\n ${review}\n\n---\n make better changes`,
-  });
 }
