@@ -6,7 +6,8 @@ import { headers } from "next/headers";
 import prisma from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { disconnect } from "@/modules/repository/lib/connections";
-import { deleteWebhook, hookRemover } from "@/modules/github/lib/github";
+import { disconnectBatch } from "../lib/disconnect";
+import { hookRemover } from "@/modules/github/lib/github";
 
 export async function getUserProfile() {
   try {
@@ -131,30 +132,18 @@ export async function disconnectAllRepositories() {
     if (!session?.user) {
       throw new Error("Unauthorized");
     }
-    const repositories = await prisma.repository.findMany({
-      where: {
-        userId: session.user.id,
-      },
-    });
-    await Promise.all(
-      repositories.map(async (repo) => {
-        try {
-          await deleteWebhook(repo.owner, repo.name);
-        } catch (err) {
-          console.log(`Failed to delete webhook for ${repo.name}`, err);
-        }
-      }),
+    const { failed } = await disconnectBatch(
+      prisma,
+      session.user.id,
+      await hookRemover(),
     );
-    await prisma.repository.deleteMany({
-      where: {
-        userId: session.user.id,
-      },
-    });
     revalidatePath("/dashboard/settings", "page");
     revalidatePath("/dashboard/repository", "page");
     return {
-      success: true,
-      message: "All repositories disconnected successfully",
+      success: failed === 0,
+      message: failed
+        ? failed + " repositories could not be disconnected."
+        : "All repositories disconnected successfully",
     };
   } catch (err) {
     console.log(err);

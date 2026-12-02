@@ -88,7 +88,7 @@ export async function disconnect(
   await db.$transaction(
     async (tx) => {
       await lockGitHubRepository(tx, candidate.githubId);
-      await tx.$queryRaw`SELECT id FROM "user" WHERE id=${userId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM repository WHERE id=${id} FOR UPDATE`;
       const repo = await tx.repository.findFirst({ where: { id, userId } });
       if (!repo) return;
       if (!repo.githubHookId)
@@ -102,6 +102,7 @@ export async function disconnect(
       });
       if (!shared)
         await remove(repo.owner, repo.name, Number(repo.githubHookId));
+      await tx.$queryRaw`SELECT id FROM "user" WHERE id=${userId} FOR UPDATE`;
       await tx.repository.delete({ where: { id } });
       const count = await tx.repository.count({ where: { userId } });
       await tx.userUsage.upsert({

@@ -75,12 +75,12 @@ export function RepositoryList() {
       return await disconnectAllRepositories();
     },
     onSuccess: (result) => {
-      if (result?.success) {
-        queryClient.invalidateQueries({ queryKey: ["connected-repositories"] });
-        queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
+      queryClient.invalidateQueries({ queryKey: ["connected-repositories"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
+      if (result.success) {
         toast.success(result.message);
         setDisconnectAllOpen(false);
-      }
+      } else toast.error(result.message);
     },
     onError: (error) => {
       toast.error(error.message);
