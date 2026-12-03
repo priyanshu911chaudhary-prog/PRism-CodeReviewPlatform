@@ -45,10 +45,15 @@ async function main() {
           where: { id: letter.targetId },
           select: { status: true, error: true },
         })
-      : await db.repository.findUnique({
-          where: { id: letter.targetId },
-          select: { fullName: true, indexError: true, indexedAt: true },
-        });
+      : letter.targetId.startsWith("cleanup:")
+        ? await db.indexSnapshot.findUnique({
+            where: { id: letter.targetId.slice(8) },
+            select: { status: true, error: true, repositoryId: true },
+          })
+        : await db.repository.findUnique({
+            where: { id: letter.targetId },
+            select: { fullName: true, indexError: true, indexedAt: true },
+          });
   console.info(JSON.stringify({ ...letter, target }, null, 2));
 }
 main()

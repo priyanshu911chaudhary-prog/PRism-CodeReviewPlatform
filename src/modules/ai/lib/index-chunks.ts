@@ -25,6 +25,8 @@ export function* chunks(path: string, text: string) {
     yield* windows(text.slice(start));
   } else yield* windows(text);
 }
+export const vectorId = (repoId: string, path: string, chunkIndex: number) =>
+  repoId + ":" + digest(path) + ":" + chunkIndex;
 export function vectorRecord(
   repoId: string,
   commitSha: string,
@@ -33,7 +35,7 @@ export function vectorRecord(
   text: string,
 ) {
   return {
-    id: repoId + ":" + digest(path) + ":" + chunkIndex,
+    id: vectorId(repoId, path, chunkIndex),
     metadata: {
       repoId,
       path,

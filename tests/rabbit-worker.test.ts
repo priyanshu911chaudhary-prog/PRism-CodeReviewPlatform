@@ -88,6 +88,7 @@ test("signed delivery survives publisher crash after confirm, duplicate executio
     };
     const api = {
       index: vi.fn(),
+      cleanup: vi.fn(),
       fetch: vi.fn(async () => ({
         title: "title",
         description: "body",

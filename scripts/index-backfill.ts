@@ -51,7 +51,14 @@ export async function backfillIndex(
       );
       continue;
     }
-    if (await db.queueOutbox.findUnique({ where: { job_targetId: key } })) {
+    if (
+      (await db.queueOutbox.findFirst({
+        where: { ...key, publishedAt: null },
+      })) ||
+      (await db.indexSnapshot.count({
+        where: { repositoryId: r.id, status: "BUILDING" },
+      }))
+    ) {
       report(estimateLabel + "; already scheduled");
       continue;
     }
@@ -63,11 +70,16 @@ export async function backfillIndex(
       const rows = await tx.$queryRaw<
         { id: string }[]
       >`SELECT id FROM repository WHERE id=${r.id} AND "indexedAt" IS NULL AND "indexError" IS NULL FOR UPDATE`;
-      return (
-        rows.length &&
-        (await tx.queueOutbox.createMany({ data: key, skipDuplicates: true }))
-          .count
-      );
+      if (
+        !rows.length ||
+        (await tx.indexSnapshot.count({
+          where: { repositoryId: r.id, status: "BUILDING" },
+        }))
+      )
+        return false;
+      return await tx.$executeRaw`INSERT INTO "QueueOutbox" (id,job,"targetId") VALUES (gen_random_uuid()::text,'index-repo',${r.id})
+         ON CONFLICT(job,"targetId") DO UPDATE SET "publishedAt"=NULL,error=NULL,attempts=0,"availableAt"=now()
+         WHERE "QueueOutbox"."publishedAt" IS NOT NULL`;
     });
     report(
       label +

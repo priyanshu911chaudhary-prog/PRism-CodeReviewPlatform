@@ -1,4 +1,10 @@
-import { writeFileBatches } from "@/modules/ai/lib/index-batches";
+import { namespace, type Vector } from "@/modules/ai/lib/index-batches";
+import {
+  buildSnapshot,
+  deleteSnapshot,
+  readyContext,
+  type VectorStore,
+} from "@/modules/ai/lib/index-lifetime";
 import { pineconeIndex } from "@/lib/pinecone";
 import { generateText } from "ai";
 import { google } from "@/lib/ai";
@@ -17,49 +23,50 @@ export function providers(db: PrismaClient): Providers {
     if (!account?.accessToken) throw Error("Missing GitHub credential");
     return account.accessToken;
   }
+  const store: VectorStore = {
+    embed: generateEmbedding,
+    upsert: (ns, records) => pineconeIndex.namespace(ns).upsert({ records }),
+    fetch: async (ns, ids) =>
+      Object.values(
+        (await pineconeIndex.namespace(ns).fetch({ ids })).records,
+      ) as Vector[],
+    remove: (ns, ids) => pineconeIndex.namespace(ns).deleteMany({ ids }),
+    drop: async (ns) => {
+      try {
+        await pineconeIndex.deleteNamespace(ns);
+      } catch (e) {
+        if (!(e instanceof Error && e.name === "PineconeNotFoundError"))
+          throw e;
+      }
+    },
+    count: async (ns) =>
+      Number((await pineconeIndex.describeNamespace(ns)).recordCount),
+  };
   return {
     fetch: async (r, pr, tx) =>
       getDiff(await token(r.userId, tx), r.owner, r.name, pr),
     index: async (r, tx) => {
       const source = await sourceAtHead(await token(r.userId, tx), r);
-      const snapshot =
-        (await db.indexSnapshot.findFirst({
-          where: { repositoryId: r.id, status: "BUILDING" },
-        })) ??
-        (await db.indexSnapshot.create({
-          data: { repositoryId: r.id, sha: source.sha },
-        }));
-      if (snapshot.sha !== source.sha) throw Error("Pinned revision changed");
-      for await (const entry of source.entries())
-        await writeFileBatches(
-          db,
-          snapshot,
-          entry,
-          source.blob,
-          env.INDEX_MAX_FILE_BYTES,
-          {
-            embed: generateEmbedding,
-            upsert: (ns, records) =>
-              pineconeIndex.namespace(ns).upsert({ records }),
-          },
-        );
-      await tx.indexSnapshot.update({
-        where: { id: snapshot.id },
-        data: { status: "READY" },
-      });
-    },
-    retrieve: async (r, title, description) => {
-      const snap = await db.indexSnapshot.findFirst({
-        where: { repositoryId: r.id, status: "READY" },
-      });
-      if (!snap) return [];
-      return retrieveContext(
-        "PR Title: " + title + "\nPR Description: " + description,
+      return buildSnapshot(
+        db,
+        tx,
         r.id,
-        r.id + ":" + snap.id,
-        3,
+        source,
+        env.INDEX_MAX_FILE_BYTES,
+        store,
       );
     },
+    cleanup: (id, tx) => deleteSnapshot(tx, id, store),
+    retrieve: (r, title, description) =>
+      readyContext(db, r.id, (s) =>
+        retrieveContext(
+          "PR Title: " + title + "\nPR Description: " + description,
+          r.id,
+          namespace(s),
+          s.sha,
+          3,
+        ),
+      ),
     generate: async (title, description, diff, context) =>
       (
         await generateText({

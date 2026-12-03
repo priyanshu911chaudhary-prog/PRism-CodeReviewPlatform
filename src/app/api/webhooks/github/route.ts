@@ -3,6 +3,15 @@ import { z } from "zod";
 import { env } from "@/env";
 import { acceptDelivery } from "@/modules/github/lib/delivery";
 
+const push = z.object({
+  ref: z.string().max(1024),
+  deleted: z.boolean(),
+  after: z.string().regex(/^[a-f0-9]{40}$/i),
+  repository: z.object({
+    id: z.int().positive(),
+    default_branch: z.string().min(1).max(255),
+  }),
+});
 const pullRequest = z.object({
   pull_request: z.object({
     head: z.object({ sha: z.string().regex(/^[0-9a-f]{40}$/i) }),
@@ -32,6 +41,45 @@ export async function POST(req: Request) {
     payload = JSON.parse(body.toString("utf8"));
   } catch {
     return new Response(null, { status: 400 });
+  }
+  if (req.headers.get("x-github-event") === "repository") {
+    const event = z
+      .object({
+        action: z.string(),
+        repository: z.object({ id: z.int().positive() }),
+      })
+      .safeParse(payload);
+    if (!event.success) return new Response(null, { status: 400 });
+    if (event.data.action !== "deleted")
+      return new Response(null, { status: 200 });
+    try {
+      const { retireGithubRepository } =
+        await import("@/modules/github/lib/push");
+      const { prisma } = await import("@/lib/db");
+      await retireGithubRepository(
+        prisma,
+        delivery.data,
+        BigInt(event.data.repository.id),
+      );
+      return new Response(null, { status: 202 });
+    } catch {
+      return new Response(null, { status: 503 });
+    }
+  }
+  if (req.headers.get("x-github-event") === "push") {
+    const parsed = push.safeParse(payload);
+    if (!parsed.success) return new Response(null, { status: 400 });
+    const { repository, ref, deleted } = parsed.data;
+    if (deleted || ref !== "refs/heads/" + repository.default_branch)
+      return new Response(null, { status: 200 });
+    try {
+      const { acceptPush } = await import("@/modules/github/lib/push");
+      const { prisma } = await import("@/lib/db");
+      await acceptPush(prisma, delivery.data, BigInt(repository.id));
+      return new Response(null, { status: 202 });
+    } catch {
+      return new Response(null, { status: 503 });
+    }
   }
   if (req.headers.get("x-github-event") !== "pull_request")
     return new Response(null, { status: 200 });

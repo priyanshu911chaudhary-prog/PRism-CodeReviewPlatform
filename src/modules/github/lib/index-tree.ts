@@ -41,16 +41,19 @@ export async function sourceAtHead(
   const { data: repo } = await client.rest.repos.get(args);
   if (BigInt(repo.id) !== r.githubId)
     throw Error("GitHub repository identity changed");
-  const { data: commit } = await client.rest.repos.getCommit({
+  const { data: head } = await client.rest.git.getRef({
     ...args,
-    ref: repo.default_branch,
-    per_page: 1,
+    ref: "heads/" + repo.default_branch,
+  });
+  const { data: commit } = await client.rest.git.getCommit({
+    ...args,
+    commit_sha: head.object.sha,
   });
   return {
     sha: commit.sha,
     entries: () =>
       walkTree(
-        commit.commit.tree.sha,
+        commit.tree.sha,
         async (sha, recursive) =>
           (
             await client.rest.git.getTree({

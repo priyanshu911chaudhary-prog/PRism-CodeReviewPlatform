@@ -79,6 +79,7 @@ async function migrate() {
           owner: data.owner,
           repo: data.name,
           hook_id: hooks[0].id,
+          add_events: ["pull_request", "push", "repository"],
           config: {
             url,
             content_type: "json",

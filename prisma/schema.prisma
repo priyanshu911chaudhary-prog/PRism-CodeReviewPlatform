@@ -58,6 +58,7 @@ model User {
 model Repository {
   id          String   @id @default(uuid())
   githubId    BigInt
+  lastIndexIntent String?
   indexedAt DateTime?
   indexError String?
   githubHookId BigInt?
@@ -90,6 +91,7 @@ model Review{
   diff String?
   description String?
   context String[] @default([])
+  diffOnly Boolean @default(false)
   restartCount Int @default(0)
   quotaRefunded Boolean @default(false)
   headSha String

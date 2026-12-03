@@ -25,7 +25,7 @@ export async function configureReviewHook(
         owner,
         repo,
         config,
-        events: ["push", "pull_request"],
+        events: ["push", "pull_request", "repository"],
         active: true,
       })
     ).data;
@@ -54,6 +54,7 @@ export async function rotateReviewHooks(
         owner,
         repo,
         hook_id: hook.id,
+        add_events: ["push", "pull_request", "repository"],
         config,
       });
   }

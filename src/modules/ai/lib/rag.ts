@@ -21,12 +21,13 @@ export async function retrieveContext(
   query: string,
   repoId: string,
   ns: string,
+  commitSha: string,
   topK: number = 5,
 ) {
   const embedding = await generateEmbedding(query);
   const results = await pineconeIndex.namespace(ns).query({
     vector: embedding,
-    filter: { repoId },
+    filter: { repoId, commitSha },
     topK: topK,
     includeMetadata: true,
   });

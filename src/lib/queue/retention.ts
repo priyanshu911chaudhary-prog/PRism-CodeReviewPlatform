@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 
+import { recoverStaleIndexes } from "./index-recovery";
 import { finishInTransaction } from "@/modules/ai/lib/jobs";
 
 export async function purgeExpired(
@@ -11,9 +12,10 @@ export async function purgeExpired(
   const cutoff = new Date(now.getTime() - days * 86400000);
   return db.$transaction(
     async (tx) => {
-      const outbox = await tx.queueOutbox.deleteMany({
-        where: { publishedAt: { lt: cutoff } },
-      });
+      const outbox =
+        await tx.$executeRaw`DELETE FROM "QueueOutbox" o WHERE o."publishedAt"<${cutoff}
+       AND NOT EXISTS (SELECT 1 FROM repository r WHERE o.job='index-repo' AND r.id=o."targetId"
+       AND r."indexError" IS NULL AND r."lastIndexIntent" IS DISTINCT FROM o.id)`;
       const receipts = await tx.githubDelivery.deleteMany({
         where: { receivedAt: { lt: cutoff } },
       });
@@ -43,6 +45,7 @@ export async function purgeExpired(
       ON CONFLICT (job,"targetId") DO UPDATE SET "availableAt"=EXCLUDED."availableAt",
         "publishedAt"=NULL,error=NULL,attempts=0
     `;
+      await recoverStaleIndexes(tx, cutoff, now, restartLimit);
       const terminal = await tx.review.updateMany({
         where: {
           updatedAt: { lt: cutoff },
@@ -56,7 +59,7 @@ export async function purgeExpired(
         data: { diff: null, description: null, context: [] },
       });
       return {
-        outbox: outbox.count,
+        outbox,
         receipts: receipts.count,
         checkpoints: expired + terminal.count + exhausted.length,
       };
