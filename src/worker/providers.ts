@@ -18,18 +18,18 @@ export function providers(db: PrismaClient): Providers {
   return {
     fetch: async (r, pr, tx) =>
       getDiff(await token(r.userId, tx), r.owner, r.name, pr),
-    index: async (r, tx) =>
-      indexCodebase(
-        r.fullName,
-        safeFiles(
-          await sourceAtHead(await token(r.userId, tx), r),
-          env.INDEX_MAX_FILE_BYTES,
-        ),
-      ),
+    index: async (r, tx) => {
+      const source = await sourceAtHead(await token(r.userId, tx), r);
+      await indexCodebase(
+        r.id,
+        source.sha,
+        safeFiles(source, env.INDEX_MAX_FILE_BYTES),
+      );
+    },
     retrieve: (r, title, description) =>
       retrieveContext(
         "PR Title: " + title + "\nPR Description: " + description,
-        r.fullName,
+        r.id,
         3,
       ),
     generate: async (title, description, diff, context) =>

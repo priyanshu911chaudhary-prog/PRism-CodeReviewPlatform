@@ -1,3 +1,4 @@
+import { chunks, vectorRecord } from "./index-chunks";
 import { pineconeIndex } from "@/lib/pinecone";
 import { embed } from "ai";
 import { google } from "@/lib/ai";
@@ -15,41 +16,19 @@ export async function generateEmbedding(text: string) {
 
 export async function indexCodebase(
   repoId: string,
+  sha: string,
   files: AsyncIterable<{ path: string; content: string }>,
 ) {
-  const vectors = [];
-
+  const ns = pineconeIndex.namespace(repoId);
   for await (const file of files) {
-    const content = `File:${file.path}\n\n${file.content}`;
-    const truncatedContent = content.slice(0, 8000);
-    const embedding = await generateEmbedding(truncatedContent);
-
-    vectors.push({
-      id: `${repoId}-${file.path.replace(/\//g, "_")}`,
-      values: embedding,
-      metadata: {
-        repoId,
-        path: file.path,
-        content: file.content.slice(0, Math.min(160, file.content.length - 1)),
-      },
-    });
-  }
-
-  if (vectors.length > 0) {
-    const batchSize = 100;
-
-    for (let i = 0; i < vectors.length; i += batchSize) {
-      const batch = vectors.slice(i, i + batchSize);
-
-      console.log(`Upserting ${batch.length} vectors...`);
-
-      await pineconeIndex.upsert({
-        records: batch,
+    let n = 0;
+    for (const text of chunks(file.path, file.content)) {
+      const record = vectorRecord(repoId, sha, file.path, n++, text);
+      await ns.upsert({
+        records: [{ ...record, values: await generateEmbedding(text) }],
       });
     }
   }
-
-  console.log(`Indexed ${vectors.length} vectors for repo ${repoId}`);
 }
 
 export async function retrieveContext(
@@ -58,7 +37,7 @@ export async function retrieveContext(
   topK: number = 5,
 ) {
   const embedding = await generateEmbedding(query);
-  const results = await pineconeIndex.query({
+  const results = await pineconeIndex.namespace(repoId).query({
     vector: embedding,
     filter: { repoId },
     topK: topK,
@@ -66,6 +45,6 @@ export async function retrieveContext(
   });
 
   return results.matches
-    .map((match) => match.metadata?.content as string)
+    .map((match) => match.metadata?.snippet as string)
     .filter(Boolean);
 }
