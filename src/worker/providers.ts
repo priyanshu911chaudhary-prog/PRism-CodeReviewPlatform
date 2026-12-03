@@ -1,11 +1,9 @@
 import { generateText } from "ai";
 import { google } from "@/lib/ai";
 import type { PrismaClient, Prisma } from "@/generated/prisma/client";
-import {
-  githubClient,
-  getDiff,
-  getRepoFileContents,
-} from "@/modules/github/lib/worker-github";
+import { githubClient, getDiff } from "@/modules/github/lib/worker-github";
+import { env } from "@/env";
+import { sourceAtHead, safeFiles } from "@/modules/github/lib/index-tree";
 import { indexCodebase, retrieveContext } from "@/modules/ai/lib/rag";
 import type { Providers } from "./handlers";
 export function providers(db: PrismaClient): Providers {
@@ -23,7 +21,10 @@ export function providers(db: PrismaClient): Providers {
     index: async (r, tx) =>
       indexCodebase(
         r.fullName,
-        await getRepoFileContents(await token(r.userId, tx), r.owner, r.name),
+        safeFiles(
+          await sourceAtHead(await token(r.userId, tx), r),
+          env.INDEX_MAX_FILE_BYTES,
+        ),
       ),
     retrieve: (r, title, description) =>
       retrieveContext(

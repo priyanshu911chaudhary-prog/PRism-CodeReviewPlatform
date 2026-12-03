@@ -15,11 +15,11 @@ export async function generateEmbedding(text: string) {
 
 export async function indexCodebase(
   repoId: string,
-  files: { path: string; content: string }[],
+  files: AsyncIterable<{ path: string; content: string }>,
 ) {
   const vectors = [];
 
-  for (const file of files) {
+  for await (const file of files) {
     const content = `File:${file.path}\n\n${file.content}`;
     const truncatedContent = content.slice(0, 8000);
     const embedding = await generateEmbedding(truncatedContent);
@@ -30,7 +30,7 @@ export async function indexCodebase(
       metadata: {
         repoId,
         path: file.path,
-        content: truncatedContent,
+        content: file.content.slice(0, Math.min(160, file.content.length - 1)),
       },
     });
   }

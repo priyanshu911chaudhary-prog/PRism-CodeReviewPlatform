@@ -33,6 +33,12 @@ const schema = z.object({
     .min(0)
     .max(2147483647)
     .default(3),
+  INDEX_MAX_FILE_BYTES: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(4 * 1024 * 1024)
+    .default(262144),
   QUEUE_PREFETCH: z.coerce.number().int().min(1).max(64).default(4),
   QUEUE_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(8).default(5),
   QUEUE_RETRY_MS: z.coerce.number().int().min(10).max(60000).default(1000),

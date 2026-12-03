@@ -7,7 +7,10 @@ import type { Handler, Job } from "@/lib/queue/contracts";
 import { finishInTransaction } from "@/modules/ai/lib/jobs";
 import { publishReview, type CommentTarget } from "@/modules/ai/lib/publish";
 
-type Connection = Pick<Repository, "owner" | "name" | "fullName" | "userId">;
+type Connection = Pick<
+  Repository,
+  "id" | "githubId" | "owner" | "name" | "fullName" | "userId"
+>;
 export interface Providers {
   index(r: Connection, tx: Prisma.TransactionClient): Promise<void>;
   fetch(

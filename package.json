@@ -31,6 +31,7 @@
     "@polar-sh/sdk": "^0.47.1",
     "@prisma/adapter-pg": "^7.10.0",
     "@prisma/client": "^7.9.1",
+    "@secretlint/core": "^14.1.0",
     "@shadcn/react": "^0.3.1",
     "@tanstack/react-query": "^5.103.1",
     "@types/pg": "^8.23.1",
