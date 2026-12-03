@@ -4,12 +4,17 @@ import type {
   Prisma,
 } from "@/generated/prisma/client";
 import type { Handler, Job } from "@/lib/queue/contracts";
+import { failIndex } from "@/lib/queue/index-recovery";
 import { finishInTransaction } from "@/modules/ai/lib/jobs";
 import { publishReview, type CommentTarget } from "@/modules/ai/lib/publish";
 
-type Connection = Pick<Repository, "owner" | "name" | "fullName" | "userId">;
+type Connection = Pick<
+  Repository,
+  "id" | "githubId" | "owner" | "name" | "fullName" | "userId"
+>;
 export interface Providers {
-  index(r: Connection, tx: Prisma.TransactionClient): Promise<void>;
+  index(r: Connection, tx: Prisma.TransactionClient): Promise<void | boolean>;
+  cleanup(id: string, tx: Prisma.TransactionClient): Promise<void>;
   fetch(
     r: Connection,
     pr: number,
@@ -24,7 +29,7 @@ export interface Providers {
     r: Connection,
     title: string,
     description: string,
-  ): Promise<string[]>;
+  ): Promise<string[] | null>;
   generate(
     title: string,
     description: string,
@@ -78,7 +83,11 @@ export function handlers(
             );
             await tx.review.update({
               where,
-              data: { context, status: "GENERATING" },
+              data: {
+                context: context ?? [],
+                diffOnly: context === null,
+                status: "GENERATING",
+              },
             });
             return true;
           }
@@ -91,7 +100,13 @@ export function handlers(
             );
             await tx.review.update({
               where,
-              data: { review, status: "POSTING" },
+              data: {
+                review: job.diffOnly
+                  ? "Diff-only review: no repository index snapshot was ready.\n\n" +
+                    review
+                  : review,
+                status: "POSTING",
+              },
             });
             return true;
           }
@@ -143,26 +158,27 @@ export function handlers(
       async run({ id }) {
         await db.$transaction(
           async (tx) => {
+            if (id.startsWith("cleanup:")) return api.cleanup(id.slice(8), tx);
             await tx.$queryRaw`SELECT id FROM repository WHERE id=${id} FOR UPDATE`;
             const r = await tx.repository.findUnique({ where: { id } });
-            if (!r || r.indexedAt || r.indexError) return;
-            await api.index(r, tx);
+            if (!r || r.indexError) return;
+            const intent = await tx.queueOutbox.findUnique({
+              where: { job_targetId: { job: "index-repo", targetId: id } },
+              select: { id: true },
+            });
+            if (r.indexedAt && (!intent || intent.id === r.lastIndexIntent))
+              return;
+            if ((await api.index(r, tx)) === false) return;
             await tx.repository.update({
               where: { id },
-              data: { indexedAt: new Date() },
+              data: { indexedAt: new Date(), lastIndexIntent: intent?.id },
             });
           },
           { timeout: 900000, maxWait: 30000 },
         );
       },
       async failed({ id }, reason) {
-        await db.repository.updateMany({
-          where: { id, indexedAt: null },
-          data: {
-            indexError:
-              reason + " during repository indexing after final attempt",
-          },
-        });
+        await db.$transaction((tx) => failIndex(tx, id, reason));
       },
     },
   };

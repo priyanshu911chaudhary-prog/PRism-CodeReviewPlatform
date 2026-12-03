@@ -1,12 +1,18 @@
+import { namespace, type Vector } from "@/modules/ai/lib/index-batches";
+import {
+  buildSnapshot,
+  deleteSnapshot,
+  readyContext,
+  type VectorStore,
+} from "@/modules/ai/lib/index-lifetime";
+import { pineconeIndex } from "@/lib/pinecone";
 import { generateText } from "ai";
 import { google } from "@/lib/ai";
 import type { PrismaClient, Prisma } from "@/generated/prisma/client";
-import {
-  githubClient,
-  getDiff,
-  getRepoFileContents,
-} from "@/modules/github/lib/worker-github";
-import { indexCodebase, retrieveContext } from "@/modules/ai/lib/rag";
+import { githubClient, getDiff } from "@/modules/github/lib/worker-github";
+import { env } from "@/env";
+import { sourceAtHead } from "@/modules/github/lib/index-tree";
+import { generateEmbedding, retrieveContext } from "@/modules/ai/lib/rag";
 import type { Providers } from "./handlers";
 export function providers(db: PrismaClient): Providers {
   async function token(userId: string, reader: Prisma.TransactionClient = db) {
@@ -17,19 +23,49 @@ export function providers(db: PrismaClient): Providers {
     if (!account?.accessToken) throw Error("Missing GitHub credential");
     return account.accessToken;
   }
+  const store: VectorStore = {
+    embed: generateEmbedding,
+    upsert: (ns, records) => pineconeIndex.namespace(ns).upsert({ records }),
+    fetch: async (ns, ids) =>
+      Object.values(
+        (await pineconeIndex.namespace(ns).fetch({ ids })).records,
+      ) as Vector[],
+    remove: (ns, ids) => pineconeIndex.namespace(ns).deleteMany({ ids }),
+    drop: async (ns) => {
+      try {
+        await pineconeIndex.deleteNamespace(ns);
+      } catch (e) {
+        if (!(e instanceof Error && e.name === "PineconeNotFoundError"))
+          throw e;
+      }
+    },
+    count: async (ns) =>
+      Number((await pineconeIndex.describeNamespace(ns)).recordCount),
+  };
   return {
     fetch: async (r, pr, tx) =>
       getDiff(await token(r.userId, tx), r.owner, r.name, pr),
-    index: async (r, tx) =>
-      indexCodebase(
-        r.fullName,
-        await getRepoFileContents(await token(r.userId, tx), r.owner, r.name),
-      ),
+    index: async (r, tx) => {
+      const source = await sourceAtHead(await token(r.userId, tx), r);
+      return buildSnapshot(
+        db,
+        tx,
+        r.id,
+        source,
+        env.INDEX_MAX_FILE_BYTES,
+        store,
+      );
+    },
+    cleanup: (id, tx) => deleteSnapshot(tx, id, store),
     retrieve: (r, title, description) =>
-      retrieveContext(
-        "PR Title: " + title + "\nPR Description: " + description,
-        r.fullName,
-        3,
+      readyContext(db, r.id, (s) =>
+        retrieveContext(
+          "PR Title: " + title + "\nPR Description: " + description,
+          r.id,
+          namespace(s),
+          s.sha,
+          3,
+        ),
       ),
     generate: async (title, description, diff, context) =>
       (

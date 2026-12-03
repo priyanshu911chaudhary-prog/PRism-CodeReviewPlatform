@@ -15,6 +15,15 @@ Remediation verified locally on 29 November 2026. The findings, line references,
 | H8 · `4eb0982`  | Demo repository pagination now filters by the authenticated user's ID in the underlying query.                                                                                                                                                                                                               | `tests/h8.test.ts` checks both directions with two account fixtures.                                                  |
 | M11 · `c92204a` | Billing and usage helpers and the review dispatcher are server-only modules. Session-authorized wrappers provide the user-facing billing actions.                                                                                                                                                            | `tests/m11.test.ts` guards both module boundaries.                                                                    |
 
+### Secure indexing (3 December 2026)
+
+| Finding | Fix                                                                                                                                                                                                          | Regression evidence                               |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
+| H3      | A revision-pinned Git tree gates blob downloads by path, mode, extension and size. Secretlint scans eligible contents before embedding. Vector metadata contains a hash, pointer and capped snippet.         | `index-source.test.ts`, `index-lifetime.test.ts`  |
+| M1      | Truncated recursive trees fall back to subtree traversal. Bounded vector writes persist recoverable embedding checkpoints. Provider throttling uses backoff.                                                 | `index-checkpoint.test.ts`                        |
+| M3      | JS/TS declarations and overlapping windows cover long files. Hashed paths and chunk ordinals identify vectors. Reviews without a READY snapshot carry a diff-only note.                                      | `index-chunks.test.ts`, `index-lifetime.test.ts`  |
+| H4      | Each connection owns immutable snapshot namespaces. Default-branch pushes reuse unchanged embeddings, and transactional retirement schedules deletion after swaps or disconnects through the existing queue. | `index-lifetime.test.ts`, `rabbit-worker.test.ts` |
+
 ### Data integrity fixes (2 December 2026)
 
 | Finding      | Implemented behavior                                                                                                                                                                                                                                                                                                                      | Regression test                                                                |

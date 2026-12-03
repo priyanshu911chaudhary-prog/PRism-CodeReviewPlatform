@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import { finishInTransaction } from "@/modules/ai/lib/jobs";
+import { failIndex } from "./index-recovery";
 import { jobs, type Job } from "./contracts";
 export interface DeadLetter {
   id: string;
@@ -22,10 +23,7 @@ export async function storeLetter(db: PrismaClient, letter: DeadLetter) {
     if (record.job === "generate-review") {
       await finishInTransaction(tx, record.targetId, "FAILED", reason);
     } else {
-      await tx.repository.updateMany({
-        where: { id: record.targetId, indexedAt: null, indexError: null },
-        data: { indexError: reason },
-      });
+      await failIndex(tx, record.targetId, reason);
     }
   });
 }
@@ -45,14 +43,23 @@ export async function replayLetter(db: PrismaClient, id: string) {
             where: { id: letter.targetId, status: "FAILED" },
             data: { status: "QUEUED", error: null, quotaRefunded: true },
           })
-        : await tx.repository.updateMany({
-            where: {
-              id: letter.targetId,
-              indexedAt: null,
-              indexError: { not: null },
-            },
-            data: { indexError: null },
-          });
+        : letter.targetId.startsWith("cleanup:")
+          ? await tx.indexSnapshot.updateMany({
+              where: {
+                id: letter.targetId.slice(8),
+                status: "SUPERSEDED",
+                error: { not: null },
+              },
+              data: { error: null, restartCount: 0 },
+            })
+          : await tx.repository.updateMany({
+              where: {
+                id: letter.targetId,
+                indexedAt: null,
+                indexError: { not: null },
+              },
+              data: { indexError: null },
+            });
     if (!count) throw Error("Target is missing or is not in a failed state");
     const key = { job, targetId: letter.targetId };
     await tx.queueOutbox.upsert({

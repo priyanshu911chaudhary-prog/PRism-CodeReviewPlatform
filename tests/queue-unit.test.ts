@@ -32,6 +32,7 @@ test("index and review handlers resolve dependencies only for their stage", asyn
   };
   const tx = {
     $queryRaw: vi.fn(),
+    queueOutbox: { findUnique: () => ({ id: "intent" }) },
     review: {
       findUnique: () => job,
       update: ({ data }: { data: object }) => Object.assign(job, data),
@@ -46,6 +47,7 @@ test("index and review handlers resolve dependencies only for their stage", asyn
   } as unknown as PrismaClient;
   const api = {
     index: vi.fn(),
+    cleanup: vi.fn(),
     fetch: vi.fn(async () => ({
       headSha: "sha",
       title: "Title",
