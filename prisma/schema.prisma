@@ -20,6 +20,11 @@ enum SubscriptionStatus {
 
 enum ReviewStatus {
   QUEUED
+  FETCHING
+  RETRIEVING
+  GENERATING
+  POSTING
+  DONE
   RUNNING
   POSTED
   FAILED
@@ -53,6 +58,8 @@ model User {
 model Repository {
   id          String   @id @default(uuid())
   githubId    BigInt
+  indexedAt DateTime?
+  indexError String?
   githubHookId BigInt?
   name        String
   owner       String
@@ -80,6 +87,11 @@ model Review{
   prNumber Int
   prTitle String
   status ReviewStatus @default(QUEUED)
+  diff String?
+  description String?
+  context String[] @default([])
+  restartCount Int @default(0)
+  quotaRefunded Boolean @default(false)
   headSha String
   githubCommentId BigInt?
   error String?
@@ -171,4 +183,26 @@ model PolarWebhookEvent {
 model GithubDelivery {
   id String @id
   receivedAt DateTime @default(now())
+  @@index([receivedAt])
+}
+
+model QueueOutbox {
+  id String @id @default(uuid())
+  job String
+  targetId String
+  attempts Int @default(0)
+  availableAt DateTime @default(now())
+  publishedAt DateTime?
+  error String?
+  @@unique([job,targetId])
+  @@index([publishedAt,availableAt])
+}
+
+model QueueDeadLetter {
+  id String @id
+  job String
+  targetId String
+  attempt Int
+  collectedAt DateTime @default(now())
+  replayedAt DateTime?
 }

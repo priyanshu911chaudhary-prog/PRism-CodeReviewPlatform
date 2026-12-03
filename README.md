@@ -1,10 +1,10 @@
 # PRism
 
-PRism connects GitHub repositories, indexes code in Pinecone, and posts Gemini-generated pull request reviews through Inngest.
+PRism connects GitHub repositories, indexes code in Pinecone, and posts Gemini-generated pull request reviews through a RabbitMQ worker.
 
 ## Verify a clean checkout
 
-Use Node.js 24, npm, and a running Docker engine using Linux containers. On Windows start Docker Desktop first. The first run needs network access for npm packages, Prisma engines, the Postgres container image and the build-time Google font.
+Use Node.js 24, npm, and a running Docker engine using Linux containers. On Windows start Docker Desktop first. The first run needs network access for npm packages, Prisma engines, the RabbitMQ, Mailpit and Postgres container images and the build-time Google font.
 
 From the repository root, copy `.env.example` to `.env` (`cp .env.example .env` on Linux/macOS or `Copy-Item .env.example .env` in PowerShell). The example supplies disposable build settings. Run these commands in order:
 
@@ -20,13 +20,15 @@ Install generates the Prisma client and configures Git hooks. Typecheck generate
 
 ## Run the application
 
-For live features, configure a PostgreSQL database and replace the example values with credentials for GitHub OAuth, Gemini, Pinecone and Polar. Generate a private random Better Auth secret (at least 32 characters). Set the public URL to the origin of your deployment and use that origin for callbacks. Choose the matching Polar server and product ID. Supply hosted Inngest keys or use a local Inngest dev server. See [.env.example](.env.example) for variable names. The application validates configuration on startup.
+For live features, configure a PostgreSQL database and replace the example values with credentials for GitHub OAuth, Gemini, Pinecone and Polar. Generate a private random Better Auth secret (at least 32 characters). Set the public URL to the origin of your deployment and use that origin for callbacks. Choose the matching Polar server and product ID. Set RABBITMQ_URL for the worker. See [.env.example](.env.example) for variable names. The application validates configuration on startup.
 
 Run `npx prisma migrate deploy` against the intended database, then `npm run dev`. Open [localhost:3000](http://localhost:3000). For a production build use `npm run build` followed by `npm start`.
 
+For local services run `docker compose up --build -d` from the configured checkout. The worker applies migrations to the Compose database. Match the web app’s database URL to the local password and loopback port configured in Compose. Use separately provisioned credentials from your secret manager for hosted services. With hosted services run `npm run worker` on a long-running host. See [queue operation and recovery](docs/queue.md).
+
 ## Existing connections
 
-Before enabling the signed GitHub receiver, set a private random `GITHUB_WEBHOOK_SECRET` of at least 32 characters, apply migrations with `npx prisma migrate deploy`, and run `npm run migrate:hooks -- --apply` with deployment credentials. The script updates hooks matching the configured callback URL and reports failed repositories for retry. Deploy the receiver and sync the Inngest functions. Redeliver PR webhooks that failed during the transition.
+Before enabling the signed GitHub receiver, set a private random `GITHUB_WEBHOOK_SECRET` of at least 32 characters, apply migrations with `npx prisma migrate deploy`, and run `npm run migrate:hooks -- --apply` with deployment credentials. The script updates hooks matching the configured callback URL and reports failed repositories for retry. Deploy the receiver and start the worker. Redeliver PR webhooks that failed during the transition.
 
 Set `SMTP_URL` and `SMTP_FROM` to a working mail transport for Better Auth email-change confirmations. Reconcile existing subscriptions after migration to populate their paid-through dates.
 

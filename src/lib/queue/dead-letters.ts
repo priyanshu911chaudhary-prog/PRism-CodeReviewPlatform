@@ -1,0 +1,74 @@
+import type { PrismaClient } from "@/generated/prisma/client";
+import { finishInTransaction } from "@/modules/ai/lib/jobs";
+import { jobs, type Job } from "./contracts";
+export interface DeadLetter {
+  id: string;
+  job: Job;
+  targetId: string;
+  attempt: number;
+  deliveryLimitExceeded?: boolean;
+}
+
+export async function storeLetter(db: PrismaClient, letter: DeadLetter) {
+  const { deliveryLimitExceeded, ...record } = letter;
+  await db.$transaction(async (tx) => {
+    const inserted = await tx.queueDeadLetter.createMany({
+      data: record,
+      skipDuplicates: true,
+    });
+    if (!inserted.count || !deliveryLimitExceeded) return;
+    // Broker-side failures never reached the handler's terminal callback.
+    const reason = "Broker delivery limit exceeded";
+    if (record.job === "generate-review") {
+      await finishInTransaction(tx, record.targetId, "FAILED", reason);
+    } else {
+      await tx.repository.updateMany({
+        where: { id: record.targetId, indexedAt: null, indexError: null },
+        data: { indexError: reason },
+      });
+    }
+  });
+}
+export async function replayLetter(db: PrismaClient, id: string) {
+  return db.$transaction(async (tx) => {
+    const [letter] = await tx.$queryRaw<
+      { job: string; targetId: string; replayedAt: Date | null }[]
+    >`SELECT job,"targetId","replayedAt" FROM "QueueDeadLetter" WHERE id=${id} FOR UPDATE`;
+    if (!letter) throw Error("Unknown dead letter");
+    if (letter.replayedAt) return "Already replayed";
+    const job = jobs.find((j) => j === letter.job);
+    if (!job) throw Error("Unknown job");
+    // Only the failed target may transition. A replay keeps the original refund.
+    const { count } =
+      job === "generate-review"
+        ? await tx.review.updateMany({
+            where: { id: letter.targetId, status: "FAILED" },
+            data: { status: "QUEUED", error: null, quotaRefunded: true },
+          })
+        : await tx.repository.updateMany({
+            where: {
+              id: letter.targetId,
+              indexedAt: null,
+              indexError: { not: null },
+            },
+            data: { indexError: null },
+          });
+    if (!count) throw Error("Target is missing or is not in a failed state");
+    const key = { job, targetId: letter.targetId };
+    await tx.queueOutbox.upsert({
+      where: { job_targetId: key },
+      create: key,
+      update: {
+        availableAt: new Date(),
+        publishedAt: null,
+        error: null,
+        attempts: 0,
+      },
+    });
+    await tx.queueDeadLetter.update({
+      where: { id },
+      data: { replayedAt: new Date() },
+    });
+    return "Queued for replay";
+  });
+}

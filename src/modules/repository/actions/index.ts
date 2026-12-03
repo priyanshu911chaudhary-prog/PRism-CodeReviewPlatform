@@ -4,7 +4,6 @@ import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { getGithubToken, getRepositories } from "@/modules/github/lib/github";
 import { revalidatePath } from "next/cache";
-import { inngest } from "@/inngest/client";
 import { connect } from "../lib/connections";
 import { Octokit } from "octokit";
 import { env } from "@/env";
@@ -56,32 +55,20 @@ export const connectRepository = async (
 
   try {
     const client = new Octokit({ auth: await getGithubToken() });
-    const record = await connect(
-      prisma,
-      session.user.id,
-      owner,
-      repo,
-      githubId,
-      {
-        repository: async (owner, repo) =>
-          (await client.rest.repos.get({ owner, repo })).data,
-        hook: async (owner, repo) =>
-          (
-            await configureReviewHook(
-              client,
-              owner,
-              repo,
-              env.NEXT_PUBLIC_APP_BASE_URL + "/api/webhooks/github",
-              env.GITHUB_WEBHOOK_SECRET,
-              true,
-            )
-          ).id,
-      },
-    );
-    await inngest.send({
-      id: "repository-" + record.id,
-      name: "repository.connected",
-      data: { owner: record.owner, repo: record.name, userId: session.user.id },
+    await connect(prisma, session.user.id, owner, repo, githubId, {
+      repository: async (owner, repo) =>
+        (await client.rest.repos.get({ owner, repo })).data,
+      hook: async (owner, repo) =>
+        (
+          await configureReviewHook(
+            client,
+            owner,
+            repo,
+            env.NEXT_PUBLIC_APP_BASE_URL + "/api/webhooks/github",
+            env.GITHUB_WEBHOOK_SECRET,
+            true,
+          )
+        ).id,
     });
     revalidatePath("/dashboard/settings");
     revalidatePath("/dashboard/repository");

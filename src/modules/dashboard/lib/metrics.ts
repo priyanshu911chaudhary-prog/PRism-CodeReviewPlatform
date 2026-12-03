@@ -75,7 +75,10 @@ export async function dashboardMetrics(
       reviews: 0,
     });
   }
-  const where = { repository: { userId }, status: "POSTED" as const };
+  const where = {
+    repository: { userId },
+    status: { in: ["POSTED" as const, "DONE" as const] },
+  };
   const [activity, pulls, totalRepos, totalReviews, reviews] =
     await Promise.all([
       calendar(),

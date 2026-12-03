@@ -45,8 +45,12 @@ const ReviewCardItem = React.memo(({ review }: { review: ReviewType }) => {
               </Badge>
 
               <Badge
-                variant={review.status === "POSTED" ? "default" : "outline"}
-                className={`capitalize text-xs ${review.status === "POSTED" ? "bg-success/10 text-success hover:bg-success/20 border-success/20" : ""}`}
+                variant={
+                  ["POSTED", "DONE"].includes(review.status)
+                    ? "default"
+                    : "outline"
+                }
+                className={`capitalize text-xs ${["POSTED", "DONE"].includes(review.status) ? "bg-success/10 text-success hover:bg-success/20 border-success/20" : ""}`}
               >
                 {review.status}
               </Badge>

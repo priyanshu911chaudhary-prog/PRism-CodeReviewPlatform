@@ -41,5 +41,5 @@ test("H6 supersedes stale work and recovers a remote comment after a lost respon
   expect(remote.update).toHaveBeenCalledTimes(1);
   expect(
     await db.review.findUniqueOrThrow({ where: { id: current.id } }),
-  ).toMatchObject({ status: "POSTED", githubCommentId: BigInt(42) });
+  ).toMatchObject({ status: "DONE", githubCommentId: BigInt(42) });
 });

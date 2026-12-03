@@ -63,11 +63,16 @@ export async function connect(
       const githubHookId = BigInt(
         await remote.hook(identity.owner, identity.name),
       );
-      return tx.repository.upsert({
+      const connection = await tx.repository.upsert({
         where: { userId_githubId: { userId, githubId } },
         create: { ...identity, userId, githubId, githubHookId },
         update: { ...identity, githubHookId },
       });
+      await tx.queueOutbox.createMany({
+        data: { job: "index-repo", targetId: connection.id },
+        skipDuplicates: true,
+      });
+      return connection;
     },
     { timeout: 60000, maxWait: 30000 },
   );

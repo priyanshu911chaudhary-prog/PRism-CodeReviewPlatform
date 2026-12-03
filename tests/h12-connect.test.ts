@@ -30,6 +30,12 @@ test("H12 persists GitHub's canonical identity and hook once across retries", as
     [1, 2].map(() => connect(db, user.id, "redirect", "old", 12, remote)),
   );
   expect(remote.hook).toHaveBeenCalledOnce();
+  expect(await db.queueOutbox.findMany()).toMatchObject([
+    {
+      job: "index-repo",
+      targetId: (await db.repository.findFirstOrThrow()).id,
+    },
+  ]);
   expect(await db.repository.findMany()).toMatchObject([
     {
       githubId: BigInt(12),

@@ -19,8 +19,24 @@ const schema = z.object({
   POLAR_PRODUCT_ID: z.uuid(),
   POLAR_WEBHOOK_SECRET: required,
   POLAR_SUCCESS_URL: httpUrl,
-  INNGEST_EVENT_KEY: required.optional(),
-  INNGEST_SIGNING_KEY: required.optional(),
+  RABBITMQ_URL: z.url({ protocol: /^amqps?$/ }).optional(),
+  QUEUE_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(14),
+  QUEUE_DELIVERY_LIMIT: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(2147483647)
+    .default(20),
+  QUEUE_RESTART_LIMIT: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(2147483647)
+    .default(3),
+  QUEUE_PREFETCH: z.coerce.number().int().min(1).max(64).default(4),
+  QUEUE_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(8).default(5),
+  QUEUE_RETRY_MS: z.coerce.number().int().min(10).max(60000).default(1000),
+  WORKER_HEALTH_PORT: z.coerce.number().int().min(1).max(65535).default(8081),
 });
 
 const parsed = schema.safeParse(process.env);

@@ -5,7 +5,6 @@ import { NextRequest } from "next/server";
 vi.mock("@/env", () => ({ env: { GITHUB_WEBHOOK_SECRET: "test-secret" } }));
 const accept = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock("@/modules/github/lib/delivery", () => ({ acceptDelivery: accept }));
-vi.mock("@/modules/ai/lib/dispatch", () => ({ reviewPullRequest: vi.fn() }));
 test("authenticates exact body before parsing and validates PR fields", async () => {
   const id = randomUUID();
   async function send(body: string, signed: boolean) {
@@ -32,11 +31,12 @@ test("authenticates exact body before parsing and validates PR fields", async ()
         JSON.stringify({
           action: "opened",
           number: 1,
-          repository: { full_name: "owner/repo" },
+          pull_request: { head: { sha: "a".repeat(40) } },
+          repository: { id: 123, full_name: "owner/repo" },
         }),
         true,
       )
     ).status,
-  ).toBe(200);
-  expect(accept).toHaveBeenCalledWith(id, "owner", "repo", 1);
+  ).toBe(202);
+  expect(accept).toHaveBeenCalledWith(id, 123, 1, "a".repeat(40));
 });

@@ -1,0 +1,62 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: prism
+      POSTGRES_PASSWORD: ${COMPOSE_POSTGRES_PASSWORD:?Set a local Postgres password}
+      POSTGRES_DB: prism
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U prism"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  rabbitmq:
+    image: rabbitmq:4.4.1-management
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: prism
+      RABBITMQ_DEFAULT_PASS: ${COMPOSE_RABBIT_PASSWORD:?Set a local RabbitMQ password}
+    ports: ["127.0.0.1:5672:5672", "127.0.0.1:15672:15672"]
+    volumes: [rabbit-data:/var/lib/rabbitmq]
+    healthcheck:
+      test: ["CMD", "gosu", "rabbitmq", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://prism:${COMPOSE_POSTGRES_PASSWORD:?Set a local Postgres password}@postgres:5432/prism
+      RABBITMQ_URL: amqp://prism:${COMPOSE_RABBIT_PASSWORD:?Set a local RabbitMQ password}@rabbitmq:5672
+      WORKER_HEALTH_PORT: 8081
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    command:
+      [
+        "sh",
+        "-c",
+        "npx prisma migrate deploy && exec node --conditions=react-server --import tsx src/worker/index.ts",
+      ]
+    ports: ["127.0.0.1:8081:8081"]
+    stop_grace_period: 16m
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:8081/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+volumes:
+  postgres-data:
+  rabbit-data:
