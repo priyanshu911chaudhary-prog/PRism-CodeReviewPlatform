@@ -16,6 +16,7 @@ async function main() {
   if (!env.RABBITMQ_URL) throw Error("RABBITMQ_URL is required");
   const queue = await RabbitQueue.open(env.RABBITMQ_URL, {
     maxAttempts: env.QUEUE_MAX_ATTEMPTS,
+    deliveryLimit: env.QUEUE_DELIVERY_LIMIT,
     prefetch: env.QUEUE_PREFETCH,
     retryMs: env.QUEUE_RETRY_MS,
   });

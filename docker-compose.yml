@@ -13,7 +13,7 @@ services:
       timeout: 5s
       retries: 20
   rabbitmq:
-    image: rabbitmq:4-management
+    image: rabbitmq:4.4.1-management
     hostname: rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: prism

@@ -7,6 +7,7 @@ import {
 import { purgeExpired } from "../src/lib/queue/retention";
 import { backfillIndex } from "../scripts/index-backfill";
 import { storeLetter, replayLetter } from "../src/lib/queue/dead-letters";
+vi.mock("server-only", () => ({}));
 let database: Awaited<ReturnType<typeof startDatabase>>;
 beforeAll(async () => {
   database = await startDatabase();
@@ -116,4 +117,54 @@ test("retention preserves pending intents, fresh receipts and completed reviews;
       where: { targetId: { in: ["pending", "boundary"] } },
     }),
   ).toBe(2);
+});
+
+test("concurrent sweeps stop restarting a stale review at the configured cap and refund once", async () => {
+  const db = database.db;
+  const repo = await createRepository(db, (await createUser(db)).id);
+  await db.repositoryReviewUsage.create({
+    data: { repositoryId: repo.id, count: 2 },
+  });
+  const job = await db.review.create({
+    data: {
+      repositoryId: repo.id,
+      prNumber: 1,
+      prTitle: "title",
+      prUrl: "url",
+      review: "",
+      headSha: "restart",
+      status: "POSTING",
+      updatedAt: new Date(0),
+    },
+  });
+  const where = { id: job.id };
+  const sweep = () => purgeExpired(db, 14, new Date(), 1);
+  await sweep();
+  expect(await db.review.findUniqueOrThrow({ where })).toMatchObject({
+    status: "FETCHING",
+    restartCount: 1,
+  });
+  const intent = { job_targetId: { job: "generate-review", targetId: job.id } };
+  await db.queueOutbox.update({
+    where: intent,
+    data: { publishedAt: new Date() },
+  });
+  await db.review.update({ where, data: { updatedAt: new Date(0) } });
+  await Promise.all([sweep(), sweep()]);
+  expect(await db.review.findUniqueOrThrow({ where })).toMatchObject({
+    status: "FAILED",
+    quotaRefunded: true,
+    restartCount: 1,
+    error: expect.stringMatching(/restart limit/i),
+  });
+  expect(
+    (
+      await db.repositoryReviewUsage.findUniqueOrThrow({
+        where: { repositoryId: repo.id },
+      })
+    ).count,
+  ).toBe(1);
+  expect(
+    (await db.queueOutbox.findUniqueOrThrow({ where: intent })).publishedAt,
+  ).not.toBeNull();
 });

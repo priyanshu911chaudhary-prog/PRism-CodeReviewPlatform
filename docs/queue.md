@@ -39,13 +39,19 @@ For local development copy `.env.example` to `.env`, configure live providers as
 
 The worker asserts `prism.jobs` as a durable direct exchange (`autoDelete=false`, `internal=false`, no exchange arguments). Each queue is durable, non-exclusive and non-auto-deleting. Bindings have no arguments. For each job name J (`index-repo` or `generate-review`), the queue name is `prism.` plus its binding key:
 
-| Binding key | Queue arguments                                                                                                                                                                                                |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| J           | `x-queue-type=quorum`, `x-delivery-limit=-1`                                                                                                                                                                   |
-| J.dead      | Same as J                                                                                                                                                                                                      |
-| J.retry.N   | Same as J, plus `x-message-ttl=QUEUE_RETRY_MS × 2^(N−1)` milliseconds, `x-dead-letter-exchange=prism.jobs`, `x-dead-letter-routing-key=J`, `x-dead-letter-strategy=at-least-once`, `x-overflow=reject-publish` |
+The minimum RabbitMQ version for these arguments is **3.10**, with the `stream_queue` feature flag enabled. That release introduced quorum queue message TTL and at-least-once dead lettering. Compose and integration tests use **4.4.1-management**. [RabbitMQ dead-lettering requirements](https://www.rabbitmq.com/blog/2022/03/29/at-least-once-dead-lettering) · [Quorum queue delivery limits](https://www.rabbitmq.com/docs/quorum-queues#poison-message-handling)
 
-N runs from 1 through MAX_ATTEMPTS−1. The consumer publishes final failures explicitly on the dead binding with confirms; the broker applies dead-letter routing on retry queue expiry. The quorum delivery limit of −1 disables automatic discard on repeated unacknowledged redelivery. Publish uses persistent delivery mode 2 and mandatory routing. Consumers use manual acknowledgments and per-consumer prefetch.
+Every queue declares `x-queue-type=quorum` and `x-delivery-limit=QUEUE_DELIVERY_LIMIT` (default 20). The following additional arguments apply.
+
+| Binding key | Additional arguments                                                                                                                                                              |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| J           | `x-dead-letter-exchange=prism.jobs`, `x-dead-letter-routing-key=J.dead`, `x-dead-letter-strategy=at-least-once`, `x-overflow=reject-publish`                                      |
+| J.dead      | None                                                                                                                                                                              |
+| J.retry.N   | `x-message-ttl=QUEUE_RETRY_MS × 2^(N−1)`, `x-dead-letter-exchange=prism.jobs`, `x-dead-letter-routing-key=J`, `x-dead-letter-strategy=at-least-once`, `x-overflow=reject-publish` |
+
+N runs from 1 through MAX_ATTEMPTS−1. A handler error follows the application's delayed retry sequence. If a consumer repeatedly loses its channel before acknowledging the same delivery, the broker sends the job directly to J.dead once the delivery limit is exceeded. Messages use persistent delivery mode 2, mandatory routing, manual acknowledgements and per-consumer prefetch.
+
+Queue declaration arguments are immutable. Drain and recreate the affected queues before changing the delivery limit, routing arguments or retry TTLs. Follow **Routine deploys** in [the migration guide](migrations.md).
 
 ## Delivery and recovery
 
@@ -63,12 +69,12 @@ Pause webhook and connect traffic before draining. Wait until unpublished outbox
 
 ### Dead letters
 
-Run `npm run queue:dlq -- list`, then `npm run queue:dlq -- show <id>` or `npm run queue:dlq -- replay <id>`. Use the **letter ID** printed by list. Each command first collects currently ready dead letters into the database inbox. It acknowledges a broker message only after persisting it under its correlation ID. A crash during collection can redeliver the message safely. List returns unreplayed letters; show includes target status and its safe error. Replayed letters remain available by ID.
+Run `npm run queue:dlq -- list`, then `npm run queue:dlq -- show <id>` or `npm run queue:dlq -- replay <id>`. Use the **letter ID** printed by list. Each command first collects currently ready dead letters into the database inbox. It acknowledges a broker message only after persisting it under its correlation ID. A crash during collection can redeliver the message safely. When the broker exhausts the delivery limit, collection also marks the active target failed and refunds a review reservation once. List returns unreplayed letters; show includes target status and its safe error. Replayed letters remain available by ID.
 
 Replay locks the letter, resets only a failed target, and rearms its outbox row in the same transaction. Repeating a successful replay for that letter is a no-op. The original review reservation stays refunded through replay success, failure, or supersession. A deleted target or malformed letter cannot be replayed. Changing queue TTLs requires draining and recreating the affected retry queues because RabbitMQ checks declaration arguments.
 
 ### Retention and opt-in indexing
 
-`QUEUE_RETENTION_DAYS` defaults to 14. The worker sweeps hourly for expired published outbox rows and GitHub delivery receipts. Pending outbox rows stay retryable. The review revision key continues deduplication after a receipt expires. The same cutoff on a review’s last update clears expired diff, description and retrieval context; stale active checkpoints restart at FETCHING with a fresh outbox intent. Completed review text, comment IDs, usage and Polar billing event ordering records are retained.
+`QUEUE_RETENTION_DAYS` defaults to 14. The worker sweeps hourly for expired published outbox rows and GitHub delivery receipts. Pending outbox rows stay retryable. The review revision key continues deduplication after a receipt expires. The same cutoff on a review’s last update clears expired diff, description and retrieval context; stale active checkpoints restart at FETCHING with a fresh outbox intent. Each restart increments the persisted review counter. Once a stale review has used `QUEUE_RESTART_LIMIT` restarts (default 3), the sweep marks it FAILED with the reason and refunds its reservation once. A limit of zero disables automatic restarts. Completed review text, comment IDs, usage and Polar billing event ordering records are retained.
 
 Existing connections are indexed only when selected by the backfill command. `npm run queue:backfill-index` (or `-- --dry-run`) lists eligible connections with a file-count estimate from the default branch’s recursive Git tree. Truncated results are lower bounds. Unavailable estimates are reported and skipped. `-- --apply` stores an index outbox intent per eligible connection. Already indexed, failed or scheduled connections are skipped. New connections still enqueue indexing in the connection transaction. See [the cutover instructions](migrations.md).

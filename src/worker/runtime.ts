@@ -14,6 +14,7 @@ export async function runWorker(
   port: number,
   signal: AbortSignal,
   retentionDays: number,
+  restartLimit: number,
 ) {
   let ready = false;
   const server = createServer((req, res) => {
@@ -31,7 +32,7 @@ export async function runWorker(
     while (!maintenanceSignal.aborted) {
       let retryMs = 3600000;
       try {
-        await purgeExpired(db, retentionDays);
+        await purgeExpired(db, retentionDays, new Date(), restartLimit);
       } catch {
         console.error("Queue retention cleanup failed");
         retryMs = 60000;

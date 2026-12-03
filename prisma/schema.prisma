@@ -90,6 +90,7 @@ model Review{
   diff String?
   description String?
   context String[] @default([])
+  restartCount Int @default(0)
   quotaRefunded Boolean @default(false)
   headSha String
   githubCommentId BigInt?

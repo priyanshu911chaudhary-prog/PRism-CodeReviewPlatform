@@ -26,7 +26,7 @@ let database: Awaited<ReturnType<typeof startDatabase>>,
 const options = { prefetch: 2, maxAttempts: 3, retryMs: 100 };
 beforeAll(async () => {
   database = await startDatabase();
-  broker = await new GenericContainer("rabbitmq:4-management")
+  broker = await new GenericContainer("rabbitmq:4.4.1-management")
     .withEnvironment({
       RABBITMQ_DEFAULT_USER: "test",
       RABBITMQ_DEFAULT_PASS: "test",
@@ -388,3 +388,63 @@ test("a confirmed persistent job survives a RabbitMQ container restart", async (
     await ch.close();
   }
 }, 90000);
+
+test("broker dead-letters a job after repeated channel loss before acknowledgement", async () => {
+  const queue = await RabbitQueue.open(url, options);
+  const inspect = await observer.createChannel();
+  const { id } = await createRepository(
+    database.db,
+    (await createUser(database.db)).id,
+  );
+  try {
+    await queue.publish("index-repo", { id });
+    for (let failures = 0; failures <= 20; failures++) {
+      const consumer = await observer.createChannel();
+      try {
+        await vi.waitFor(
+          async () => {
+            const delivery = await consumer.get(queueName("index-repo"), {
+              noAck: false,
+            });
+            expect(delivery && delivery.properties.messageId).toBe(id);
+          },
+          { timeout: 3000 },
+        );
+      } finally {
+        await consumer.close();
+      }
+    }
+    await vi.waitFor(
+      async () => {
+        expect(
+          (await inspect.checkQueue(queueName("index-repo.dead"))).messageCount,
+        ).toBe(1);
+      },
+      { timeout: 5000 },
+    );
+    await queue.collectDeadLetters(async (letter) => {
+      await storeLetter(database.db, letter);
+      if (letter.targetId !== id) return;
+      expect(letter.deliveryLimitExceeded).toBe(true);
+      expect(await replayLetter(database.db, letter.id)).toBe(
+        "Queued for replay",
+      );
+      await storeLetter(database.db, letter);
+    });
+    expect(
+      await database.db.queueDeadLetter.count({
+        where: { targetId: id, replayedAt: { not: null } },
+      }),
+    ).toBe(1);
+    expect(
+      (await database.db.repository.findUniqueOrThrow({ where: { id } }))
+        .indexError,
+    ).toBeNull();
+    expect(
+      (await inspect.checkQueue(queueName("index-repo"))).messageCount,
+    ).toBe(0);
+  } finally {
+    await inspect.close();
+    await queue.drain();
+  }
+}, 30000);

@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "queue:backfill-index": "tsx scripts/queue-backfill-index.ts",
-    "queue:dlq": "tsx scripts/queue-dlq.ts",
+    "queue:dlq": "node --conditions=react-server --import tsx scripts/queue-dlq.ts",
     "worker": "node --conditions=react-server --import tsx src/worker/index.ts",
     "dev": "next dev",
     "build": "next build",

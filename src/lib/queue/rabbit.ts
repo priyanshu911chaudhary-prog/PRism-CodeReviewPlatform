@@ -18,6 +18,7 @@ import type { DeadLetter } from "./dead-letters";
 const exchange = "prism.jobs";
 export const queueName = (key: string) => "prism." + key;
 export interface Options {
+  deliveryLimit?: number;
   prefetch: number;
   maxAttempts: number;
   retryMs: number;
@@ -63,8 +64,13 @@ export class RabbitQueue implements Queue {
     this.ch.once("close", () => this.signalClosed());
     await this.ch.assertExchange(exchange, "direct", { durable: true });
     for (const job of jobs) {
-      await this.bind(job);
       await this.bind(job + ".dead");
+      await this.bind(job, {
+        "x-dead-letter-exchange": exchange,
+        "x-dead-letter-routing-key": job + ".dead",
+        "x-dead-letter-strategy": "at-least-once",
+        "x-overflow": "reject-publish",
+      });
       for (let attempt = 1; attempt < this.options.maxAttempts; attempt++) {
         await this.bind(job + ".retry." + attempt, {
           "x-message-ttl": this.options.retryMs * 2 ** (attempt - 1),
@@ -80,7 +86,11 @@ export class RabbitQueue implements Queue {
   private async bind(key: string, args: Record<string, string | number> = {}) {
     await this.ch.assertQueue(queueName(key), {
       durable: true,
-      arguments: { "x-queue-type": "quorum", "x-delivery-limit": -1, ...args },
+      arguments: {
+        "x-queue-type": "quorum",
+        "x-delivery-limit": this.options.deliveryLimit ?? 20,
+        ...args,
+      },
     });
     await this.ch.bindQueue(queueName(key), exchange, key);
   }
@@ -191,6 +201,9 @@ export class RabbitQueue implements Queue {
         await store({
           id,
           job,
+          deliveryLimitExceeded:
+            msg.properties.headers?.["x-last-death-reason"] ===
+            "delivery_limit",
           targetId: payload.id,
           attempt: Number(msg.properties.headers?.attempt ?? 1),
         });

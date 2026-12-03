@@ -14,6 +14,7 @@ runWorker(
   handlers(db, providers(db)),
   env.RABBITMQ_URL,
   {
+    deliveryLimit: env.QUEUE_DELIVERY_LIMIT,
     prefetch: env.QUEUE_PREFETCH,
     maxAttempts: env.QUEUE_MAX_ATTEMPTS,
     retryMs: env.QUEUE_RETRY_MS,
@@ -21,6 +22,7 @@ runWorker(
   env.WORKER_HEALTH_PORT,
   stop.signal,
   env.QUEUE_RETENTION_DAYS,
+  env.QUEUE_RESTART_LIMIT,
 )
   .catch(() => {
     console.error("Worker startup failed");

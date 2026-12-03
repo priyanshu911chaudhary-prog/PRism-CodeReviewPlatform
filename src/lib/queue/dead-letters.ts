@@ -1,14 +1,33 @@
 import type { PrismaClient } from "@/generated/prisma/client";
+import { finishInTransaction } from "@/modules/ai/lib/jobs";
 import { jobs, type Job } from "./contracts";
 export interface DeadLetter {
   id: string;
   job: Job;
   targetId: string;
   attempt: number;
+  deliveryLimitExceeded?: boolean;
 }
 
 export async function storeLetter(db: PrismaClient, letter: DeadLetter) {
-  await db.queueDeadLetter.createMany({ data: letter, skipDuplicates: true });
+  const { deliveryLimitExceeded, ...record } = letter;
+  await db.$transaction(async (tx) => {
+    const inserted = await tx.queueDeadLetter.createMany({
+      data: record,
+      skipDuplicates: true,
+    });
+    if (!inserted.count || !deliveryLimitExceeded) return;
+    // Broker-side failures never reached the handler's terminal callback.
+    const reason = "Broker delivery limit exceeded";
+    if (record.job === "generate-review") {
+      await finishInTransaction(tx, record.targetId, "FAILED", reason);
+    } else {
+      await tx.repository.updateMany({
+        where: { id: record.targetId, indexedAt: null, indexError: null },
+        data: { indexError: reason },
+      });
+    }
+  });
 }
 export async function replayLetter(db: PrismaClient, id: string) {
   return db.$transaction(async (tx) => {
