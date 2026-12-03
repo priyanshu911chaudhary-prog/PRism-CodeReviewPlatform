@@ -206,3 +206,32 @@ model QueueDeadLetter {
   collectedAt DateTime @default(now())
   replayedAt DateTime?
 }
+
+enum IndexStatus {
+ BUILDING
+ READY
+ SUPERSEDED
+}
+model IndexSnapshot {
+ id String @id @default(uuid())
+ repositoryId String
+ sha String
+ status IndexStatus @default(BUILDING)
+ restartCount Int @default(0)
+ error String?
+ updatedAt DateTime @updatedAt
+ files IndexFile[]
+ @@index([repositoryId,status])
+ @@map("index_snapshot")
+}
+model IndexFile {
+ snapshotId String
+ path String
+ blobSha String
+ count Int @default(0)
+ done Boolean @default(false)
+ pending Json?
+ snapshot IndexSnapshot @relation(fields:[snapshotId], references:[id], onDelete:Cascade)
+ @@id([snapshotId,path])
+ @@map("index_file")
+}

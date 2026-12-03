@@ -1,9 +1,6 @@
+import { retryRateLimit } from "@/modules/ai/lib/index-retry";
 import { githubClient } from "./worker-github";
-import {
-  type FileEntry,
-  eligible,
-  readSafe,
-} from "@/modules/ai/lib/index-source";
+import { type FileEntry } from "@/modules/ai/lib/index-source";
 
 type TreeItem = Partial<FileEntry>;
 export async function* walkTree(
@@ -37,6 +34,9 @@ export async function sourceAtHead(
   r: { owner: string; name: string; githubId: bigint },
 ) {
   const client = await githubClient(token);
+  client.hook.wrap("request", (request, options) =>
+    retryRateLimit(async () => request(options)),
+  );
   const args = { owner: r.owner, repo: r.name };
   const { data: repo } = await client.rest.repos.get(args);
   if (BigInt(repo.id) !== r.githubId)
@@ -67,14 +67,4 @@ export async function sourceAtHead(
         "base64",
       ),
   };
-}
-export async function* safeFiles(
-  source: Awaited<ReturnType<typeof sourceAtHead>>,
-  cap: number,
-) {
-  for await (const e of source.entries()) {
-    if (!eligible(e, cap)) continue;
-    const content = await readSafe(e, source.blob, cap);
-    if (content) yield { path: e.path, content };
-  }
 }

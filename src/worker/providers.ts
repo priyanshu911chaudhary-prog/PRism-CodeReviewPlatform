@@ -1,10 +1,12 @@
+import { writeFileBatches } from "@/modules/ai/lib/index-batches";
+import { pineconeIndex } from "@/lib/pinecone";
 import { generateText } from "ai";
 import { google } from "@/lib/ai";
 import type { PrismaClient, Prisma } from "@/generated/prisma/client";
 import { githubClient, getDiff } from "@/modules/github/lib/worker-github";
 import { env } from "@/env";
-import { sourceAtHead, safeFiles } from "@/modules/github/lib/index-tree";
-import { indexCodebase, retrieveContext } from "@/modules/ai/lib/rag";
+import { sourceAtHead } from "@/modules/github/lib/index-tree";
+import { generateEmbedding, retrieveContext } from "@/modules/ai/lib/rag";
 import type { Providers } from "./handlers";
 export function providers(db: PrismaClient): Providers {
   async function token(userId: string, reader: Prisma.TransactionClient = db) {
@@ -20,18 +22,44 @@ export function providers(db: PrismaClient): Providers {
       getDiff(await token(r.userId, tx), r.owner, r.name, pr),
     index: async (r, tx) => {
       const source = await sourceAtHead(await token(r.userId, tx), r);
-      await indexCodebase(
-        r.id,
-        source.sha,
-        safeFiles(source, env.INDEX_MAX_FILE_BYTES),
-      );
+      const snapshot =
+        (await db.indexSnapshot.findFirst({
+          where: { repositoryId: r.id, status: "BUILDING" },
+        })) ??
+        (await db.indexSnapshot.create({
+          data: { repositoryId: r.id, sha: source.sha },
+        }));
+      if (snapshot.sha !== source.sha) throw Error("Pinned revision changed");
+      for await (const entry of source.entries())
+        await writeFileBatches(
+          db,
+          snapshot,
+          entry,
+          source.blob,
+          env.INDEX_MAX_FILE_BYTES,
+          {
+            embed: generateEmbedding,
+            upsert: (ns, records) =>
+              pineconeIndex.namespace(ns).upsert({ records }),
+          },
+        );
+      await tx.indexSnapshot.update({
+        where: { id: snapshot.id },
+        data: { status: "READY" },
+      });
     },
-    retrieve: (r, title, description) =>
-      retrieveContext(
+    retrieve: async (r, title, description) => {
+      const snap = await db.indexSnapshot.findFirst({
+        where: { repositoryId: r.id, status: "READY" },
+      });
+      if (!snap) return [];
+      return retrieveContext(
         "PR Title: " + title + "\nPR Description: " + description,
         r.id,
+        r.id + ":" + snap.id,
         3,
-      ),
+      );
+    },
     generate: async (title, description, diff, context) =>
       (
         await generateText({
