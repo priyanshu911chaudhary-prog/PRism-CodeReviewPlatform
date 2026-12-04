@@ -6,7 +6,17 @@
       "lineEnd": 2,
       "category": "performance",
       "severity": "medium",
-      "description": "Copies the whole list to read one element."
+      "description": "Copies the whole list to read one element.",
+      "symbols": [
+        "latest",
+        "samples"
+      ],
+      "keywords": [
+        "copy",
+        "memory",
+        "allocation",
+        "O(n)"
+      ]
     }
   ]
 }

@@ -28,6 +28,36 @@ let input: number | null = null,
   output: number | null = null,
   embeddingTokens: number | null = 0,
   modelVersion: string | undefined;
+let timing = { callLatencyMs: 0, retryWaitMs: 0 };
+const failedAt = new Map<string, number>();
+function timedModel<T extends object>(
+  model: T,
+  method: "doGenerate" | "doEmbed",
+): T {
+  return new Proxy(model, {
+    get(target, property) {
+      const value = Reflect.get(target, property, target);
+      if (property !== method)
+        return typeof value === "function" ? value.bind(target) : value;
+      if (typeof value !== "function")
+        throw Error("Missing provider method: " + method);
+      return async (...args: unknown[]) => {
+        const start = performance.now(),
+          previous = failedAt.get(method);
+        if (previous !== undefined) timing.retryWaitMs += start - previous;
+        failedAt.delete(method);
+        try {
+          return await value.apply(target, args);
+        } catch (error) {
+          failedAt.set(method, performance.now());
+          throw error;
+        } finally {
+          timing.callLatencyMs += performance.now() - start;
+        }
+      };
+    },
+  });
+}
 vi.mock("@/lib/pinecone", () => ({
   pineconeIndex: {
     namespace: (ns: string) => ({
@@ -75,14 +105,22 @@ vi.mock("ai", async (importOriginal) => {
         options.temperature !== undefined
       )
         throw Error("Baseline generator configuration changed");
-      const result = await ai.generateText(options);
+      const result = await ai.generateText({
+        ...options,
+        model: timedModel(options.model, "doGenerate"),
+      });
       input = result.totalUsage.inputTokens ?? null;
       output = result.totalUsage.outputTokens ?? null;
       modelVersion = result.response.modelId;
       return result;
     },
     embed: async (options: Parameters<typeof ai.embed>[0]) => {
-      const result = await ai.embed(options);
+      if (typeof options.model === "string")
+        throw Error("Expected a provider model");
+      const result = await ai.embed({
+        ...options,
+        model: timedModel(options.model, "doEmbed"),
+      });
       const n = result.usage.tokens;
       embeddingTokens =
         embeddingTokens !== null && Number.isFinite(n) && n > 0
@@ -112,6 +150,8 @@ function save(path: string, value: unknown, immutable = false) {
 test("live production single-prompt baseline", async () => {
   const { providers } = await import("../src/worker/providers");
   const { generateEmbedding } = await import("../src/modules/ai/lib/rag");
+  if (process.env.EVAL_ONLY_RUN)
+    throw Error("Run one sequential benchmark process");
   const ids = readdirSync("evals/fixtures").sort();
   const fixtures = ids.map((id) => {
     const dir = join("evals/fixtures", id);
@@ -121,6 +161,13 @@ test("live production single-prompt baseline", async () => {
     const diff = read(join(dir, "change.diff")),
       pr = read(join(dir, "pr.json")),
       truth = read(join(dir, "ground-truth.json"));
+    const identityTruth =
+      JSON.stringify(
+        JSON.parse(truth),
+        (key, value) =>
+          ["keywords", "symbols"].includes(key) ? undefined : value,
+        2,
+      ) + "\n";
     return {
       id,
       files,
@@ -131,7 +178,7 @@ test("live production single-prompt baseline", async () => {
         kind: string;
       },
       truth: JSON.parse(truth) as Truth,
-      fixtureHash: hash(JSON.stringify([files, diff, pr, truth])),
+      fixtureHash: hash(JSON.stringify([files, diff, pr, identityTruth])),
     };
   });
   const fixtureHash = hash(
@@ -181,12 +228,6 @@ test("live production single-prompt baseline", async () => {
   for (let run = 1; run <= runs; run++) {
     for (const fixture of fixtures) {
       const { id, files, diff, pr, truth, fixtureHash: sha } = fixture;
-      // Optional disjoint run workers use independent SDK instrumentation.
-      if (
-        process.env.EVAL_ONLY_RUN &&
-        run !== Number(process.env.EVAL_ONLY_RUN)
-      )
-        continue;
       const path = join(dir, "run-" + run + "-" + id + ".json");
       if (existsSync(path)) {
         continue;
@@ -244,6 +285,8 @@ test("live production single-prompt baseline", async () => {
       embeddingTokens = 0;
       modelVersion = undefined;
       retrievedPaths = [];
+      timing = { callLatencyMs: 0, retryWaitMs: 0 };
+      failedAt.clear();
       const date = new Date().toISOString(),
         start = performance.now();
       const context = await api.retrieve(
@@ -306,7 +349,7 @@ test("live production single-prompt baseline", async () => {
                 /per.?day|daily/i.test(v.quotaId ?? "") || v.quotaValue === "0",
             )
           ) {
-            if (!process.env.EVAL_ONLY_RUN) await report(dir);
+            await report(dir);
             throw Error(
               "Provider quota prevents further reviews: " +
                 JSON.stringify(limits),
@@ -331,11 +374,12 @@ test("live production single-prompt baseline", async () => {
         providerError,
         retrievedPaths,
         latencyMs,
+        ...timing,
         inputTokens: input,
         outputTokens: output,
         queryEmbeddingTokens: embeddingTokens,
         tokens,
-        costUsd: 0,
+
         score: score(raw, truth),
       };
       save(path, row);
@@ -343,5 +387,5 @@ test("live production single-prompt baseline", async () => {
       console.info("Saved", run, id);
     }
   }
-  if (!process.env.EVAL_ONLY_RUN) await report(dir);
+  await report(dir);
 });

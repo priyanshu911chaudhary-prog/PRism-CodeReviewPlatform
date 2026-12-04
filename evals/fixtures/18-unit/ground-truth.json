@@ -1,3 +1,10 @@
 {
-  "issues": []
+  "issues": [],
+  "symbols": [
+    "millis"
+  ],
+  "keywords": [
+    "milliseconds",
+    "conversion"
+  ]
 }

@@ -6,7 +6,17 @@
       "lineEnd": 2,
       "category": "security",
       "severity": "high",
-      "description": "The response includes entries from other workspaces."
+      "description": "The response includes entries from other workspaces.",
+      "symbols": [
+        "active",
+        "workspace"
+      ],
+      "keywords": [
+        "tenant",
+        "cross-workspace",
+        "isolation",
+        "unauthorized"
+      ]
     }
   ]
 }

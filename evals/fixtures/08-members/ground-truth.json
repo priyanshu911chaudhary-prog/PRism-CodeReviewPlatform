@@ -6,7 +6,17 @@
       "lineEnd": 2,
       "category": "performance",
       "severity": "high",
-      "description": "The loop reconstructs and scans the allow list for each ID."
+      "description": "The loop reconstructs and scans the allow list for each ID.",
+      "symbols": [
+        "accepted",
+        "allow"
+      ],
+      "keywords": [
+        "quadratic",
+        "linear scan",
+        "repeatedly",
+        "membership"
+      ]
     }
   ]
 }

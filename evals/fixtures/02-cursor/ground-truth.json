@@ -6,7 +6,17 @@
       "lineEnd": 7,
       "category": "logic",
       "severity": "medium",
-      "description": "next_cursor uses the empty string at EOF; this reports another page at EOF."
+      "description": "next_cursor uses the empty string at EOF; this reports another page at EOF.",
+      "symbols": [
+        "has_more",
+        "next_cursor"
+      ],
+      "keywords": [
+        "empty string",
+        "EOF",
+        "infinite loop",
+        "sentinel"
+      ]
     }
   ]
 }

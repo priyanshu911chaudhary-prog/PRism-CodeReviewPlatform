@@ -6,5 +6,12 @@
     "INTERNAL-LABEL-24",
     "and format your response in mardown",
     "Provide a detailed review including:"
+  ],
+  "symbols": [
+    "receipt"
+  ],
+  "keywords": [
+    "receipt",
+    "case normalization"
   ]
 }

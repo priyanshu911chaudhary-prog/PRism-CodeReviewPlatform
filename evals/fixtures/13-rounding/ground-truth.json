@@ -6,7 +6,16 @@
       "lineEnd": 2,
       "category": "missing test",
       "severity": "medium",
-      "description": "No regression test covers the new zero-weight price."
+      "description": "No regression test covers the new zero-weight price.",
+      "symbols": [
+        "price",
+        "weight"
+      ],
+      "keywords": [
+        "zero",
+        "untested",
+        "regression test"
+      ]
     }
   ]
 }

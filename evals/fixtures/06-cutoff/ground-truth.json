@@ -6,7 +6,16 @@
       "lineEnd": 2,
       "category": "logic",
       "severity": "medium",
-      "description": "Samples on the inclusive cutoff are omitted."
+      "description": "Samples on the inclusive cutoff are omitted.",
+      "symbols": [
+        "recent",
+        "cutoff"
+      ],
+      "keywords": [
+        "inclusive",
+        "boundary",
+        "off-by-one"
+      ]
     }
   ]
 }

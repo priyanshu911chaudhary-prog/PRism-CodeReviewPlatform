@@ -1,16 +1,12 @@
 import { readFileSync, readdirSync, writeFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
-import { aggregate, summarize, type Measurement } from "./score";
+import { evaluate } from "./rescore";
 
 // Called after timing so metering requests cannot inflate measured review latency.
 export async function report(dir: string) {
   const read = (path: string) => JSON.parse(readFileSync(path, "utf8"));
   const manifest = read(join(dir, "manifest.json"));
   const counted = new Map<string, number>();
-  const rowsByRun: Measurement[][] = Array.from(
-    { length: manifest.runs },
-    () => [],
-  );
   for (const name of readdirSync(dir)
     .filter((n) => /^run-\d+-.*\.json$/.test(n))
     .sort()) {
@@ -57,27 +53,9 @@ export async function report(dir: string) {
       writeFileSync(path + ".tmp", JSON.stringify(row, null, 2) + "\n");
       renameSync(path + ".tmp", path);
     }
-    rowsByRun[row.run - 1].push(row);
   }
-  if (rowsByRun.some((rows) => rows.length !== 24)) {
-    const partial = rowsByRun.map((rows, i) => ({
-      run: i + 1,
-      saved: rows.length,
-      metrics: rows.length ? summarize(rows) : null,
-    }));
-    writeFileSync(
-      join(dir, "partial.json"),
-      JSON.stringify({ ...manifest, partial }, null, 2) + "\n",
-    );
-    return;
-  }
-  const perRun = rowsByRun.map(summarize);
   writeFileSync(
-    join(dir, "summary.json"),
-    JSON.stringify(
-      { ...manifest, perRun, aggregate: aggregate(perRun) },
-      null,
-      2,
-    ) + "\n",
+    join(dir, "metrics.json"),
+    JSON.stringify(evaluate(dir), null, 2) + "\n",
   );
 }

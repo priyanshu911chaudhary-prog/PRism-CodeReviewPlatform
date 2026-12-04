@@ -1,3 +1,10 @@
 {
-  "issues": []
+  "issues": [],
+  "symbols": [
+    "label"
+  ],
+  "keywords": [
+    "whitespace",
+    "trim"
+  ]
 }

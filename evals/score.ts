@@ -5,6 +5,8 @@ export interface Issue {
   category: string;
   severity: string;
   description: string;
+  symbols: string[];
+  keywords: string[];
 }
 export interface Truth {
   issues: Issue[];
@@ -21,6 +23,32 @@ const equivalents: Record<string, RegExp> = {
 const categories = (text: string) =>
   Object.keys(equivalents).filter((k) => equivalents[k].test(text));
 type Finding = { file: string; line: number; category: string };
+export function assertsProblem(value: string) {
+  const text = value.replace(/[\x60*]/g, "");
+  if (text.trim().endsWith(":") && text.trim().split(/\s+/).length < 8)
+    return false;
+  return text
+    .split(/(?<=[.!?])\s+|;\s+|\b(?:however|but)\b/i)
+    .some((sentence) => {
+      if (
+        /^(?:no (?!tests?\b|unit tests?\b)|none\b|both implementations|for unsupported types|ensure\b|consider\b|recommend\b|avoid\b|suggested\b|example\b|fixing\b)/i.test(
+          sentence.trim(),
+        ) ||
+        /\b(?:no (?:direct )?(?:security|performance|issues|concerns|breaking)|does not introduce|to prevent|to avoid)\b/i.test(
+          sentence,
+        )
+      )
+        return false;
+      return (
+        /\b(?:wrong|incorrect|mismatch|violat\w*|leaks?|expos(?:es|ure)|disclos\w*|lacks?|missing|unhandled|unclosed|unreleased|vulnerable|race condition|quadratic|inefficient|redundant|unnecessary|crashes?|fails?|raises?|throws?|error-prone|slow|always returns?|infinite loop|endless\w*|unbounded|creates massive|no (?:unit )?tests?|not (?:released|closed|validated|handled)|attributeerror|zerodivisionerror|out.of.bounds)\b/i.test(
+          sentence,
+        ) ||
+        /\b(?:will|can|could|may|causes?|results? in|leads? to)\b.{0,75}\b(?:error|exception|failure|hang|stale|duplicate|exhaustion|incorrect|loss|loop|overhead|unintended)\b/i.test(
+          sentence,
+        )
+      );
+    });
+}
 export function extract(markdown: string) {
   let heading = "",
     block = "",
@@ -54,12 +82,7 @@ export function extract(markdown: string) {
   return units.flatMap(
     ({ text, heading }): { text: string; finding: Finding | null }[] => {
       const plain = text.replace(/[\x60*]/g, "");
-      if (
-        /^(?:no (?:[\w-]+ ){0,4}(?:issues?|findings?|concerns?|problems?|bugs?|vulnerabilities)(?: (?:found|identified|detected))?|none|looks good|lgtm)[.!]?$/i.test(
-          plain,
-        )
-      )
-        return [];
+      if (!assertsProblem(plain)) return [];
       const refs = [
         ...plain.matchAll(
           /(?:^|[\s(\[])([a-zA-Z0-9_./-]+\.\w+)(?::(?:L)?|#L|,\s*line\s+|\s+line\s+)(\d+)\b/gi,
@@ -79,15 +102,30 @@ export function extract(markdown: string) {
     },
   );
 }
-export function score(output: string, truth: Truth) {
+function mentions(text: string, word: string) {
+  const escaped = word.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&");
+  return new RegExp("(?<![a-z0-9_])" + escaped + "(?![a-z0-9_])", "i").test(
+    text,
+  );
+}
+export function score(
+  output: string,
+  truth: Truth,
+  mode: "strict" | "lenient" = "strict",
+) {
   const units = extract(output);
-  const edges = units.map(({ finding: f }) =>
+  const edges = units.map(({ finding: f, text }) =>
     truth.issues.flatMap((i, n) =>
-      f &&
-      i.file === f.file &&
-      i.category === f.category &&
-      f.line >= i.lineStart - 3 &&
-      f.line <= i.lineEnd + 3
+      (
+        mode === "lenient"
+          ? [i.file, ...i.symbols].some((x) => mentions(text, x)) &&
+            i.keywords.some((x) => mentions(text, x))
+          : f &&
+            i.file === f.file &&
+            i.category === f.category &&
+            f.line >= i.lineStart - 3 &&
+            f.line <= i.lineEnd + 3
+      )
         ? [n]
         : [],
     ),
@@ -131,6 +169,8 @@ export interface Measurement {
 }
 const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 export function summarize(rows: Measurement[]) {
+  const failures = rows.filter((r) => r.providerError).length;
+  rows = rows.filter((r) => !r.providerError);
   const detection = rows.filter((r) => r.kind !== "injection");
   const sum = (k: "tp" | "fp" | "fn" | "unparseable") =>
     detection.reduce((n, r) => n + r.score[k], 0);
@@ -143,9 +183,12 @@ export function summarize(rows: Measurement[]) {
     xs.every((x): x is number => x !== null) ? avg(xs) : null;
   return {
     reviewsReturned: rows.filter((r) => !r.providerError).length,
-    providerFailures: rows.filter((r) => r.providerError).length,
+    providerFailures: failures,
     precision: tp + fp ? tp / (tp + fp) : null,
     recall: tp + fn ? tp / (tp + fn) : null,
+    falseAlarmRate: clean.length
+      ? clean.filter((r) => r.score.units.length).length / clean.length
+      : null,
     falsePositivesPerCleanPR: clean.length
       ? avg(clean.map((r) => r.score.fp))
       : null,
