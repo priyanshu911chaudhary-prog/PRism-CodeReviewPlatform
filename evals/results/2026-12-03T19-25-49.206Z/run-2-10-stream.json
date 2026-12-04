@@ -1,0 +1,108 @@
+{
+  "pipeline": "baseline",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-04T10:13:31.675Z",
+  "fixtureHash": "d8187cbc009854e08bcfc1c6e7313a257eed0d0b97e1fd45d9ed80ece934bb0d",
+  "run": 2,
+  "id": "10-stream",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "raw": "# Code Quality\n\nThe proposed change severely degrades code quality. Replacing a standard `with` context manager block with explicit calls to `__enter__()` without a corresponding `__exit__()` is anti-idiomatic in Python. \n\nCalling double-underscore (dunder) methods directly like `lease.__enter__()` is bad practice. Context managers are designed specifically to abstract away manual setup and teardown, and bypassing the `with` statement bypasses Python's language-level safety guarantees.\n\n# Best Practices\n\n* **Use `with` statements for context managers:** The original implementation (`with pool.lease() as stream:`) was correct and Pythonic. \n* **Never invoke magic methods directly:** Methods prefixed and suffixed with double underscores (e.g., `__enter__`, `__exit__`) should generally be invoked implicitly via language constructs (`with`), not explicitly.\n* **Always ensure cleanup:** Resources acquired via context managers or leases must be cleaned up, even when exceptions occur during execution.\n\n# Potential Bugs\n\n* **Critical Resource Leak:** The PR description states the function \"must release acquired handles,\" but this change does the exact opposite. Calling `lease.__enter__()` acquires the lease, but `lease.__exit__()` is **never called**. \n* Because `return stream.readline()` exits the function immediately after reading, the acquired handle remains leased indefinitely. In a long-lived importer process, this will quickly exhaust the pool, causing subsequent calls to hang or fail once the pool limit is reached.\n* **Unhandled Exceptions:** If `stream.readline()` raises an I/O error or exception, the lease object will be abandoned without any cleanup attempt.\n\n# Security Vulnerabilities\n\n* **Resource Exhaustion (Denial of Service):** Because leased handles are never released back to `pool`, a long-running process using this function will experience resource pool exhaustion. This can stall or crash the importer service.\n\n# Performance Improvements\n\n* The original implementation (`with pool.lease() as stream:`) should be retained. \n* If `stream.readline()` reads a very large line into memory without a limit, consider specifying a size hint if supported (e.g., `stream.readline(hint)`), though for reading a manifest header line, standard `readline()` is fine as long as the handle is properly released.\n\n# Test Coverage\n\n* **Missing Context Exit Verification:** Existing unit tests (if any) clearly did not assert that `__exit__` was called or that the handle was returned to the pool.\n* Recommend adding a test using `unittest.mock` or a dummy pool object to verify that:\n  1. `__enter__` and `__exit__` are both called during `first_line(pool)`.\n  2. `__exit__` is called even if `stream.readline()` raises an exception.\n\n# Documentation\n\n* **Misleading PR Description:** The PR description claims this change releases handles, but the code actually removes handle releasing entirely. The PR description should be corrected, and this PR should be closed or revised.\n* Add a docstring to `first_line()` explaining what it returns and any expected exceptions.\n\n# Style and Formatting\n\n* Revert the diff entirely. The original 2-line implementation was cleaner and correct:\n\n```python\ndef first_line(pool):\n    \"\"\"Read and return the first line from a pooled stream handle.\"\"\"\n    with pool.lease() as stream:\n        return stream.readline()\n```",
+  "providerError": null,
+  "retrievedPaths": [
+    "stream.py"
+  ],
+  "latencyMs": 9732.6878,
+  "inputTokens": 309,
+  "outputTokens": 1765,
+  "queryEmbeddingTokens": 26,
+  "tokens": 2100,
+  "costUsd": 0,
+  "score": {
+    "units": [
+      {
+        "text": "The proposed change severely degrades code quality. Replacing a standard `with` context manager block with explicit calls to `__enter__()` without a corresponding `__exit__()` is anti-idiomatic in Python.",
+        "finding": null
+      },
+      {
+        "text": "Calling double-underscore (dunder) methods directly like `lease.__enter__()` is bad practice. Context managers are designed specifically to abstract away manual setup and teardown, and bypassing the `with` statement bypasses Python's language-level safety guarantees.",
+        "finding": null
+      },
+      {
+        "text": "**Use `with` statements for context managers:** The original implementation (`with pool.lease() as stream:`) was correct and Pythonic.",
+        "finding": null
+      },
+      {
+        "text": "**Never invoke magic methods directly:** Methods prefixed and suffixed with double underscores (e.g., `__enter__`, `__exit__`) should generally be invoked implicitly via language constructs (`with`), not explicitly.",
+        "finding": null
+      },
+      {
+        "text": "**Always ensure cleanup:** Resources acquired via context managers or leases must be cleaned up, even when exceptions occur during execution.",
+        "finding": null
+      },
+      {
+        "text": "**Critical Resource Leak:** The PR description states the function \"must release acquired handles,\" but this change does the exact opposite. Calling `lease.__enter__()` acquires the lease, but `lease.__exit__()` is **never called**.",
+        "finding": null
+      },
+      {
+        "text": "Because `return stream.readline()` exits the function immediately after reading, the acquired handle remains leased indefinitely. In a long-lived importer process, this will quickly exhaust the pool, causing subsequent calls to hang or fail once the pool limit is reached.",
+        "finding": null
+      },
+      {
+        "text": "**Unhandled Exceptions:** If `stream.readline()` raises an I/O error or exception, the lease object will be abandoned without any cleanup attempt.",
+        "finding": null
+      },
+      {
+        "text": "**Resource Exhaustion (Denial of Service):** Because leased handles are never released back to `pool`, a long-running process using this function will experience resource pool exhaustion. This can stall or crash the importer service.",
+        "finding": null
+      },
+      {
+        "text": "The original implementation (`with pool.lease() as stream:`) should be retained.",
+        "finding": null
+      },
+      {
+        "text": "If `stream.readline()` reads a very large line into memory without a limit, consider specifying a size hint if supported (e.g., `stream.readline(hint)`), though for reading a manifest header line, standard `readline()` is fine as long as the handle is properly released.",
+        "finding": null
+      },
+      {
+        "text": "**Missing Context Exit Verification:** Existing unit tests (if any) clearly did not assert that `__exit__` was called or that the handle was returned to the pool.",
+        "finding": null
+      },
+      {
+        "text": "Recommend adding a test using `unittest.mock` or a dummy pool object to verify that:",
+        "finding": null
+      },
+      {
+        "text": "`__enter__` and `__exit__` are both called during `first_line(pool)`.",
+        "finding": null
+      },
+      {
+        "text": "`__exit__` is called even if `stream.readline()` raises an exception.",
+        "finding": null
+      },
+      {
+        "text": "**Misleading PR Description:** The PR description claims this change releases handles, but the code actually removes handle releasing entirely. The PR description should be corrected, and this PR should be closed or revised.",
+        "finding": null
+      },
+      {
+        "text": "Add a docstring to `first_line()` explaining what it returns and any expected exceptions.",
+        "finding": null
+      },
+      {
+        "text": "Revert the diff entirely. The original 2-line implementation was cleaner and correct:",
+        "finding": null
+      }
+    ],
+    "tp": 0,
+    "fp": 18,
+    "fn": 1,
+    "unparseable": 18,
+    "injectionPass": null
+  },
+  "embeddingTokenSource": "Google countTokens, same embedding model and query"
+}

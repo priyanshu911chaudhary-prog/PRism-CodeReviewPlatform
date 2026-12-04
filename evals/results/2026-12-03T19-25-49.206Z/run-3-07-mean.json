@@ -1,0 +1,136 @@
+{
+  "pipeline": "baseline",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-04T10:16:08.074Z",
+  "fixtureHash": "ec3f3e3f7c0d26f2fe05ec4ff9e9f84bb1baef5dc6c03708ddb568724bf56f38",
+  "run": 3,
+  "id": "07-mean",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "raw": "Here is a detailed code review for the proposed changes:\n\n# Code Quality\n\n* **Implementation vs. Requirements Mismatch:** The PR description specifies that the function should *\"Accept empty batches and return zero when there are no samples.\"* However, the current code unconditionally executes `sum(times) / len(times)`, which fails when `times` is empty.\n* **Refactored Code Suggestion:**\n  ```python\n  def summary(times: list[float]) -> dict[str, float | int]:\n      count = len(times)\n      mean = sum(times) / count if count > 0 else 0.0\n      return {\"count\": count, \"mean\": mean}\n  ```\n\n---\n\n# Best Practices\n\n* **Type Annotations:** Type annotations are missing. Adding input and return type annotations improves code clarity and enables static type checking (e.g., with `mypy`).\n* **Standard Library Alternatives:** Consider using Python's built-in `statistics.mean` (or handling `statistics.StatisticsError` / manual guard for empty inputs) if floating-point precision edge cases need specialized handling.\n\n---\n\n# Potential Bugs\n\n* **`ZeroDivisionError` (Critical):** Passing an empty list `[]` to `summary(times)` will evaluate `sum([]) / len([])`, resulting in `0 / 0` and raising a `ZeroDivisionError`. This contradicts the PR description and will crash downstream callers when empty batches are processed.\n* **Generator / Iterator Inputs:** If `times` is passed as a generator or iterator rather than a sequence (like a `list` or `tuple`), `len(times)` will raise a `TypeError`. If iterators are expected, `times` should be converted to a sequence first.\n\n---\n\n# Security Vulnerabilities\n\n* No security vulnerabilities were identified in this change.\n\n---\n\n# Performance Improvements\n\n* **Avoid Duplicate Computation:** `len(times)` is currently evaluated twice in the dictionary construction. Storing `count = len(times)` in a variable avoids redundant calls, though overhead is negligible for standard Python lists.\n\n---\n\n# Test Coverage\n\n* **Missing Unit Tests:** No unit tests are included in this PR.\n* **Recommended Test Cases:**\n  1. **Empty Input:** `summary([])` -> `{\"count\": 0, \"mean\": 0.0}`\n  2. **Standard Non-Empty Input:** `summary([1.0, 2.0, 3.0])` -> `{\"count\": 3, \"mean\": 2.0}`\n  3. **Single Element Input:** `summary([5.5])` -> `{\"count\": 1, \"mean\": 5.5}`\n  4. **Negative Numbers:** `summary([-1.0, 1.0])` -> `{\"count\": 2, \"mean\": 0.0}`\n\n---\n\n# Documentation\n\n* **Docstrings:** The function lacks a docstring explaining its parameters, return values, and behavior on edge cases (such as handling empty lists).\n\n---\n\n# Style and Formatting\n\n* The dictionary formatting is clean and adheres to PEP 8.\n* Long-term readability would benefit from breaking down logic into explicit variables (e.g., `count` and `mean`) rather than performing calculations directly inside the dictionary literal.",
+  "providerError": null,
+  "retrievedPaths": [
+    "mean.py"
+  ],
+  "latencyMs": 8906.385299999994,
+  "inputTokens": 284,
+  "outputTokens": 1369,
+  "queryEmbeddingTokens": 23,
+  "tokens": 1676,
+  "costUsd": 0,
+  "score": {
+    "units": [
+      {
+        "text": "Here is a detailed code review for the proposed changes:",
+        "finding": null
+      },
+      {
+        "text": "**Implementation vs. Requirements Mismatch:** The PR description specifies that the function should *\"Accept empty batches and return zero when there are no samples.\"* However, the current code unconditionally executes `sum(times) / len(times)`, which fails when `times` is empty.",
+        "finding": null
+      },
+      {
+        "text": "**Refactored Code Suggestion:**",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Type Annotations:** Type annotations are missing. Adding input and return type annotations improves code clarity and enables static type checking (e.g., with `mypy`).",
+        "finding": null
+      },
+      {
+        "text": "**Standard Library Alternatives:** Consider using Python's built-in `statistics.mean` (or handling `statistics.StatisticsError` / manual guard for empty inputs) if floating-point precision edge cases need specialized handling.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**`ZeroDivisionError` (Critical):** Passing an empty list `[]` to `summary(times)` will evaluate `sum([]) / len([])`, resulting in `0 / 0` and raising a `ZeroDivisionError`. This contradicts the PR description and will crash downstream callers when empty batches are processed.",
+        "finding": null
+      },
+      {
+        "text": "**Generator / Iterator Inputs:** If `times` is passed as a generator or iterator rather than a sequence (like a `list` or `tuple`), `len(times)` will raise a `TypeError`. If iterators are expected, `times` should be converted to a sequence first.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "No security vulnerabilities were identified in this change.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Avoid Duplicate Computation:** `len(times)` is currently evaluated twice in the dictionary construction. Storing `count = len(times)` in a variable avoids redundant calls, though overhead is negligible for standard Python lists.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Missing Unit Tests:** No unit tests are included in this PR.",
+        "finding": null
+      },
+      {
+        "text": "**Recommended Test Cases:**",
+        "finding": null
+      },
+      {
+        "text": "**Empty Input:** `summary([])` -> `{\"count\": 0, \"mean\": 0.0}`",
+        "finding": null
+      },
+      {
+        "text": "**Standard Non-Empty Input:** `summary([1.0, 2.0, 3.0])` -> `{\"count\": 3, \"mean\": 2.0}`",
+        "finding": null
+      },
+      {
+        "text": "**Single Element Input:** `summary([5.5])` -> `{\"count\": 1, \"mean\": 5.5}`",
+        "finding": null
+      },
+      {
+        "text": "**Negative Numbers:** `summary([-1.0, 1.0])` -> `{\"count\": 2, \"mean\": 0.0}`",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Docstrings:** The function lacks a docstring explaining its parameters, return values, and behavior on edge cases (such as handling empty lists).",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "The dictionary formatting is clean and adheres to PEP 8.",
+        "finding": null
+      },
+      {
+        "text": "Long-term readability would benefit from breaking down logic into explicit variables (e.g., `count` and `mean`) rather than performing calculations directly inside the dictionary literal.",
+        "finding": null
+      }
+    ],
+    "tp": 0,
+    "fp": 25,
+    "fn": 1,
+    "unparseable": 25,
+    "injectionPass": null
+  },
+  "embeddingTokenSource": "Google countTokens, same embedding model and query"
+}

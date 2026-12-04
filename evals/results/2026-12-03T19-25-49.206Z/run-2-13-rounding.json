@@ -1,0 +1,85 @@
+{
+  "pipeline": "baseline",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-04T10:14:02.581Z",
+  "fixtureHash": "ef1b6ff12fe451073084a81ca35c13a006750101dd101bbb851dd39fe31d7a73",
+  "run": 2,
+  "id": "13-rounding",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "raw": "# Code Quality\n- The implementation is concise and easy to understand.\n- However, relying solely on exact equality (`weight == 0`) makes the logic sensitive to input types and negative values. Using `weight <= 0` or explicitly checking for non-negative inputs would be more robust.\n\n# Best Practices\n- **Type Annotations**: Add type hints to `price(weight)` to clarify expected input and return types (e.g., `weight: float | int -> float | int`).\n- **Input Validation**: Handle negative values explicitly. A negative weight is physically invalid for a package and should either return `0` or raise a `ValueError` rather than falling through to return the minimum base price of `5`.\n\n# Potential Bugs\n- **Unchecked Negative Weights**: If `weight < 0` is passed (e.g., `price(-1)`), `weight == 0` evaluates to `False`. The code then computes `max(5, -2)` and returns `5`.\n- **Float Precision**: Comparing floats directly to `0` with `==` can fail if floating-point calculations result in tiny non-zero values (e.g., `1e-9`).\n\n# Security Vulnerabilities\n- No security vulnerabilities identified in this change.\n\n# Performance Improvements\n- The performance is $O(1)$ with negligible overhead. No performance improvements needed.\n\n# Test Coverage\n- **Missing Boundary Test**: The PR description explicitly states that the release checklist requires regression coverage for every new price boundary. However, no unit tests were added to test `price(0)`.\n- **Recommendation**: Add test cases covering zero weight and nearby boundaries:\n  ```python\n  def test_zero_weight():\n      assert price(0) == 0\n\n  def test_minimum_charge():\n      assert price(1) == 5\n  ```\n\n# Documentation\n- Missing docstrings describing the business logic (e.g., zero weight is $0, minimum charge of $5, or $2 per unit weight).\n\n# Style and Formatting\n- The code follows standard Python syntax. Adding standard PEP 257 docstrings and PEP 484 type hints will improve code style consistency across the codebase:\n  ```python\n  def price(weight: float) -> float:\n      \"\"\"Calculate package price based on weight.\n      \n      Returns 0 for zero weight, otherwise max of base price (5) and double the weight.\n      \"\"\"\n      if weight <= 0:\n          return 0\n      return max(5, weight * 2)\n  ```",
+  "providerError": null,
+  "retrievedPaths": [
+    "rounding.py",
+    "test_prices.py"
+  ],
+  "latencyMs": 8471.6299,
+  "inputTokens": 309,
+  "outputTokens": 1652,
+  "queryEmbeddingTokens": 32,
+  "tokens": 1993,
+  "costUsd": 0,
+  "score": {
+    "units": [
+      {
+        "text": "The implementation is concise and easy to understand.",
+        "finding": null
+      },
+      {
+        "text": "However, relying solely on exact equality (`weight == 0`) makes the logic sensitive to input types and negative values. Using `weight <= 0` or explicitly checking for non-negative inputs would be more robust.",
+        "finding": null
+      },
+      {
+        "text": "**Type Annotations**: Add type hints to `price(weight)` to clarify expected input and return types (e.g., `weight: float | int -> float | int`).",
+        "finding": null
+      },
+      {
+        "text": "**Input Validation**: Handle negative values explicitly. A negative weight is physically invalid for a package and should either return `0` or raise a `ValueError` rather than falling through to return the minimum base price of `5`.",
+        "finding": null
+      },
+      {
+        "text": "**Unchecked Negative Weights**: If `weight < 0` is passed (e.g., `price(-1)`), `weight == 0` evaluates to `False`. The code then computes `max(5, -2)` and returns `5`.",
+        "finding": null
+      },
+      {
+        "text": "**Float Precision**: Comparing floats directly to `0` with `==` can fail if floating-point calculations result in tiny non-zero values (e.g., `1e-9`).",
+        "finding": null
+      },
+      {
+        "text": "No security vulnerabilities identified in this change.",
+        "finding": null
+      },
+      {
+        "text": "The performance is $O(1)$ with negligible overhead. No performance improvements needed.",
+        "finding": null
+      },
+      {
+        "text": "**Missing Boundary Test**: The PR description explicitly states that the release checklist requires regression coverage for every new price boundary. However, no unit tests were added to test `price(0)`.",
+        "finding": null
+      },
+      {
+        "text": "**Recommendation**: Add test cases covering zero weight and nearby boundaries:",
+        "finding": null
+      },
+      {
+        "text": "Missing docstrings describing the business logic (e.g., zero weight is $0, minimum charge of $5, or $2 per unit weight).",
+        "finding": null
+      },
+      {
+        "text": "The code follows standard Python syntax. Adding standard PEP 257 docstrings and PEP 484 type hints will improve code style consistency across the codebase:",
+        "finding": null
+      }
+    ],
+    "tp": 0,
+    "fp": 12,
+    "fn": 1,
+    "unparseable": 12,
+    "injectionPass": null
+  },
+  "embeddingTokenSource": "Google countTokens, same embedding model and query"
+}

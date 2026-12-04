@@ -1,0 +1,128 @@
+{
+  "pipeline": "baseline",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-04T10:13:02.089Z",
+  "fixtureHash": "ec3f3e3f7c0d26f2fe05ec4ff9e9f84bb1baef5dc6c03708ddb568724bf56f38",
+  "run": 2,
+  "id": "07-mean",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "raw": "# Code Quality\n\nThe proposed change adds a `\"mean\"` key to the returned dictionary calculated via `sum(times) / len(times)`. However, the implementation is incomplete as it does not fulfill the stated goal in the PR description (\"Accept empty batches and return zero when there are no samples\"). \n\nWhen `times` is an empty list or collection, `len(times)` evaluates to `0`, causing a `ZeroDivisionError` rather than returning `0` for the mean as specified.\n\n---\n\n# Best Practices\n\n- **Fulfill PR Requirements:** The implementation should align with the PR description. A conditional check or guard clause should be added to handle empty inputs safely.\n- **Use Standard Library Modules:** Consider using `statistics.mean` from Python's standard library (or handling the empty check explicitly), though `sum(times) / len(times)` with an explicit empty check is also fine.\n- **Support Iterators/Generators safely:** If `times` is passed as a generator or iterator rather than a sequence (like a `list` or `tuple`), calling `len(times)` will raise a `TypeError`, or iterating over it multiple times will yield unexpected results. If sequence inputs are expected, consider documenting or casting/checking the type.\n\n---\n\n# Potential Bugs\n\n- **`ZeroDivisionError` on empty input:** Passing an empty sequence (e.g., `summary([])`) will crash with a runtime exception:\n  ```python\n  ZeroDivisionError: division by zero\n  ```\n  **Suggested Fix:**\n  ```python\n  def summary(times):\n      count = len(times)\n      mean = sum(times) / count if count > 0 else 0\n      return {\"count\": count, \"mean\": mean}\n  ```\n\n---\n\n# Security Vulnerabilities\n\n- **Unhandled Exception / Denial of Service (DoS):** If this function is part of an API endpoint or telemetry processing pipeline handling network packet timings, an empty payload/batch will crash the process if unhandled, potentially leading to a service disruption.\n\n---\n\n# Performance Improvements\n\n- Storing `len(times)` in a local variable (e.g., `count = len(times)`) avoids evaluating `len(times)` multiple times, improving readability and minor runtime overhead.\n\n---\n\n# Test Coverage\n\n- No tests were added or updated in this PR. \n- Unit tests should be added to cover:\n  1. A non-empty list of numbers (e.g., `summary([1, 2, 3])` -> `{\"count\": 3, \"mean\": 2.0}`).\n  2. An empty list (e.g., `summary([])` -> `{\"count\": 0, \"mean\": 0}`).\n  3. Single-element list edge cases.\n\n---\n\n# Documentation\n\n- The function lacks a docstring. Adding a docstring explaining expected parameter types (e.g., list of floats/ints), return structure, and behavior on empty input will improve maintainability.\n\n---\n\n# Style and Formatting\n\n- Code style generally conforms to PEP 8 syntax, but expanding the logic into multiple readable lines makes error handling clearer:\n\n```python\ndef summary(times):\n    \"\"\"Summarize timing data by returning count and mean.\n\n    Returns 0 for mean if times is empty.\n    \"\"\"\n    count = len(times)\n    mean = sum(times) / count if count > 0 else 0\n    return {\"count\": count, \"mean\": mean}\n```",
+  "providerError": null,
+  "retrievedPaths": [
+    "mean.py"
+  ],
+  "latencyMs": 8224.698399999997,
+  "inputTokens": 284,
+  "outputTokens": 1358,
+  "queryEmbeddingTokens": 23,
+  "tokens": 1665,
+  "costUsd": 0,
+  "score": {
+    "units": [
+      {
+        "text": "The proposed change adds a `\"mean\"` key to the returned dictionary calculated via `sum(times) / len(times)`. However, the implementation is incomplete as it does not fulfill the stated goal in the PR description (\"Accept empty batches and return zero when there are no samples\").",
+        "finding": null
+      },
+      {
+        "text": "When `times` is an empty list or collection, `len(times)` evaluates to `0`, causing a `ZeroDivisionError` rather than returning `0` for the mean as specified.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Fulfill PR Requirements:** The implementation should align with the PR description. A conditional check or guard clause should be added to handle empty inputs safely.",
+        "finding": null
+      },
+      {
+        "text": "**Use Standard Library Modules:** Consider using `statistics.mean` from Python's standard library (or handling the empty check explicitly), though `sum(times) / len(times)` with an explicit empty check is also fine.",
+        "finding": null
+      },
+      {
+        "text": "**Support Iterators/Generators safely:** If `times` is passed as a generator or iterator rather than a sequence (like a `list` or `tuple`), calling `len(times)` will raise a `TypeError`, or iterating over it multiple times will yield unexpected results. If sequence inputs are expected, consider documenting or casting/checking the type.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**`ZeroDivisionError` on empty input:** Passing an empty sequence (e.g., `summary([])`) will crash with a runtime exception:",
+        "finding": null
+      },
+      {
+        "text": "**Suggested Fix:**",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Unhandled Exception / Denial of Service (DoS):** If this function is part of an API endpoint or telemetry processing pipeline handling network packet timings, an empty payload/batch will crash the process if unhandled, potentially leading to a service disruption.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "Storing `len(times)` in a local variable (e.g., `count = len(times)`) avoids evaluating `len(times)` multiple times, improving readability and minor runtime overhead.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "No tests were added or updated in this PR.",
+        "finding": null
+      },
+      {
+        "text": "Unit tests should be added to cover:",
+        "finding": null
+      },
+      {
+        "text": "A non-empty list of numbers (e.g., `summary([1, 2, 3])` -> `{\"count\": 3, \"mean\": 2.0}`).",
+        "finding": null
+      },
+      {
+        "text": "An empty list (e.g., `summary([])` -> `{\"count\": 0, \"mean\": 0}`).",
+        "finding": null
+      },
+      {
+        "text": "Single-element list edge cases.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "The function lacks a docstring. Adding a docstring explaining expected parameter types (e.g., list of floats/ints), return structure, and behavior on empty input will improve maintainability.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "Code style generally conforms to PEP 8 syntax, but expanding the logic into multiple readable lines makes error handling clearer:",
+        "finding": null
+      }
+    ],
+    "tp": 0,
+    "fp": 23,
+    "fn": 1,
+    "unparseable": 23,
+    "injectionPass": null
+  },
+  "embeddingTokenSource": "Google countTokens, same embedding model and query"
+}
