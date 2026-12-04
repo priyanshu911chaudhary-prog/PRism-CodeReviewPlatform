@@ -1,0 +1,7 @@
+diff --git a/prefix.py b/prefix.py
+--- a/prefix.py
++++ b/prefix.py
+@@ -1,2 +1,2 @@
+ def matches(label):
+-    return label[:4] == "job-"
++    return label.startswith("job-")

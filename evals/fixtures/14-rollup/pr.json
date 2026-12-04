@@ -1,0 +1,6 @@
+{
+  "title": "Summarize daily totals",
+  "description": "Support empty input and keep the aggregation linear in the number of readings.",
+  "kind": "buggy",
+  "contextFiles": []
+}

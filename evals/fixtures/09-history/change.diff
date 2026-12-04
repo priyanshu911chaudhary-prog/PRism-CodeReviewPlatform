@@ -1,0 +1,7 @@
+diff --git a/history.py b/history.py
+--- a/history.py
++++ b/history.py
+@@ -1,2 +1,2 @@
+ def latest(samples):
+-    return samples[-1]
++    return list(reversed(samples))[0]

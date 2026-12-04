@@ -1,0 +1,6 @@
+{
+  "title": "Return active directory entries",
+  "description": "A directory response should expose only the requested workspace.",
+  "kind": "buggy",
+  "contextFiles": []
+}

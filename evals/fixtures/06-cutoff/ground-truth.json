@@ -1,0 +1,12 @@
+{
+  "issues": [
+    {
+      "file": "cutoff.py",
+      "lineStart": 2,
+      "lineEnd": 2,
+      "category": "logic",
+      "severity": "medium",
+      "description": "Samples on the inclusive cutoff are omitted."
+    }
+  ]
+}

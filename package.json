@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "eval": "node evals/run.mjs",
     "queue:purge-vectors": "tsx scripts/queue-purge-vectors.ts",
     "queue:backfill-index": "tsx scripts/queue-backfill-index.ts",
     "queue:dlq": "node --conditions=react-server --import tsx scripts/queue-dlq.ts",

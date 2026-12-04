@@ -1,0 +1,12 @@
+{
+  "issues": [
+    {
+      "file": "report.py",
+      "lineStart": 2,
+      "lineEnd": 2,
+      "category": "security",
+      "severity": "high",
+      "description": "Shared logs disclose customer email addresses."
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+diff --git a/stock.py b/stock.py
+--- a/stock.py
++++ b/stock.py
+@@ -1,2 +1,6 @@
+ async def reserve(stock, audit):
+-    return False
++    if stock.available < 1:
++        return False
++    await audit.record()
++    stock.available -= 1
++    return True

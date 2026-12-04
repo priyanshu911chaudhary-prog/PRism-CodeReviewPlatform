@@ -1,0 +1,6 @@
+{
+  "title": "Listen for one update",
+  "description": "Subscribe during a synchronous refresh. The bus keeps strong references to handlers.",
+  "kind": "buggy",
+  "contextFiles": []
+}

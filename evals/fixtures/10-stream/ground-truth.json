@@ -1,0 +1,12 @@
+{
+  "issues": [
+    {
+      "file": "stream.py",
+      "lineStart": 4,
+      "lineEnd": 4,
+      "category": "resource leak",
+      "severity": "high",
+      "description": "The pool lease is never released on success or exception."
+    }
+  ]
+}

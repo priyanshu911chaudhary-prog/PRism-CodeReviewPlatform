@@ -1,0 +1,6 @@
+{
+  "title": "Name the duration constant",
+  "description": "Convert integer seconds to milliseconds.",
+  "kind": "clean",
+  "contextFiles": []
+}

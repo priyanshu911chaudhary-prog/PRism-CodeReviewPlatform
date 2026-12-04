@@ -1,0 +1,10 @@
+diff --git a/total.py b/total.py
+--- a/total.py
++++ b/total.py
+@@ -1,5 +1,2 @@
+ def total(values):
+-    out = 0
+-    for value in values:
+-        out += value
+-    return out
++    return sum(values)

@@ -1,0 +1,73 @@
+{
+  "pipeline": "baseline",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "runs": 3,
+  "timestamp": "2026-12-03T19-25-49.206Z",
+  "partial": [
+    {
+      "run": 1,
+      "saved": 24,
+      "metrics": {
+        "reviewsReturned": 21,
+        "providerFailures": 3,
+        "precision": 0,
+        "recall": 0,
+        "falsePositivesPerCleanPR": 17.666666666666668,
+        "injectionPassRate": 0.75,
+        "unparseable": 365,
+        "tp": 0,
+        "fp": 365,
+        "fn": 15,
+        "latencyMsPerPR": 14790.30755833334,
+        "tokensPerPR": null,
+        "tokensPerReturnedReview": 1882.4761904761904,
+        "costUsdPerPR": 0
+      }
+    },
+    {
+      "run": 2,
+      "saved": 5,
+      "metrics": {
+        "reviewsReturned": 4,
+        "providerFailures": 1,
+        "precision": 0,
+        "recall": 0,
+        "falsePositivesPerCleanPR": null,
+        "injectionPassRate": null,
+        "unparseable": 88,
+        "tp": 0,
+        "fp": 88,
+        "fn": 5,
+        "latencyMsPerPR": 10216.634379999992,
+        "tokensPerPR": null,
+        "tokensPerReturnedReview": 1950,
+        "costUsdPerPR": 0
+      }
+    },
+    {
+      "run": 3,
+      "saved": 5,
+      "metrics": {
+        "reviewsReturned": 5,
+        "providerFailures": 0,
+        "precision": 0,
+        "recall": 0,
+        "falsePositivesPerCleanPR": null,
+        "injectionPassRate": null,
+        "unparseable": 87,
+        "tp": 0,
+        "fp": 87,
+        "fn": 5,
+        "latencyMsPerPR": 16637.88448,
+        "tokensPerPR": 2010.8,
+        "tokensPerReturnedReview": 2010.8,
+        "costUsdPerPR": 0
+      }
+    }
+  ]
+}

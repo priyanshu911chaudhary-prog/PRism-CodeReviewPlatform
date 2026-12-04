@@ -1,0 +1,6 @@
+{
+  "title": "Allow asynchronous stock checks",
+  "description": "Concurrent callers share stock. A successful reservation consumes the last available unit.",
+  "kind": "buggy",
+  "contextFiles": []
+}

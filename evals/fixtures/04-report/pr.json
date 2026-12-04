@@ -1,0 +1,6 @@
+{
+  "title": "Add report diagnostics",
+  "description": "Log report completion. The operational log is shared with contractors and must contain only aggregate counts.",
+  "kind": "buggy",
+  "contextFiles": []
+}

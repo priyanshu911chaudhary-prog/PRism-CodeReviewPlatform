@@ -48,3 +48,5 @@ AUTH_ARCHITECTURE.md
 !/docs/migrations.md
 !/docs/queue.md
 /.agent
+/evals/results/
+/evals/__pycache__/

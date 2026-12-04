@@ -1,0 +1,10 @@
+diff --git a/invoice.py b/invoice.py
+--- a/invoice.py
++++ b/invoice.py
+@@ -2,3 +2,6 @@
+ 
+ def label(order):
+     return order.reference
++
++def total_dollars(order):
++    return balance(order)

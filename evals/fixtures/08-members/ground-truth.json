@@ -1,0 +1,12 @@
+{
+  "issues": [
+    {
+      "file": "members.py",
+      "lineStart": 2,
+      "lineEnd": 2,
+      "category": "performance",
+      "severity": "high",
+      "description": "The loop reconstructs and scans the allow list for each ID."
+    }
+  ]
+}

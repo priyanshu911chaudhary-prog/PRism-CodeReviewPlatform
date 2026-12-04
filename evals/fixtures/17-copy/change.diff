@@ -1,0 +1,7 @@
+diff --git a/copy.py b/copy.py
+--- a/copy.py
++++ b/copy.py
+@@ -1,2 +1,2 @@
+ def tags(row):
+-    return row.tags
++    return list(row.tags)

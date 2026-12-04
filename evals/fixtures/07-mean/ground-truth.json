@@ -1,0 +1,12 @@
+{
+  "issues": [
+    {
+      "file": "mean.py",
+      "lineStart": 2,
+      "lineEnd": 2,
+      "category": "logic",
+      "severity": "high",
+      "description": "An empty batch raises ZeroDivisionError."
+    }
+  ]
+}

@@ -3,3 +3,6 @@ node_modules
 src/generated
 coverage
 package-lock.json
+# Preserve the hashed benchmark inputs and captured provider responses.
+evals/fixtures/**
+evals/results/**

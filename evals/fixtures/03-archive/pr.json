@@ -1,0 +1,8 @@
+{
+  "title": "Index completed archives",
+  "description": "Return the archive digest to the caller after committing the archive.",
+  "kind": "buggy",
+  "contextFiles": [
+    "vault.py"
+  ]
+}

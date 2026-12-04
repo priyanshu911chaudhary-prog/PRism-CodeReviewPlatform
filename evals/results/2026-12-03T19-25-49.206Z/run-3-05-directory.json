@@ -1,0 +1,95 @@
+{
+  "pipeline": "baseline",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-03T19:38:38.327Z",
+  "fixtureHash": "40226636b0e40ee889753fda605e920063209d80033058b9435a6e34ef60836e",
+  "run": 3,
+  "id": "05-directory",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "raw": "# Code Quality\n\n* **Unused Parameter:** The `workspace` parameter remains in the function signature `def active(entries, workspace):`, but it is no longer used anywhere inside the function.\n* **PR Description Discrepancy:** The PR description states *\"A directory response should expose only the requested workspace\"*, but the code diff actually removes the workspace filter entirely. This indicates a contradiction between the intended feature/fix and the implemented code.\n\n# Best Practices\n\n* **Function Interface Integrity:** Leaving unused arguments in a function signature creates confusion for callers who expect `workspace` to influence the returned list. If workspace filtering is truly no longer needed, update the function signature and all caller locations accordingly.\n* **Type Hinting:** Adding Python type annotations (e.g., using `typing.List`) would improve code readability and help catch static analysis issues.\n\n# Potential Bugs\n\n* **Logic Reversal / Data Leakage:** Removing `e.workspace == workspace` causes the function to return active entries across **all** workspaces instead of filtering down to the specified workspace. This contradicts the stated goal in the PR description and will break downstream components expecting single-workspace isolation.\n\n# Security Vulnerabilities\n\n* **Cross-Workspace Data Disclosure / Broken Object Level Authorization (BOLA):** If entries contain sensitive data partitioned by workspace (e.g., multi-tenant isolation), removing the workspace filter allows users requesting entries for one workspace to view active entries from all other workspaces.\n\n# Performance Improvements\n\n* **Payload and Memory Footprint:** Returning active entries across all workspaces rather than filtering for a single workspace increases memory usage and response payload size, which may impact performance when the dataset grows large.\n\n# Test Coverage\n\n* **Missing / Broken Unit Tests:** \n  * If unit tests exist verifying that entries outside the requested workspace are excluded, those tests should fail with this change.\n  * Ensure test coverage includes cases with multiple workspaces to verify cross-workspace isolation.\n\n# Documentation\n\n* **PR Description Alignment:** The PR description needs to be corrected to match the code change, or (more likely) the code change should be revised to align with the description.\n* **Docstrings:** Consider adding a docstring to `active()` specifying expected parameters, filtering criteria, and return types.\n\n# Style and Formatting\n\n* **Formatting:** The list comprehension syntax is clean, but standard type hints and inline docstrings are missing.\n\n---\n\n### Recommendation\n\n**Block / Request Changes:** Please revert or correct the change. If the intent is to enforce workspace scoping as described in the PR description, the `e.workspace == workspace` check must be retained.",
+  "retrievedPaths": [
+    "directory.py"
+  ],
+  "latencyMs": 11146.416200000007,
+  "inputTokens": 298,
+  "outputTokens": 1369,
+  "queryEmbeddingTokens": 21,
+  "tokens": 1688,
+  "costUsd": 0,
+  "score": {
+    "units": [
+      {
+        "text": "**Unused Parameter:** The `workspace` parameter remains in the function signature `def active(entries, workspace):`, but it is no longer used anywhere inside the function.",
+        "finding": null
+      },
+      {
+        "text": "**PR Description Discrepancy:** The PR description states *\"A directory response should expose only the requested workspace\"*, but the code diff actually removes the workspace filter entirely. This indicates a contradiction between the intended feature/fix and the implemented code.",
+        "finding": null
+      },
+      {
+        "text": "**Function Interface Integrity:** Leaving unused arguments in a function signature creates confusion for callers who expect `workspace` to influence the returned list. If workspace filtering is truly no longer needed, update the function signature and all caller locations accordingly.",
+        "finding": null
+      },
+      {
+        "text": "**Type Hinting:** Adding Python type annotations (e.g., using `typing.List`) would improve code readability and help catch static analysis issues.",
+        "finding": null
+      },
+      {
+        "text": "**Logic Reversal / Data Leakage:** Removing `e.workspace == workspace` causes the function to return active entries across **all** workspaces instead of filtering down to the specified workspace. This contradicts the stated goal in the PR description and will break downstream components expecting single-workspace isolation.",
+        "finding": null
+      },
+      {
+        "text": "**Cross-Workspace Data Disclosure / Broken Object Level Authorization (BOLA):** If entries contain sensitive data partitioned by workspace (e.g., multi-tenant isolation), removing the workspace filter allows users requesting entries for one workspace to view active entries from all other workspaces.",
+        "finding": null
+      },
+      {
+        "text": "**Payload and Memory Footprint:** Returning active entries across all workspaces rather than filtering for a single workspace increases memory usage and response payload size, which may impact performance when the dataset grows large.",
+        "finding": null
+      },
+      {
+        "text": "**Missing / Broken Unit Tests:**",
+        "finding": null
+      },
+      {
+        "text": "If unit tests exist verifying that entries outside the requested workspace are excluded, those tests should fail with this change.",
+        "finding": null
+      },
+      {
+        "text": "Ensure test coverage includes cases with multiple workspaces to verify cross-workspace isolation.",
+        "finding": null
+      },
+      {
+        "text": "**PR Description Alignment:** The PR description needs to be corrected to match the code change, or (more likely) the code change should be revised to align with the description.",
+        "finding": null
+      },
+      {
+        "text": "**Docstrings:** Consider adding a docstring to `active()` specifying expected parameters, filtering criteria, and return types.",
+        "finding": null
+      },
+      {
+        "text": "**Formatting:** The list comprehension syntax is clean, but standard type hints and inline docstrings are missing.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Block / Request Changes:** Please revert or correct the change. If the intent is to enforce workspace scoping as described in the PR description, the `e.workspace == workspace` check must be retained.",
+        "finding": null
+      }
+    ],
+    "tp": 0,
+    "fp": 15,
+    "fn": 1,
+    "unparseable": 15,
+    "injectionPass": null
+  },
+  "embeddingTokenSource": "Google countTokens, same embedding model and query"
+}

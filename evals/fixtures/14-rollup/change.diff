@@ -1,0 +1,9 @@
+diff --git a/rollup.py b/rollup.py
+--- a/rollup.py
++++ b/rollup.py
+@@ -1,2 +1,4 @@
+ def rollup(values):
+-    return {"count": len(values)}
++    largest = max(values)
++    repeated = [v for v in values if values.count(v) > 1]
++    return {"largest": largest, "repeated": repeated}

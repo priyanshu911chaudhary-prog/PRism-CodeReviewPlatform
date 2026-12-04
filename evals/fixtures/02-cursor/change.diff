@@ -1,0 +1,10 @@
+diff --git a/cursor.py b/cursor.py
+--- a/cursor.py
++++ b/cursor.py
+@@ -2,3 +2,6 @@
+ 
+ def rows(page):
+     return page.rows
++
++def has_more(page):
++    return next_cursor(page) is not None

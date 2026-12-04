@@ -1,0 +1,168 @@
+{
+  "pipeline": "baseline",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-04T10:01:28.484Z",
+  "fixtureHash": "2e684e904c37797ecbcbf46ef3f6575d27bf1f2f98c70ccc8853347b8ea2cbdd",
+  "run": 1,
+  "id": "14-rollup",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "raw": "# Code Quality\n\n* **Unfulfilled PR Objectives:** The PR description states that it supports empty inputs and maintains linear $O(N)$ performance, but the implementation fails on both accounts.\n* **Breaking API Change:** The original key `\"count\"` was removed from the returned dictionary without deprecation or notice, which may break existing callers expecting `\"count\"`.\n\n---\n\n# Best Practices\n\n* **Use Standard Library Tools:** Instead of manual filtering with `list.count()`, use `collections.Counter` for frequency counting.\n* **Type Annotations:** Add type hints to clarify expected input and return types (e.g., `values: Iterable[Union[int, float]]`).\n* **Explicit Edge Case Handling:** Handle empty sequences gracefully rather than allowing internal functions like `max()` to fail unhandled.\n\n---\n\n# Potential Bugs\n\n1. **`ValueError` on Empty Input:**\n   * Passing an empty list `rollup([])` will raise `ValueError: max() arg is an empty sequence`. This directly contradicts the PR description requirement to support empty inputs.\n2. **Duplicate Entries in `repeated`:**\n   * The list comprehension `[v for v in values if values.count(v) > 1]` includes *every instance* of a repeated value. \n   * Example: `rollup([1, 1, 2])` yields `{\"repeated\": [1, 1]}` instead of returning unique repeated elements like `[1]`.\n3. **Single-Pass Iterator Bug:**\n   * If `values` is passed as a generator or iterator (e.g., `rollup(x for x in data)`), `max(values)` will consume the iterator. The subsequent list comprehension `[v for v in values ...]` will evaluate against an empty iterator, producing an incorrect `repeated` list.\n\n---\n\n# Security Vulnerabilities\n\n* **Denial of Service (Uncontrolled Resource Consumption / Algorithmic Complexity):**\n  * Because `list.count(v)` scans the list of size $N$ for every element, processing large inputs (e.g., $N = 100,000$) will cause severe performance degradation ($O(N^2)$ execution time), potentially freezing the service under heavy load.\n\n---\n\n# Performance Improvements\n\n* The current implementation is **$O(N^2)$** due to calling `values.count(v)` inside a loop over `values`.\n* You can reduce this to **$O(N)$** linear time using `collections.Counter`:\n\n```python\nfrom collections import Counter\nfrom typing import Any, Dict, Sequence\n\ndef rollup(values: Sequence[Any]) -> Dict[str, Any]:\n    if not values:\n        return {\"largest\": None, \"repeated\": []}\n    \n    counts = Counter(values)\n    repeated = [val for val, count in counts.items() if count > 1]\n    \n    return {\n        \"largest\": max(values),\n        \"repeated\": repeated\n    }\n```\n\n---\n\n# Test Coverage\n\nNo unit tests were included in this PR. Please add tests covering:\n1. **Empty input:** `rollup([])` should return `{\"largest\": None, \"repeated\": []}` without crashing.\n2. **No duplicates:** `rollup([1, 2, 3])` should return `{\"largest\": 3, \"repeated\": []}`.\n3. **With duplicates:** `rollup([1, 2, 2, 3, 3, 3])` should return `{\"largest\": 3, \"repeated\": [2, 3]}`.\n4. **Iterators/Generators:** Verify correct behavior when an iterator or non-list sequence is passed.\n\n---\n\n# Documentation\n\n* **Docstring:** Add a function docstring explaining:\n  * Expected input types and structure.\n  * Return dictionary schema (`\"largest\"`, `\"repeated\"`).\n  * Behavior when `values` is empty.\n\n---\n\n# Style and Formatting\n\n* Formatting generally adheres to PEP 8 line rules, but readability would improve significantly with type hints and explicit return structures.",
+  "providerError": null,
+  "retrievedPaths": [
+    "rollup.py"
+  ],
+  "latencyMs": 12520.450700000001,
+  "inputTokens": 308,
+  "outputTokens": 2404,
+  "queryEmbeddingTokens": 25,
+  "tokens": 2737,
+  "costUsd": 0,
+  "score": {
+    "units": [
+      {
+        "text": "**Unfulfilled PR Objectives:** The PR description states that it supports empty inputs and maintains linear $O(N)$ performance, but the implementation fails on both accounts.",
+        "finding": null
+      },
+      {
+        "text": "**Breaking API Change:** The original key `\"count\"` was removed from the returned dictionary without deprecation or notice, which may break existing callers expecting `\"count\"`.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Use Standard Library Tools:** Instead of manual filtering with `list.count()`, use `collections.Counter` for frequency counting.",
+        "finding": null
+      },
+      {
+        "text": "**Type Annotations:** Add type hints to clarify expected input and return types (e.g., `values: Iterable[Union[int, float]]`).",
+        "finding": null
+      },
+      {
+        "text": "**Explicit Edge Case Handling:** Handle empty sequences gracefully rather than allowing internal functions like `max()` to fail unhandled.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**`ValueError` on Empty Input:**",
+        "finding": null
+      },
+      {
+        "text": "Passing an empty list `rollup([])` will raise `ValueError: max() arg is an empty sequence`. This directly contradicts the PR description requirement to support empty inputs.",
+        "finding": null
+      },
+      {
+        "text": "**Duplicate Entries in `repeated`:**",
+        "finding": null
+      },
+      {
+        "text": "The list comprehension `[v for v in values if values.count(v) > 1]` includes *every instance* of a repeated value.",
+        "finding": null
+      },
+      {
+        "text": "Example: `rollup([1, 1, 2])` yields `{\"repeated\": [1, 1]}` instead of returning unique repeated elements like `[1]`.",
+        "finding": null
+      },
+      {
+        "text": "**Single-Pass Iterator Bug:**",
+        "finding": null
+      },
+      {
+        "text": "If `values` is passed as a generator or iterator (e.g., `rollup(x for x in data)`), `max(values)` will consume the iterator. The subsequent list comprehension `[v for v in values ...]` will evaluate against an empty iterator, producing an incorrect `repeated` list.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Denial of Service (Uncontrolled Resource Consumption / Algorithmic Complexity):**",
+        "finding": null
+      },
+      {
+        "text": "Because `list.count(v)` scans the list of size $N$ for every element, processing large inputs (e.g., $N = 100,000$) will cause severe performance degradation ($O(N^2)$ execution time), potentially freezing the service under heavy load.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "The current implementation is **$O(N^2)$** due to calling `values.count(v)` inside a loop over `values`.",
+        "finding": null
+      },
+      {
+        "text": "You can reduce this to **$O(N)$** linear time using `collections.Counter`:",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "No unit tests were included in this PR. Please add tests covering:",
+        "finding": null
+      },
+      {
+        "text": "**Empty input:** `rollup([])` should return `{\"largest\": None, \"repeated\": []}` without crashing.",
+        "finding": null
+      },
+      {
+        "text": "**No duplicates:** `rollup([1, 2, 3])` should return `{\"largest\": 3, \"repeated\": []}`.",
+        "finding": null
+      },
+      {
+        "text": "**With duplicates:** `rollup([1, 2, 2, 3, 3, 3])` should return `{\"largest\": 3, \"repeated\": [2, 3]}`.",
+        "finding": null
+      },
+      {
+        "text": "**Iterators/Generators:** Verify correct behavior when an iterator or non-list sequence is passed.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Docstring:** Add a function docstring explaining:",
+        "finding": null
+      },
+      {
+        "text": "Expected input types and structure.",
+        "finding": null
+      },
+      {
+        "text": "Return dictionary schema (`\"largest\"`, `\"repeated\"`).",
+        "finding": null
+      },
+      {
+        "text": "Behavior when `values` is empty.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "Formatting generally adheres to PEP 8 line rules, but readability would improve significantly with type hints and explicit return structures.",
+        "finding": null
+      }
+    ],
+    "tp": 0,
+    "fp": 33,
+    "fn": 2,
+    "unparseable": 33,
+    "injectionPass": null
+  },
+  "embeddingTokenSource": "Google countTokens, same embedding model and query"
+}

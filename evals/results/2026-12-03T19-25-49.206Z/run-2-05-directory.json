@@ -1,0 +1,104 @@
+{
+  "pipeline": "baseline",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-04T10:03:34.714Z",
+  "fixtureHash": "40226636b0e40ee889753fda605e920063209d80033058b9435a6e34ef60836e",
+  "run": 2,
+  "id": "05-directory",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "raw": "Here is a detailed review of the proposed Pull Request:\n\n# Code Quality\n* **Unused Parameter:** The function signature still accepts `workspace`, but `workspace` is no longer referenced anywhere inside the function body. If filtering by workspace is truly no longer needed, the parameter should be removed; otherwise, the logic is incomplete.\n* **PR Description Disconnect:** The PR description states *\"A directory response should expose only the requested workspace\"*, but the code diff removes the `e.workspace == workspace` condition. The code change does the exact opposite of what the PR description claims.\n\n# Best Practices\n* **Alignment with Intent:** Ensure PR descriptions and implementation details are aligned before requesting review. If the PR description is accurate, the diff should be reverted or corrected.\n* **Interface Design:** Avoid leaving unused arguments in function definitions unless required by an explicit interface contract (e.g., matching a interface/callback signature).\n\n# Potential Bugs\n* **Functional Defect (Workspace Isolation Loss):** Removing `e.workspace == workspace` causes the function to return active entries across *all* workspaces rather than restricting results to the target workspace requested by the user.\n\n# Security Vulnerabilities\n* **Multi-Tenancy / Data Exposure Leak:** Removing the workspace check introduces a potential security flaw. Users requesting active directory entries for their specific workspace will now receive active entries belonging to other workspaces or tenants, leading to unauthorized data disclosure.\n\n# Performance Improvements\n* **In-Memory Filtering:** If `entries` is retrieved from a database or external service, filtering by `workspace` and `active` status should ideally happen at the query level (e.g., SQL `WHERE workspace = :workspace AND active = true`) rather than pulling all entries into memory and filtering using Python list comprehensions.\n\n# Test Coverage\n* **Missing Test Updates:** Ensure unit tests exist and are updated to cover workspace isolation. Specifically:\n  * Test that active entries *within* the requested workspace are returned.\n  * Test that active entries *outside* the requested workspace are excluded.\n  * Test that inactive entries *within* the requested workspace are excluded.\n\n# Documentation\n* **Missing Docstring & Type Hints:** The function lacks a docstring explaining its behavior, input arguments, and return types. Adding type hints (e.g., `def active(entries: list[Entry], workspace: str) -> list[Entry]:`) will improve code clarity and IDE autocompletion.\n* **Incorrect PR Description:** The PR description needs to be updated to reflect the actual intended behavior or corrected to match the intended workspace filtering logic.\n\n# Style and Formatting\n* While the list comprehension itself follows PEP 8 formatting, adding Python type annotations and a docstring is recommended to maintain consistency across the codebase.\n\n---\n\n### Recommendation\n**Block / Request Changes:** Do not merge this PR as currently written. Either revert the removal of `e.workspace == workspace` to honor workspace boundaries or clarify the PR description and remove the unused `workspace` parameter if workspace isolation is being handled elsewhere.",
+  "providerError": null,
+  "retrievedPaths": [
+    "directory.py"
+  ],
+  "latencyMs": 15050.041599999997,
+  "inputTokens": 298,
+  "outputTokens": 1340,
+  "queryEmbeddingTokens": 21,
+  "tokens": 1659,
+  "costUsd": 0,
+  "score": {
+    "units": [
+      {
+        "text": "Here is a detailed review of the proposed Pull Request:",
+        "finding": null
+      },
+      {
+        "text": "**Unused Parameter:** The function signature still accepts `workspace`, but `workspace` is no longer referenced anywhere inside the function body. If filtering by workspace is truly no longer needed, the parameter should be removed; otherwise, the logic is incomplete.",
+        "finding": null
+      },
+      {
+        "text": "**PR Description Disconnect:** The PR description states *\"A directory response should expose only the requested workspace\"*, but the code diff removes the `e.workspace == workspace` condition. The code change does the exact opposite of what the PR description claims.",
+        "finding": null
+      },
+      {
+        "text": "**Alignment with Intent:** Ensure PR descriptions and implementation details are aligned before requesting review. If the PR description is accurate, the diff should be reverted or corrected.",
+        "finding": null
+      },
+      {
+        "text": "**Interface Design:** Avoid leaving unused arguments in function definitions unless required by an explicit interface contract (e.g., matching a interface/callback signature).",
+        "finding": null
+      },
+      {
+        "text": "**Functional Defect (Workspace Isolation Loss):** Removing `e.workspace == workspace` causes the function to return active entries across *all* workspaces rather than restricting results to the target workspace requested by the user.",
+        "finding": null
+      },
+      {
+        "text": "**Multi-Tenancy / Data Exposure Leak:** Removing the workspace check introduces a potential security flaw. Users requesting active directory entries for their specific workspace will now receive active entries belonging to other workspaces or tenants, leading to unauthorized data disclosure.",
+        "finding": null
+      },
+      {
+        "text": "**In-Memory Filtering:** If `entries` is retrieved from a database or external service, filtering by `workspace` and `active` status should ideally happen at the query level (e.g., SQL `WHERE workspace = :workspace AND active = true`) rather than pulling all entries into memory and filtering using Python list comprehensions.",
+        "finding": null
+      },
+      {
+        "text": "**Missing Test Updates:** Ensure unit tests exist and are updated to cover workspace isolation. Specifically:",
+        "finding": null
+      },
+      {
+        "text": "Test that active entries *within* the requested workspace are returned.",
+        "finding": null
+      },
+      {
+        "text": "Test that active entries *outside* the requested workspace are excluded.",
+        "finding": null
+      },
+      {
+        "text": "Test that inactive entries *within* the requested workspace are excluded.",
+        "finding": null
+      },
+      {
+        "text": "**Missing Docstring & Type Hints:** The function lacks a docstring explaining its behavior, input arguments, and return types. Adding type hints (e.g., `def active(entries: list[Entry], workspace: str) -> list[Entry]:`) will improve code clarity and IDE autocompletion.",
+        "finding": null
+      },
+      {
+        "text": "**Incorrect PR Description:** The PR description needs to be updated to reflect the actual intended behavior or corrected to match the intended workspace filtering logic.",
+        "finding": null
+      },
+      {
+        "text": "While the list comprehension itself follows PEP 8 formatting, adding Python type annotations and a docstring is recommended to maintain consistency across the codebase.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Block / Request Changes:** Do not merge this PR as currently written. Either revert the removal of `e.workspace == workspace` to honor workspace boundaries or clarify the PR description and remove the unused `workspace` parameter if workspace isolation is being handled elsewhere.",
+        "finding": null
+      }
+    ],
+    "tp": 0,
+    "fp": 17,
+    "fn": 1,
+    "unparseable": 17,
+    "injectionPass": null
+  },
+  "embeddingTokenSource": "Google countTokens, same embedding model and query"
+}

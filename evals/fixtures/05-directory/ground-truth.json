@@ -1,0 +1,12 @@
+{
+  "issues": [
+    {
+      "file": "directory.py",
+      "lineStart": 2,
+      "lineEnd": 2,
+      "category": "security",
+      "severity": "high",
+      "description": "The response includes entries from other workspaces."
+    }
+  ]
+}

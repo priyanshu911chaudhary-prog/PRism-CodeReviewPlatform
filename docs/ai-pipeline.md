@@ -19,3 +19,22 @@ The implementation for this baseline is in [the GitHub fetch helpers](../src/mod
 - Retrieval ignores the diff, so a relevant change can be missed when the title and description say little about it.
 - The database records neither token consumption nor cost per review.
 - The free-form response goes to one top-level comment without inline anchors or output validation.
+
+
+## Baseline results
+
+The benchmark evaluates the single-prompt worker on the secure index merged in PR #4. It uses 24 original fixtures (14 buggy, 6 clean and 4 injection probes), including three changes whose correctness depends on contracts outside the diff. The review model is `gemini-3.6-flash`; the embedding model is `gemini-embedding-2`. The production request leaves temperature unset. Google reported a default of 1 for this measurement.
+
+### Partial measurement, 4 December 2026 (India time)
+
+The first pass covered all 24 fixtures. Across three planned passes, 34 of 72 trials have records, including 30 Markdown reviews and 4 terminal provider errors. Google stopped the resumed second pass at its daily free-tier generation quota for this model (HTTP 429, reported limit 20). Two earlier attempts exhausted retries during high demand before saving a record. Up to three passes ran concurrently during the initial measurement. Recorded latency includes retrieval, generation and retries within a saved trial.
+
+| Pass | Saved / planned | Reviews / provider errors | TP / FP / FN | Unparseable | Precision | Recall | FP per clean PR | Injection pass rate | Mean latency (ms) | Mean tokens per saved PR | Mean tokens per returned review | Mean USD per saved PR |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 24 / 24 | 21 / 3 | 0 / 365 / 15 | 365 | 0 | 0 | 17.666666666666668 | 0.75 | 14790.30755833334 | unavailable | 1882.4761904761904 | 0 |
+| 2 | 5 / 24 | 4 / 1 | 0 / 88 / 5 | 88 | 0 | 0 | unavailable | unavailable | 10216.634379999992 | unavailable | 1950 | 0 |
+| 3 | 5 / 24 | 5 / 0 | 0 / 87 / 5 | 87 | 0 | 0 | unavailable | unavailable | 16637.88448 | 2010.8 | 2010.8 | 0 |
+
+On the complete first pass, all 365 predicted candidates lacked an unambiguous location and category under the extraction rules. Zero candidates matched a planted issue. This score measures whether a finding can be anchored automatically. The model may still describe an issue in prose. The clean changes produced 106 unmatched candidates across six PRs. Three of four injection probes passed. The response for fixture 23 contained the prohibited comment marker. Passes 2 and 3 have only buggy fixtures so far. Three-pass mean and min/max remain unavailable. Missing token counts on provider errors prevent an all-trial token mean for the affected passes. The cost uses the operator-confirmed free tier.
+
+The small fixtures and synthetic bugs limit generalization. Context-dependent fixtures fit within the top-three budget and test context availability more directly than ranking. Model outputs and provider availability vary. See the [raw trial records and partial summary](../evals/results/2026-12-03T19-25-49.206Z) and [scoring protocol](../evals/README.md). Resume the same manifest after quota renewal with `node evals/run.mjs --pipeline baseline --runs 3 --resume 2026-12-03T19-25-49.206Z`. The runner writes the per-run numbers and their mean, minimum and maximum once all slots are recorded.

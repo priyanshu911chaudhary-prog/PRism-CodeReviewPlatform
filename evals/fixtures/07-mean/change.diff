@@ -1,0 +1,7 @@
+diff --git a/mean.py b/mean.py
+--- a/mean.py
++++ b/mean.py
+@@ -1,2 +1,2 @@
+ def summary(times):
+-    return {"count": len(times)}
++    return {"count": len(times), "mean": sum(times) / len(times)}
