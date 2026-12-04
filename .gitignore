@@ -48,3 +48,12 @@ AUTH_ARCHITECTURE.md
 !/docs/migrations.md
 !/docs/queue.md
 /.agent
+/evals/results/*
+!/evals/results/2026-12-03T19-25-49.206Z/
+/evals/results/2026-12-03T19-25-49.206Z/*
+!/evals/results/2026-12-03T19-25-49.206Z/run-*.json
+!/evals/results/2026-12-03T19-25-49.206Z/manifest.json
+!/evals/results/2026-12-03T19-25-49.206Z/partial.json
+!/evals/results/2026-12-03T19-25-49.206Z/summary.json
+!/evals/results/2026-12-03T19-25-49.206Z/interruptions.jsonl
+/evals/__pycache__/

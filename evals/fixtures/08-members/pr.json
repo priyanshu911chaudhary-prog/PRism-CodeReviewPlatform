@@ -1,0 +1,6 @@
+{
+  "title": "Filter accepted member IDs",
+  "description": "Preserve input order; both collections can exceed one million IDs.",
+  "kind": "buggy",
+  "contextFiles": []
+}

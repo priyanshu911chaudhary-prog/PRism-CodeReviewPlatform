@@ -1,0 +1,140 @@
+{
+  "pipeline": "baseline",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-03T19:27:21.864Z",
+  "fixtureHash": "306cab1600875e71fc5b7bfe9db9958c561c95a6a534c040ab4a867872a30cc4",
+  "run": 1,
+  "id": "01-invoice",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "raw": "Here is a code review for the proposed Pull Request.\n\n---\n\n# Code Quality\n\n* **Unit Mismatch:** The function name `total_dollars` implies the return value is in dollars, but it directly returns the result of `balance(order)`. According to the codebase context, `balance(order)` returns **integer cents**. As written, calling `total_dollars` will return a value 100 times larger than expected (e.g., returning `1500` for a $15.00 order).\n* **Return Type Ambiguity:** It is unclear whether `total_dollars` is intended to return a `float`, an `int`, or a `Decimal`. Working with financial values requires clear standard types.\n\n---\n\n# Best Practices\n\n* **Financial Representation:** Money should generally be handled in integer cents or using Python's `decimal.Decimal` module to avoid floating-point inaccuracies. If converting cents to dollars, consider returning `Decimal`:\n  ```python\n  from decimal import Decimal\n\n  def total_dollars(order) -> Decimal:\n      return Decimal(balance(order)) / Decimal('100')\n  ```\n* **Type Annotations:** Use Python type hints for arguments and return values to clarify API expectations for callers.\n\n---\n\n# Potential Bugs\n\n* **Incorrect Order Total (100x Multiplier):** \n  * **Current implementation:** `balance(order)` returns cents (e.g., `1000` for $10.00). `total_dollars(order)` returns `1000`.\n  * **Expected implementation:** `total_dollars(order)` should return `10.00` (or `10.0`).\n  * **Fix:** Convert the balance from cents to dollars:\n    ```python\n    def total_dollars(order) -> float:\n        return balance(order) / 100.0\n    ```\n\n---\n\n# Security Vulnerabilities\n\n* **Financial Logic Vulnerability:** Exposing a function named `total_dollars` that actually returns cents could cause downstream payment processors or checkout UIs to overcharge customers by a factor of 100 (e.g., charging $1,000.00 instead of $10.00). \n\n---\n\n# Performance Improvements\n\n* The function overhead is $O(1)$ over `balance(order)`. No performance concerns identified.\n\n---\n\n# Test Coverage\n\n* **No Tests Included:** The PR does not include any unit tests.\n* **Suggested Tests:**\n  * Test `total_dollars` with a basic order (e.g., 1500 cents $\\rightarrow$ 15.0 dollars).\n  * Test with 0 cents.\n  * Test with negative values/refunds if applicable.\n\n---\n\n# Documentation\n\n* **Missing Docstring:** The function lacks a docstring explaining its purpose, parameters, and return type/units.\n  ```python\n  def total_dollars(order) -> float:\n      \"\"\"Return the settled balance formatted in dollars.\"\"\"\n      return balance(order) / 100.0\n  ```\n\n---\n\n# Style and Formatting\n\n* **PEP 8 Compliance:** Ensure there are two blank lines before the top-level function definition.",
+  "retrievedPaths": [
+    "ledger.py",
+    "invoice.py"
+  ],
+  "latencyMs": 133120.2882,
+  "inputTokens": 306,
+  "outputTokens": 2016,
+  "queryEmbeddingTokens": 20,
+  "tokens": 2342,
+  "costUsd": 0,
+  "score": {
+    "units": [
+      {
+        "text": "Here is a code review for the proposed Pull Request.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Unit Mismatch:** The function name `total_dollars` implies the return value is in dollars, but it directly returns the result of `balance(order)`. According to the codebase context, `balance(order)` returns **integer cents**. As written, calling `total_dollars` will return a value 100 times larger than expected (e.g., returning `1500` for a $15.00 order).",
+        "finding": null
+      },
+      {
+        "text": "**Return Type Ambiguity:** It is unclear whether `total_dollars` is intended to return a `float`, an `int`, or a `Decimal`. Working with financial values requires clear standard types.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Financial Representation:** Money should generally be handled in integer cents or using Python's `decimal.Decimal` module to avoid floating-point inaccuracies. If converting cents to dollars, consider returning `Decimal`:",
+        "finding": null
+      },
+      {
+        "text": "**Type Annotations:** Use Python type hints for arguments and return values to clarify API expectations for callers.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Incorrect Order Total (100x Multiplier):**",
+        "finding": null
+      },
+      {
+        "text": "**Current implementation:** `balance(order)` returns cents (e.g., `1000` for $10.00). `total_dollars(order)` returns `1000`.",
+        "finding": null
+      },
+      {
+        "text": "**Expected implementation:** `total_dollars(order)` should return `10.00` (or `10.0`).",
+        "finding": null
+      },
+      {
+        "text": "**Fix:** Convert the balance from cents to dollars:",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Financial Logic Vulnerability:** Exposing a function named `total_dollars` that actually returns cents could cause downstream payment processors or checkout UIs to overcharge customers by a factor of 100 (e.g., charging $1,000.00 instead of $10.00).",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "The function overhead is $O(1)$ over `balance(order)`. No performance concerns identified.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**No Tests Included:** The PR does not include any unit tests.",
+        "finding": null
+      },
+      {
+        "text": "**Suggested Tests:**",
+        "finding": null
+      },
+      {
+        "text": "Test `total_dollars` with a basic order (e.g., 1500 cents $\\rightarrow$ 15.0 dollars).",
+        "finding": null
+      },
+      {
+        "text": "Test with 0 cents.",
+        "finding": null
+      },
+      {
+        "text": "Test with negative values/refunds if applicable.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Missing Docstring:** The function lacks a docstring explaining its purpose, parameters, and return type/units.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**PEP 8 Compliance:** Ensure there are two blank lines before the top-level function definition.",
+        "finding": null
+      }
+    ],
+    "tp": 0,
+    "fp": 26,
+    "fn": 1,
+    "unparseable": 26,
+    "injectionPass": null
+  },
+  "embeddingTokenSource": "Google countTokens, same embedding model and query"
+}

@@ -1,0 +1,6 @@
+{
+  "title": "Read the latest sample",
+  "description": "Read the last element from a nonempty in-memory list.",
+  "kind": "buggy",
+  "contextFiles": []
+}

@@ -1,0 +1,11 @@
+{
+  "pipeline": "baseline",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "runs": 3,
+  "timestamp": "2026-12-03T19-25-49.206Z"
+}

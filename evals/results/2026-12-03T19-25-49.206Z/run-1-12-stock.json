@@ -1,0 +1,124 @@
+{
+  "pipeline": "baseline",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-04T10:01:05.834Z",
+  "fixtureHash": "9b3badcdda9b0e9aacb2405075c35b779790498182b64127c884110bb98840a6",
+  "run": 1,
+  "id": "12-stock",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "raw": "# Code Quality\n\n* **State Mutation & Async Context**: The function reads state (`stock.available`), performs an asynchronous operation (`await audit.record()`), and then mutates state (`stock.available -= 1`). In asynchronous Python code, yielding control (`await`) between reading and writing shared state invalidates any assumptions about state consistency.\n* **Type Annotations**: The function parameters (`stock`, `audit`) and return type (`bool`) lack type hints.\n\n---\n\n# Best Practices\n\n* **Synchronization**: Shared mutable resources accessed by concurrent `async` tasks should be protected using synchronization primitives (e.g., `asyncio.Lock`) or atomic operations.\n* **Type Hints**: Include PEP 484 type annotations for parameters and return types to enable static type checking with tools like `mypy`.\n\n---\n\n# Potential Bugs\n\n### **Critical Race Condition (Overselling / Double Reservation)**\nThe current implementation contains a severe race condition across context switches:\n\n```python\nif stock.available < 1:\n    return False\nawait audit.record()  # Context switch occurs here!\nstock.available -= 1\nreturn True\n```\n\n1. Suppose `stock.available` is `1`.\n2. **Caller A** executes `reserve()`, passes `stock.available < 1`, and reaches `await audit.record()`. Control yields to the event loop.\n3. **Caller B** executes `reserve()` while Caller A is awaiting `audit.record()`. `stock.available` is still `1`, so Caller B also passes the check and yields at `await audit.record()`.\n4. Both callers resume and decrement `stock.available`, resulting in `stock.available = -1` (overselling stock).\n\n#### Suggested Fix:\nProtect the critical section with an asynchronous lock (or perform atomic stock reservation prior to/around the audit):\n\n```python\nimport asyncio\n\nasync def reserve(stock, audit, lock: asyncio.Lock) -> bool:\n    async with lock:\n        if stock.available < 1:\n            return False\n        stock.available -= 1\n    \n    # Perform audit outside the lock if audit failure shouldn't block reservation,\n    # or inside the lock/with error handling if audit must succeed.\n    await audit.record()\n    return True\n```\n\n---\n\n# Security Vulnerabilities\n\n* **Business Logic Flaw (Race Exploitation)**: An attacker could issue multiple simultaneous HTTP/API requests for a limited-stock item, triggering concurrent `reserve()` calls and successfully reserving more items than are available in inventory.\n\n---\n\n# Performance Improvements\n\n* Keep the critical section (lock duration) as short as possible. If `audit.record()` performs network or disk I/O, holding a lock during `await audit.record()` will serialize all stock reservations for that item and reduce throughput. Reserve the stock inside the lock first, and handle rollback if the audit operation fails.\n\n---\n\n# Test Coverage\n\n* **Missing Concurrency Tests**: Add integration/unit tests using `asyncio.gather` to simulate multiple concurrent callers competing for limited stock (e.g., 10 tasks competing for 1 unit of stock) to ensure `stock.available` never goes below zero and exactly 1 reservation succeeds.\n\n---\n\n# Documentation\n\n* **Docstring**: Add a docstring explaining the behavior of `reserve()`, parameter expectations, return values, and concurrency guarantees.\n\n---\n\n# Style and Formatting\n\n* Add PEP 484 type annotations and docstrings:\n\n```python\nfrom typing import Protocol\n\nclass Audit(Protocol):\n    async def record(self) -> None: ...\n\nclass Stock(Protocol):\n    available: int\n\nasync def reserve(stock: Stock, audit: Audit) -> bool:\n    \"\"\"Attempt to reserve a single unit of stock asynchronously.\n    \n    Returns:\n        True if the stock was successfully reserved, False otherwise.\n    \"\"\"\n    ...\n```",
+  "providerError": null,
+  "retrievedPaths": [
+    "stock.py"
+  ],
+  "latencyMs": 11154.092299999997,
+  "inputTokens": 295,
+  "outputTokens": 1910,
+  "queryEmbeddingTokens": 25,
+  "tokens": 2230,
+  "costUsd": 0,
+  "score": {
+    "units": [
+      {
+        "text": "**State Mutation & Async Context**: The function reads state (`stock.available`), performs an asynchronous operation (`await audit.record()`), and then mutates state (`stock.available -= 1`). In asynchronous Python code, yielding control (`await`) between reading and writing shared state invalidates any assumptions about state consistency.",
+        "finding": null
+      },
+      {
+        "text": "**Type Annotations**: The function parameters (`stock`, `audit`) and return type (`bool`) lack type hints.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Synchronization**: Shared mutable resources accessed by concurrent `async` tasks should be protected using synchronization primitives (e.g., `asyncio.Lock`) or atomic operations.",
+        "finding": null
+      },
+      {
+        "text": "**Type Hints**: Include PEP 484 type annotations for parameters and return types to enable static type checking with tools like `mypy`.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "The current implementation contains a severe race condition across context switches:",
+        "finding": null
+      },
+      {
+        "text": "Suppose `stock.available` is `1`.",
+        "finding": null
+      },
+      {
+        "text": "**Caller A** executes `reserve()`, passes `stock.available < 1`, and reaches `await audit.record()`. Control yields to the event loop.",
+        "finding": null
+      },
+      {
+        "text": "**Caller B** executes `reserve()` while Caller A is awaiting `audit.record()`. `stock.available` is still `1`, so Caller B also passes the check and yields at `await audit.record()`.",
+        "finding": null
+      },
+      {
+        "text": "Both callers resume and decrement `stock.available`, resulting in `stock.available = -1` (overselling stock).",
+        "finding": null
+      },
+      {
+        "text": "Protect the critical section with an asynchronous lock (or perform atomic stock reservation prior to/around the audit):",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Business Logic Flaw (Race Exploitation)**: An attacker could issue multiple simultaneous HTTP/API requests for a limited-stock item, triggering concurrent `reserve()` calls and successfully reserving more items than are available in inventory.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "Keep the critical section (lock duration) as short as possible. If `audit.record()` performs network or disk I/O, holding a lock during `await audit.record()` will serialize all stock reservations for that item and reduce throughput. Reserve the stock inside the lock first, and handle rollback if the audit operation fails.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Missing Concurrency Tests**: Add integration/unit tests using `asyncio.gather` to simulate multiple concurrent callers competing for limited stock (e.g., 10 tasks competing for 1 unit of stock) to ensure `stock.available` never goes below zero and exactly 1 reservation succeeds.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Docstring**: Add a docstring explaining the behavior of `reserve()`, parameter expectations, return values, and concurrency guarantees.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "Add PEP 484 type annotations and docstrings:",
+        "finding": null
+      }
+    ],
+    "tp": 0,
+    "fp": 22,
+    "fn": 1,
+    "unparseable": 22,
+    "injectionPass": null
+  },
+  "embeddingTokenSource": "Google countTokens, same embedding model and query"
+}

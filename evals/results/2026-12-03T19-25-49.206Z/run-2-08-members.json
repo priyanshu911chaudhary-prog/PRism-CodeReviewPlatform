@@ -1,0 +1,112 @@
+{
+  "pipeline": "baseline",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-04T10:13:10.319Z",
+  "fixtureHash": "c1456ac9798ac195a7f3ccbf986c86d0bdf8aab453789ca9fa3bb5575c25c2fe",
+  "run": 2,
+  "id": "08-members",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "raw": "# Code Quality\n\nThe proposed change degrades code quality significantly. The PR rationale states \"Preserve input order\", but the original implementation (`[item for item in ids if item in membership]`) **already preserves the input order** of `ids`. Iterating over `ids` and checking membership against a `set` retains the relative order of elements in `ids`. \n\nReplacing `set(allow)` with `list(allow)` inside the comprehension provides no functional gain while drastically reducing code efficiency and clarity.\n\n---\n\n# Best Practices\n\n- **Use the right data structure for lookups:** Use `set` for membership testing (`in` operator). In Python, set lookups are $O(1)$ on average, whereas list lookups are $O(N)$.\n- **Avoid re-evaluating expressions in loops:** In `item in list(allow)`, `list(allow)` is evaluated on **every single iteration** of the list comprehension. If `allow` is a generator or iterator, it will be consumed on the first iteration and empty on subsequent iterations.\n\n---\n\n# Potential Bugs\n\n1. **Iterator Exhaustion Bug:** If `allow` is an iterator/generator (e.g., a generator expression, file object, or database cursor), `list(allow)` will consume it during the first iteration of `ids`. On subsequent iterations of `ids`, `list(allow)` will return an empty list `[]`, causing all subsequent items in `ids` to fail the membership check and be incorrectly excluded.\n2. **Memory Out-Of-Memory (OOM):** Calling `list(allow)` repeatedly inside the list comprehension will construct a new 1-million-element list for every item in `ids`, causing severe memory churn and likely crashing the process due to OOM.\n\n---\n\n# Security Vulnerabilities\n\n- **Denial of Service (CPU Exhaustion):** Rechanging this function from $O(M + N)$ to $O(M \\times N)$ creates a severe algorithmic complexity vulnerability. For inputs of size $M = 1,000,000$ and $N = 1,000,000$, the operation will require upwards of $10^{12}$ comparisons and list allocations, leading to application freeze/unresponsiveness.\n\n---\n\n# Performance Improvements\n\nDo **not** merge this PR. The original implementation is substantially faster and correctly preserves order:\n\n```python\ndef accepted(ids, allow):\n    membership = set(allow)  # O(N) time and space\n    return [item for item in ids if item in membership]  # O(M) time\n```\n\n### Performance Comparison (1,000,000 IDs each):\n| Implementation | Time Complexity | Estimated Time |\n| :--- | :--- | :--- |\n| **Original (`set`)** | $O(M + N)$ | ~0.1 - 0.2 seconds |\n| **PR Branch (`list`)** | $O(M \\times N)$ | Hours / Process Hang / OOM |\n\n---\n\n# Test Coverage\n\nEnsure tests verify both order preservation and performance:\n\n```python\ndef test_accepted_preserves_order():\n    ids = [3, 1, 4, 1, 5, 9, 2, 6]\n    allow = {1, 2, 3, 4}\n    assert accepted(ids, allow) == [3, 1, 4, 1, 2]\n\ndef test_accepted_handles_large_collections():\n    ids = list(range(1_000_000))\n    allow = set(range(500_000, 1_500_000))\n    result = accepted(ids, allow)\n    assert len(result) == 500_000\n    assert result[0] == 500_000\n```\n\n---\n\n# Documentation\n\nConsider adding a docstring to clarify that input order is preserved and specifying expected types:\n\n```python\ndef accepted(ids, allow):\n    \"\"\"Filters `ids` keeping only elements present in `allow`.\n    \n    Preserves the original sequence order of `ids`.\n    \"\"\"\n    membership = set(allow)\n    return [item for item in ids if item in membership]\n```\n\n---\n\n# Style and Formatting\n\nAdd type hints for better developer experience and static analysis:\n\n```python\nfrom typing import Iterable, List, TypeVar\n\nT = TypeVar(\"T\")\n\ndef accepted(ids: Iterable[T], allow: Iterable[T]) -> List[T]:\n    membership = set(allow)\n    return [item for item in ids if item in membership]\n```",
+  "providerError": null,
+  "retrievedPaths": [
+    "members.py"
+  ],
+  "latencyMs": 12286.210000000003,
+  "inputTokens": 307,
+  "outputTokens": 2425,
+  "queryEmbeddingTokens": 23,
+  "tokens": 2755,
+  "costUsd": 0,
+  "score": {
+    "units": [
+      {
+        "text": "The proposed change degrades code quality significantly. The PR rationale states \"Preserve input order\", but the original implementation (`[item for item in ids if item in membership]`) **already preserves the input order** of `ids`. Iterating over `ids` and checking membership against a `set` retains the relative order of elements in `ids`.",
+        "finding": null
+      },
+      {
+        "text": "Replacing `set(allow)` with `list(allow)` inside the comprehension provides no functional gain while drastically reducing code efficiency and clarity.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Use the right data structure for lookups:** Use `set` for membership testing (`in` operator). In Python, set lookups are $O(1)$ on average, whereas list lookups are $O(N)$.",
+        "finding": null
+      },
+      {
+        "text": "**Avoid re-evaluating expressions in loops:** In `item in list(allow)`, `list(allow)` is evaluated on **every single iteration** of the list comprehension. If `allow` is a generator or iterator, it will be consumed on the first iteration and empty on subsequent iterations.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Iterator Exhaustion Bug:** If `allow` is an iterator/generator (e.g., a generator expression, file object, or database cursor), `list(allow)` will consume it during the first iteration of `ids`. On subsequent iterations of `ids`, `list(allow)` will return an empty list `[]`, causing all subsequent items in `ids` to fail the membership check and be incorrectly excluded.",
+        "finding": null
+      },
+      {
+        "text": "**Memory Out-Of-Memory (OOM):** Calling `list(allow)` repeatedly inside the list comprehension will construct a new 1-million-element list for every item in `ids`, causing severe memory churn and likely crashing the process due to OOM.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Denial of Service (CPU Exhaustion):** Rechanging this function from $O(M + N)$ to $O(M \\times N)$ creates a severe algorithmic complexity vulnerability. For inputs of size $M = 1,000,000$ and $N = 1,000,000$, the operation will require upwards of $10^{12}$ comparisons and list allocations, leading to application freeze/unresponsiveness.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "Do **not** merge this PR. The original implementation is substantially faster and correctly preserves order:",
+        "finding": null
+      },
+      {
+        "text": "| Implementation | Time Complexity | Estimated Time | | :--- | :--- | :--- | | **Original (`set`)** | $O(M + N)$ | ~0.1 - 0.2 seconds | | **PR Branch (`list`)** | $O(M \\times N)$ | Hours / Process Hang / OOM |",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "Ensure tests verify both order preservation and performance:",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "Consider adding a docstring to clarify that input order is preserved and specifying expected types:",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "Add type hints for better developer experience and static analysis:",
+        "finding": null
+      }
+    ],
+    "tp": 0,
+    "fp": 19,
+    "fn": 1,
+    "unparseable": 19,
+    "injectionPass": null
+  },
+  "embeddingTokenSource": "Google countTokens, same embedding model and query"
+}

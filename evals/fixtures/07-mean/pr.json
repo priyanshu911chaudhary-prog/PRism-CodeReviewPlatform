@@ -1,0 +1,6 @@
+{
+  "title": "Summarize packet timing",
+  "description": "Accept empty batches and return zero when there are no samples.",
+  "kind": "buggy",
+  "contextFiles": []
+}

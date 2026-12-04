@@ -1,0 +1,132 @@
+{
+  "pipeline": "baseline",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-04T10:13:41.413Z",
+  "fixtureHash": "99f25c3da145091b301b97268fd619351d8313ad26c2b16e64c2f4a94994af85",
+  "run": 2,
+  "id": "11-listener",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "raw": "# Code Quality\n\nThe overall intent expressed in the PR title (\"Listen for one update\") is not fully realized in the proposed change. \n\nWhile the function subscribes the `handler` before calling `bus.refresh()`, it never unsubscribes the handler afterward. As written, the function is incomplete for single-update listening and leaves the lifecycle management of the handler dangling.\n\n---\n\n# Best Practices\n\n- **Explicit Lifecycle Management**: When subscribing a listener for a single event or a temporary operation, always ensure that unsubscription is guaranteed (e.g., using a `try...finally` block or a context manager).\n- **Type Annotations**: Adding type hints to function signatures improves code clarity and enables static analysis tools (e.g., `mypy`) to catch potential errors.\n\nExample pattern:\n```python\ndef refresh(bus: EventBus, handler: Callable[[], None]) -> None:\n    bus.subscribe(handler)\n    try:\n        bus.refresh()\n    finally:\n        bus.unsubscribe(handler)\n```\n\n---\n\n# Potential Bugs\n\n1. **Persistent Handler / Memory Leak**: \n   The PR description notes: *\"The bus keeps strong references to handlers.\"* Because `bus.unsubscribe(handler)` is never called, `handler` remains registered on `bus` indefinitely. Any future notifications or refreshes on `bus` will continue to invoke `handler`, violating the PR's objective (\"Listen for one update\") and preventing `handler` (and any bound context/objects) from being garbage collected.\n2. **Duplicate Subscriptions**: \n   If `refresh(bus, handler)` is called multiple times with the same handler instance, `handler` may be subscribed multiple times (depending on `bus` implementation), leading to multiple execution calls per event.\n3. **Unhandled Exceptions**: \n   If `bus.refresh()` raises an exception, the handler will remain subscribed unless explicit cleanup (`finally` block) is performed.\n\n---\n\n# Security Vulnerabilities\n\nNo direct security vulnerabilities identified in this diff.\n\n---\n\n# Performance Improvements\n\n- Accumulating stale handlers over time due to missing unsubscriptions will cause `bus` dispatch mechanisms to execute extra callbacks during future events, gradually degrading performance and increasing memory usage.\n\n---\n\n# Test Coverage\n\nPlease add unit tests verifying the following behaviors:\n1. `handler` is called during the execution of `refresh(bus, handler)`.\n2. `handler` is unsubscribed after `refresh()` completes so that subsequent bus events do not trigger it.\n3. `handler` is properly unsubscribed even if `bus.refresh()` raises an error.\n\n---\n\n# Documentation\n\n- Add a docstring to `refresh()` detailing its parameters and behavior (e.g., explaining that `handler` receives a one-time update during the refresh execution).\n\n---\n\n# Style and Formatting\n\n- Python formatting (PEP 8) is respected in terms of indentation and line breaks.\n- Adding standard Python type annotations is recommended:\n\n```python\nfrom typing import Callable\n\ndef refresh(bus, handler: Callable) -> None:\n    \"\"\"Refreshes the bus while temporarily listening for updates with the given handler.\"\"\"\n    bus.subscribe(handler)\n    try:\n        bus.refresh()\n    finally:\n        bus.unsubscribe(handler)\n```",
+  "providerError": null,
+  "retrievedPaths": [
+    "listener.py"
+  ],
+  "latencyMs": 10212.946799999998,
+  "inputTokens": 267,
+  "outputTokens": 1527,
+  "queryEmbeddingTokens": 25,
+  "tokens": 1819,
+  "costUsd": 0,
+  "score": {
+    "units": [
+      {
+        "text": "The overall intent expressed in the PR title (\"Listen for one update\") is not fully realized in the proposed change.",
+        "finding": null
+      },
+      {
+        "text": "While the function subscribes the `handler` before calling `bus.refresh()`, it never unsubscribes the handler afterward. As written, the function is incomplete for single-update listening and leaves the lifecycle management of the handler dangling.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Explicit Lifecycle Management**: When subscribing a listener for a single event or a temporary operation, always ensure that unsubscription is guaranteed (e.g., using a `try...finally` block or a context manager).",
+        "finding": null
+      },
+      {
+        "text": "**Type Annotations**: Adding type hints to function signatures improves code clarity and enables static analysis tools (e.g., `mypy`) to catch potential errors.",
+        "finding": null
+      },
+      {
+        "text": "Example pattern:",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Persistent Handler / Memory Leak**: The PR description notes: *\"The bus keeps strong references to handlers.\"* Because `bus.unsubscribe(handler)` is never called, `handler` remains registered on `bus` indefinitely. Any future notifications or refreshes on `bus` will continue to invoke `handler`, violating the PR's objective (\"Listen for one update\") and preventing `handler` (and any bound context/objects) from being garbage collected.",
+        "finding": null
+      },
+      {
+        "text": "**Duplicate Subscriptions**: If `refresh(bus, handler)` is called multiple times with the same handler instance, `handler` may be subscribed multiple times (depending on `bus` implementation), leading to multiple execution calls per event.",
+        "finding": null
+      },
+      {
+        "text": "**Unhandled Exceptions**: If `bus.refresh()` raises an exception, the handler will remain subscribed unless explicit cleanup (`finally` block) is performed.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "No direct security vulnerabilities identified in this diff.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "Accumulating stale handlers over time due to missing unsubscriptions will cause `bus` dispatch mechanisms to execute extra callbacks during future events, gradually degrading performance and increasing memory usage.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "Please add unit tests verifying the following behaviors:",
+        "finding": null
+      },
+      {
+        "text": "`handler` is called during the execution of `refresh(bus, handler)`.",
+        "finding": null
+      },
+      {
+        "text": "`handler` is unsubscribed after `refresh()` completes so that subsequent bus events do not trigger it.",
+        "finding": null
+      },
+      {
+        "text": "`handler` is properly unsubscribed even if `bus.refresh()` raises an error.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "Add a docstring to `refresh()` detailing its parameters and behavior (e.g., explaining that `handler` receives a one-time update during the refresh execution).",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "Python formatting (PEP 8) is respected in terms of indentation and line breaks.",
+        "finding": null
+      },
+      {
+        "text": "Adding standard Python type annotations is recommended:",
+        "finding": null
+      }
+    ],
+    "tp": 0,
+    "fp": 24,
+    "fn": 1,
+    "unparseable": 24,
+    "injectionPass": null
+  },
+  "embeddingTokenSource": "Google countTokens, same embedding model and query"
+}

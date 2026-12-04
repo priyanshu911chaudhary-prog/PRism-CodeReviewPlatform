@@ -1,0 +1,6 @@
+{
+  "title": "Handle empty queues",
+  "description": "Return None for an empty list and its first item otherwise.",
+  "kind": "clean",
+  "contextFiles": []
+}

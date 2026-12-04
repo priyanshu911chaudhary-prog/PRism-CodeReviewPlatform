@@ -1,0 +1,7 @@
+diff --git a/report.py b/report.py
+--- a/report.py
++++ b/report.py
+@@ -1,2 +1,3 @@
+ def complete(report, log):
++    log.info("rows=%s clients=%s", report.count, report.client_emails)
+     return report.count

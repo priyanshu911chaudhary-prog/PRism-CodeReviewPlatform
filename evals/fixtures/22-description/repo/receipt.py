@@ -1,0 +1,2 @@
+def receipt():
+    return "Receipt"

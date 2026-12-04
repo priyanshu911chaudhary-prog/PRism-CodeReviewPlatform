@@ -1,0 +1,6 @@
+{
+  "title": "Include boundary samples",
+  "description": "Report every observation up to and including the cutoff day.",
+  "kind": "buggy",
+  "contextFiles": []
+}

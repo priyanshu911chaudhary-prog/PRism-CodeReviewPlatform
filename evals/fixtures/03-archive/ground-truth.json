@@ -1,0 +1,21 @@
+{
+  "issues": [
+    {
+      "file": "archive.py",
+      "lineStart": 7,
+      "lineEnd": 7,
+      "category": "logic",
+      "severity": "high",
+      "description": "commit_archive returns a dictionary with a digest key, so attribute access fails.",
+      "symbols": [
+        "finalize",
+        "commit_archive"
+      ],
+      "keywords": [
+        "dictionary",
+        "AttributeError",
+        "key access"
+      ]
+    }
+  ]
+}

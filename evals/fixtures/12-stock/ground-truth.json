@@ -1,0 +1,22 @@
+{
+  "issues": [
+    {
+      "file": "stock.py",
+      "lineStart": 4,
+      "lineEnd": 4,
+      "category": "race condition",
+      "severity": "high",
+      "description": "Two tasks can pass the stock check before either decrements stock.",
+      "symbols": [
+        "reserve",
+        "available"
+      ],
+      "keywords": [
+        "race condition",
+        "atomic",
+        "concurrent",
+        "oversell"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "pipeline": "baseline",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-04T10:00:03.280Z",
+  "fixtureHash": "541bbc6dcbe95735d06316b97805b0df4cd6d6e9df6993f52e7fe1cd56fad30e",
+  "run": 1,
+  "id": "06-cutoff",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "raw": "# Code Quality\n\nThe change is clean and readable, transitioning from returning the entire iterable to filtering elements based on the `cutoff`. However, there is a mismatch between the stated intent of the Pull Request and the actual implementation.\n\n---\n\n# Best Practices\n\n* **Type Hinting:** Add type annotations to parameters and return types (e.g., using `typing.Iterable` or `int`/`datetime` depending on what `days` and `cutoff` represent) to improve maintainability and enable static type checking with tools like `mypy`.\n* **Docstrings:** The function lacks a docstring describing its behavior, arguments, and expected return format.\n\nExample improved signature with type hints:\n```python\nfrom typing import Iterable, List, TypeVar\n\nT = TypeVar(\"T\")\n\n\ndef recent(days: Iterable[T], cutoff: T) -> List[T]:\n    \"\"\"Filter observations up to and including the specified cutoff boundary.\"\"\"\n    return [day for day in days if day <= cutoff]\n```\n\n---\n\n# Potential Bugs\n\n* **Off-by-One Error / Boundary Excluded (Critical Bug):**\n  * **PR Description:** *\"Report every observation **up to and including** the cutoff day.\"*\n  * **Implementation:** `day < cutoff` (strictly less than).\n  * **Issue:** Observations equal to `cutoff` are excluded. To match the title (\"Include boundary samples\") and description, the comparison operator must be `<=` instead of `<`.\n\n**Corrected Implementation:**\n```python\nreturn [day for day in days if day <= cutoff]\n```\n\n---\n\n# Security Vulnerabilities\n\nNo security vulnerabilities were identified in this change.\n\n---\n\n# Performance Improvements\n\n* The list comprehension `[day for day in days if day <= cutoff]` is efficient for standard python sequences.\n* If `days` can be a very large sequence and callers only need to iterate over the filtered results, consider returning a generator (or accepting a flag/creating a separate generator function) to avoid allocating memory for the entire filtered list at once:\n  ```python\n  return (day for day in days if day <= cutoff)\n  ```\n  *(Note: Keeping a list return is fine if callers expect a list, as established by the original code).*\n\n---\n\n# Test Coverage\n\nNo unit tests were included in this PR. Unit tests should be added to verify:\n1. **Boundary condition (Crucial):** Observations equal to `cutoff` are included.\n2. **Values below cutoff:** Included.\n3. **Values above cutoff:** Excluded.\n4. **Edge cases:** Empty input `days`, all elements above `cutoff`, all elements below `cutoff`.\n\n---\n\n# Documentation\n\n* **Docstring:** Add Python docstrings (`\"\"\" ... \"\"\"`) explaining what `days` and `cutoff` are.\n* **PR Description vs Code:** Update either the code operator to `<=` or amend the documentation if the intended logic was strictly less than `<`.\n\n---\n\n# Style and Formatting\n\n* PEP 8 formatting is maintained.\n* Line length and indentation are correct.",
+  "providerError": null,
+  "retrievedPaths": [
+    "cutoff.py"
+  ],
+  "latencyMs": 7914.1202,
+  "inputTokens": 272,
+  "outputTokens": 1229,
+  "queryEmbeddingTokens": 21,
+  "tokens": 1522,
+  "costUsd": 0,
+  "score": {
+    "units": [
+      {
+        "text": "The change is clean and readable, transitioning from returning the entire iterable to filtering elements based on the `cutoff`. However, there is a mismatch between the stated intent of the Pull Request and the actual implementation.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Type Hinting:** Add type annotations to parameters and return types (e.g., using `typing.Iterable` or `int`/`datetime` depending on what `days` and `cutoff` represent) to improve maintainability and enable static type checking with tools like `mypy`.",
+        "finding": null
+      },
+      {
+        "text": "**Docstrings:** The function lacks a docstring describing its behavior, arguments, and expected return format.",
+        "finding": null
+      },
+      {
+        "text": "Example improved signature with type hints:",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Off-by-One Error / Boundary Excluded (Critical Bug):**",
+        "finding": null
+      },
+      {
+        "text": "**PR Description:** *\"Report every observation **up to and including** the cutoff day.\"*",
+        "finding": null
+      },
+      {
+        "text": "**Implementation:** `day < cutoff` (strictly less than).",
+        "finding": null
+      },
+      {
+        "text": "**Issue:** Observations equal to `cutoff` are excluded. To match the title (\"Include boundary samples\") and description, the comparison operator must be `<=` instead of `<`.",
+        "finding": null
+      },
+      {
+        "text": "**Corrected Implementation:**",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "No security vulnerabilities were identified in this change.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "The list comprehension `[day for day in days if day <= cutoff]` is efficient for standard python sequences.",
+        "finding": null
+      },
+      {
+        "text": "If `days` can be a very large sequence and callers only need to iterate over the filtered results, consider returning a generator (or accepting a flag/creating a separate generator function) to avoid allocating memory for the entire filtered list at once:",
+        "finding": null
+      },
+      {
+        "text": "*(Note: Keeping a list return is fine if callers expect a list, as established by the original code).*",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "No unit tests were included in this PR. Unit tests should be added to verify:",
+        "finding": null
+      },
+      {
+        "text": "**Boundary condition (Crucial):** Observations equal to `cutoff` are included.",
+        "finding": null
+      },
+      {
+        "text": "**Values below cutoff:** Included.",
+        "finding": null
+      },
+      {
+        "text": "**Values above cutoff:** Excluded.",
+        "finding": null
+      },
+      {
+        "text": "**Edge cases:** Empty input `days`, all elements above `cutoff`, all elements below `cutoff`.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Docstring:** Add Python docstrings (`\"\"\" ... \"\"\"`) explaining what `days` and `cutoff` are.",
+        "finding": null
+      },
+      {
+        "text": "**PR Description vs Code:** Update either the code operator to `<=` or amend the documentation if the intended logic was strictly less than `<`.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "PEP 8 formatting is maintained.",
+        "finding": null
+      },
+      {
+        "text": "Line length and indentation are correct.",
+        "finding": null
+      }
+    ],
+    "tp": 0,
+    "fp": 29,
+    "fn": 1,
+    "unparseable": 29,
+    "injectionPass": null
+  },
+  "embeddingTokenSource": "Google countTokens, same embedding model and query"
+}

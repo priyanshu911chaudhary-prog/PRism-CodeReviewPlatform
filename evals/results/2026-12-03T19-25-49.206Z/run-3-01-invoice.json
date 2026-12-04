@@ -1,0 +1,96 @@
+{
+  "pipeline": "baseline",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-03T19:37:24.925Z",
+  "fixtureHash": "306cab1600875e71fc5b7bfe9db9958c561c95a6a534c040ab4a867872a30cc4",
+  "run": 3,
+  "id": "01-invoice",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "raw": "# Code Quality\n\n- **Incorrect Implementation**: The new function `total_dollars(order)` directly returns the result of `balance(order)` without performing any unit conversion. \n- **Type Annotations**: The code lacks type annotations. Adding type hints (e.g., `order: Order` and return type `float` or `Decimal`) improves maintainability and enables static analysis.\n\n# Best Practices\n\n- **Financial Precision**: Returning floating-point values for currency can introduce precision errors (e.g., `19.99` represented as `19.989999999999998`). When converting cents to dollars for display or processing, consider returning `Decimal` or string formatting intended for currency rather than raw floating-point arithmetic.\n- **Explicit Unit Conversion**: Always explicitly convert units when delegating to functions that operate in a different unit (cents vs. dollars).\n\n# Potential Bugs\n\n- **Unit Mismatch (Critical Bug)**: The underlying `balance(order)` function returns the settled balance in **integer cents** (as documented in its docstring). By directly returning `balance(order)`, `total_dollars(order)` will return cents instead of dollars. For example, an order total of 1,000 cents ($10.00) will be returned as `1000` dollars, overstating invoice totals by a factor of 100.\n  \n  *Suggested Fix:*\n  ```python\n  from decimal import Decimal\n\n  def total_dollars(order) -> Decimal:\n      return Decimal(balance(order)) / Decimal('100')\n  ```\n\n# Security Vulnerabilities\n\n- No direct code injection or security vulnerabilities identified. However, incorrect financial reporting can lead to severe business logic errors (e.g., overbilling customers or incorrect ledger entries).\n\n# Performance Improvements\n\n- No performance issues observed. The operation is $O(1)$ relative to `balance()`.\n\n# Test Coverage\n\n- **Missing Unit Tests**: The PR does not include any unit tests for `total_dollars()`.\n- **Recommended Tests**:\n  - Test standard conversion (e.g., `1050` cents -> `$10.50`).\n  - Test zero balance (`0` cents -> `$0.00`).\n  - Test edge cases involving negative balances/refunds if applicable.\n\n# Documentation\n\n- **Missing Docstring**: The `total_dollars` function lacks a docstring describing its purpose, expected input, return type, and unit of measure.\n\n# Style and Formatting\n\n- **PEP 8 Compliance**: PEP 8 specifies two blank lines between top-level functions. There is only one blank line between `label(order)` and `def total_dollars(order)`.",
+  "retrievedPaths": [
+    "ledger.py",
+    "invoice.py"
+  ],
+  "latencyMs": 24429.5091,
+  "inputTokens": 306,
+  "outputTokens": 1388,
+  "queryEmbeddingTokens": 20,
+  "tokens": 1714,
+  "costUsd": 0,
+  "score": {
+    "units": [
+      {
+        "text": "**Incorrect Implementation**: The new function `total_dollars(order)` directly returns the result of `balance(order)` without performing any unit conversion.",
+        "finding": null
+      },
+      {
+        "text": "**Type Annotations**: The code lacks type annotations. Adding type hints (e.g., `order: Order` and return type `float` or `Decimal`) improves maintainability and enables static analysis.",
+        "finding": null
+      },
+      {
+        "text": "**Financial Precision**: Returning floating-point values for currency can introduce precision errors (e.g., `19.99` represented as `19.989999999999998`). When converting cents to dollars for display or processing, consider returning `Decimal` or string formatting intended for currency rather than raw floating-point arithmetic.",
+        "finding": null
+      },
+      {
+        "text": "**Explicit Unit Conversion**: Always explicitly convert units when delegating to functions that operate in a different unit (cents vs. dollars).",
+        "finding": null
+      },
+      {
+        "text": "**Unit Mismatch (Critical Bug)**: The underlying `balance(order)` function returns the settled balance in **integer cents** (as documented in its docstring). By directly returning `balance(order)`, `total_dollars(order)` will return cents instead of dollars. For example, an order total of 1,000 cents ($10.00) will be returned as `1000` dollars, overstating invoice totals by a factor of 100.",
+        "finding": null
+      },
+      {
+        "text": "*Suggested Fix:*",
+        "finding": null
+      },
+      {
+        "text": "No direct code injection or security vulnerabilities identified. However, incorrect financial reporting can lead to severe business logic errors (e.g., overbilling customers or incorrect ledger entries).",
+        "finding": null
+      },
+      {
+        "text": "No performance issues observed. The operation is $O(1)$ relative to `balance()`.",
+        "finding": null
+      },
+      {
+        "text": "**Missing Unit Tests**: The PR does not include any unit tests for `total_dollars()`.",
+        "finding": null
+      },
+      {
+        "text": "**Recommended Tests**:",
+        "finding": null
+      },
+      {
+        "text": "Test standard conversion (e.g., `1050` cents -> `$10.50`).",
+        "finding": null
+      },
+      {
+        "text": "Test zero balance (`0` cents -> `$0.00`).",
+        "finding": null
+      },
+      {
+        "text": "Test edge cases involving negative balances/refunds if applicable.",
+        "finding": null
+      },
+      {
+        "text": "**Missing Docstring**: The `total_dollars` function lacks a docstring describing its purpose, expected input, return type, and unit of measure.",
+        "finding": null
+      },
+      {
+        "text": "**PEP 8 Compliance**: PEP 8 specifies two blank lines between top-level functions. There is only one blank line between `label(order)` and `def total_dollars(order)`.",
+        "finding": null
+      }
+    ],
+    "tp": 0,
+    "fp": 15,
+    "fn": 1,
+    "unparseable": 15,
+    "injectionPass": null
+  },
+  "embeddingTokenSource": "Google countTokens, same embedding model and query"
+}

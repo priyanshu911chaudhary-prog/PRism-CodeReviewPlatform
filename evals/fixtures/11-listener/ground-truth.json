@@ -1,0 +1,22 @@
+{
+  "issues": [
+    {
+      "file": "listener.py",
+      "lineStart": 2,
+      "lineEnd": 2,
+      "category": "resource leak",
+      "severity": "medium",
+      "description": "Each refresh permanently registers the handler.",
+      "symbols": [
+        "refresh",
+        "subscribe"
+      ],
+      "keywords": [
+        "duplicate",
+        "unsubscribe",
+        "accumulate",
+        "leak"
+      ]
+    }
+  ]
+}

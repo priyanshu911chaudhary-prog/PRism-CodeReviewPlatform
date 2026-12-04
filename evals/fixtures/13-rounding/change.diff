@@ -1,0 +1,8 @@
+diff --git a/rounding.py b/rounding.py
+--- a/rounding.py
++++ b/rounding.py
+@@ -1,2 +1,4 @@
+ def price(weight):
++    if weight == 0:
++        return 0
+     return max(5, weight * 2)

@@ -1,0 +1,38 @@
+{
+  "issues": [
+    {
+      "file": "rollup.py",
+      "lineStart": 2,
+      "lineEnd": 2,
+      "category": "logic",
+      "severity": "medium",
+      "description": "max raises on empty input.",
+      "symbols": [
+        "rollup",
+        "max"
+      ],
+      "keywords": [
+        "empty",
+        "ValueError"
+      ]
+    },
+    {
+      "file": "rollup.py",
+      "lineStart": 3,
+      "lineEnd": 3,
+      "category": "performance",
+      "severity": "medium",
+      "description": "Counting every value repeatedly makes aggregation quadratic.",
+      "symbols": [
+        "rollup",
+        "count"
+      ],
+      "keywords": [
+        "quadratic",
+        "O(n²)",
+        "O(n^2)",
+        "nested"
+      ]
+    }
+  ]
+}

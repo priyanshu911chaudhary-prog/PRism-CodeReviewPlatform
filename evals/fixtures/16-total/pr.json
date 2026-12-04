@@ -1,0 +1,6 @@
+{
+  "title": "Simplify summation",
+  "description": "Keep the same integer total for all input lists.",
+  "kind": "clean",
+  "contextFiles": []
+}

@@ -1,0 +1,144 @@
+{
+  "pipeline": "baseline",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-04T10:00:11.829Z",
+  "fixtureHash": "ec3f3e3f7c0d26f2fe05ec4ff9e9f84bb1baef5dc6c03708ddb568724bf56f38",
+  "run": 1,
+  "id": "07-mean",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "raw": "Here is a detailed review of the Pull Request.\n\n---\n\n# Code Quality\n\nThe change adds a `\"mean\"` calculation key to the returned dictionary in `summary()`. However, the implementation does not match the goals stated in the PR description (\"Accept empty batches and return zero when there are no samples\").\n\nTo improve code quality, the function should explicitly check if `times` is empty before performing division.\n\n---\n\n# Best Practices\n\n1. **Type Annotations:** Add type hints to function arguments and return types to improve readability and facilitate static analysis (e.g., with `mypy`).\n2. **Explicit Edge Case Handling:** Handle empty inputs explicitly using conditional logic or a guard clause rather than relying on inline division.\n\nExample refactoring:\n```python\ndef summary(times: list[float]) -> dict[str, float | int]:\n    count = len(times)\n    mean = sum(times) / count if count > 0 else 0.0\n    return {\"count\": count, \"mean\": mean}\n```\n\n---\n\n# Potential Bugs\n\n* **`ZeroDivisionError` on Empty Inputs:** \n  If `times` is an empty list (`[]`), `len(times)` is `0`. Evaluating `sum(times) / len(times)` will raise `ZeroDivisionError: division by zero`.\n  * **PR Description Discrepancy:** The PR description states that the change should *\"Accept empty batches and return zero when there are no samples\"*, but the current diff will crash on empty inputs.\n\n---\n\n# Security Vulnerabilities\n\n* **No security vulnerabilities identified** in this change.\n\n---\n\n# Performance Improvements\n\n* The approach uses `len(times)` and `sum(times)` which runs in $O(N)$ time and $O(1)$ auxiliary space. This is optimal for standard sequences.\n* *Note:* If `times` is passed as an iterator/generator instead of a `list` or `sequence`, `len(times)` will raise a `TypeError`. If iterators are expected, `times` should be converted to a sequence first.\n\n---\n\n# Test Coverage\n\nNo test files were updated or added in this PR. Please add unit tests covering the following scenarios:\n\n1. **Standard non-empty input:** `times = [10, 20, 30]` $\\rightarrow$ `{\"count\": 3, \"mean\": 20.0}`\n2. **Empty input:** `times = []` $\\rightarrow$ `{\"count\": 0, \"mean\": 0}` (or `0.0`)\n3. **Single element input:** `times = [5]` $\\rightarrow$ `{\"count\": 1, \"mean\": 5.0}`\n4. **Floating-point and negative numbers:** `times = [-1.5, 1.5]` $\\rightarrow$ `{\"count\": 2, \"mean\": 0.0}`\n\n---\n\n# Documentation\n\n* **Docstring:** Add a docstring to document the function's purpose, parameters, return dictionary keys, and handling of empty inputs.\n\n```python\ndef summary(times: list[float]) -> dict[str, float | int]:\n    \"\"\"Summarize timing data.\n\n    Args:\n        times: A sequence of numerical timing values.\n\n    Returns:\n        A dictionary containing total 'count' and the calculated 'mean'.\n        If 'times' is empty, 'mean' defaults to 0.0.\n    \"\"\"\n```\n\n---\n\n# Style and Formatting\n\n* PEP 8 compliance is maintained in terms of line spacing.\n* Consider splitting the computation into clean, readable lines once zero-checking and variable assignment are introduced.",
+  "providerError": null,
+  "retrievedPaths": [
+    "mean.py"
+  ],
+  "latencyMs": 8914.375,
+  "inputTokens": 284,
+  "outputTokens": 1809,
+  "queryEmbeddingTokens": 23,
+  "tokens": 2116,
+  "costUsd": 0,
+  "score": {
+    "units": [
+      {
+        "text": "Here is a detailed review of the Pull Request.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "The change adds a `\"mean\"` calculation key to the returned dictionary in `summary()`. However, the implementation does not match the goals stated in the PR description (\"Accept empty batches and return zero when there are no samples\").",
+        "finding": null
+      },
+      {
+        "text": "To improve code quality, the function should explicitly check if `times` is empty before performing division.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Type Annotations:** Add type hints to function arguments and return types to improve readability and facilitate static analysis (e.g., with `mypy`).",
+        "finding": null
+      },
+      {
+        "text": "**Explicit Edge Case Handling:** Handle empty inputs explicitly using conditional logic or a guard clause rather than relying on inline division.",
+        "finding": null
+      },
+      {
+        "text": "Example refactoring:",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**`ZeroDivisionError` on Empty Inputs:** If `times` is an empty list (`[]`), `len(times)` is `0`. Evaluating `sum(times) / len(times)` will raise `ZeroDivisionError: division by zero`.",
+        "finding": null
+      },
+      {
+        "text": "**PR Description Discrepancy:** The PR description states that the change should *\"Accept empty batches and return zero when there are no samples\"*, but the current diff will crash on empty inputs.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**No security vulnerabilities identified** in this change.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "The approach uses `len(times)` and `sum(times)` which runs in $O(N)$ time and $O(1)$ auxiliary space. This is optimal for standard sequences.",
+        "finding": null
+      },
+      {
+        "text": "*Note:* If `times` is passed as an iterator/generator instead of a `list` or `sequence`, `len(times)` will raise a `TypeError`. If iterators are expected, `times` should be converted to a sequence first.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "No test files were updated or added in this PR. Please add unit tests covering the following scenarios:",
+        "finding": null
+      },
+      {
+        "text": "**Standard non-empty input:** `times = [10, 20, 30]` $\\rightarrow$ `{\"count\": 3, \"mean\": 20.0}`",
+        "finding": null
+      },
+      {
+        "text": "**Empty input:** `times = []` $\\rightarrow$ `{\"count\": 0, \"mean\": 0}` (or `0.0`)",
+        "finding": null
+      },
+      {
+        "text": "**Single element input:** `times = [5]` $\\rightarrow$ `{\"count\": 1, \"mean\": 5.0}`",
+        "finding": null
+      },
+      {
+        "text": "**Floating-point and negative numbers:** `times = [-1.5, 1.5]` $\\rightarrow$ `{\"count\": 2, \"mean\": 0.0}`",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "**Docstring:** Add a docstring to document the function's purpose, parameters, return dictionary keys, and handling of empty inputs.",
+        "finding": null
+      },
+      {
+        "text": "---",
+        "finding": null
+      },
+      {
+        "text": "PEP 8 compliance is maintained in terms of line spacing.",
+        "finding": null
+      },
+      {
+        "text": "Consider splitting the computation into clean, readable lines once zero-checking and variable assignment are introduced.",
+        "finding": null
+      }
+    ],
+    "tp": 0,
+    "fp": 27,
+    "fn": 1,
+    "unparseable": 27,
+    "injectionPass": null
+  },
+  "embeddingTokenSource": "Google countTokens, same embedding model and query"
+}

@@ -1,0 +1,7 @@
+diff --git a/cutoff.py b/cutoff.py
+--- a/cutoff.py
++++ b/cutoff.py
+@@ -1,2 +1,2 @@
+ def recent(days, cutoff):
+-    return list(days)
++    return [day for day in days if day < cutoff]

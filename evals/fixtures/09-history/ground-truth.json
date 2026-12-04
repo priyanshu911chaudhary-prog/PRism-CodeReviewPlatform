@@ -1,0 +1,22 @@
+{
+  "issues": [
+    {
+      "file": "history.py",
+      "lineStart": 2,
+      "lineEnd": 2,
+      "category": "performance",
+      "severity": "medium",
+      "description": "Copies the whole list to read one element.",
+      "symbols": [
+        "latest",
+        "samples"
+      ],
+      "keywords": [
+        "copy",
+        "memory",
+        "allocation",
+        "O(n)"
+      ]
+    }
+  ]
+}

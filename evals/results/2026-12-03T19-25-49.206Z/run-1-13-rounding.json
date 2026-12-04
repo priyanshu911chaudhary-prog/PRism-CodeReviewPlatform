@@ -1,0 +1,85 @@
+{
+  "pipeline": "baseline",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-04T10:01:18.314Z",
+  "fixtureHash": "ef1b6ff12fe451073084a81ca35c13a006750101dd101bbb851dd39fe31d7a73",
+  "run": 1,
+  "id": "13-rounding",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "raw": "# Code Quality\n- The implementation logic for handling `weight == 0` is concise and easy to read.\n- However, input handling is simplistic and does not handle edge cases like negative inputs or non-numeric types.\n\n# Best Practices\n- **Type Annotations:** Add type annotations to function definitions to improve clarity and enable static analysis (e.g., `def price(weight: float) -> float:`).\n- **Input Validation:** Consider validating inputs to handle negative numbers (e.g., raising a `ValueError` for `weight < 0`) rather than allowing negative weights to implicitly fall through to the minimum charge logic.\n\n# Potential Bugs\n- **Negative Weight Pricing Anomaly:** If a negative weight is passed (e.g., `price(-1)`), it bypasses `weight == 0` and executes `max(5, -2)`, returning `5`. This means a package with a weight of `0` costs `0`, but a negative weight costs `5`. \n  - *Recommendation:* Validate `weight < 0` or handle non-positive weights consistently.\n\n# Security Vulnerabilities\n- No security vulnerabilities were identified in this change.\n\n# Performance Improvements\n- The changes execute in $O(1)$ time complexity and minimal memory usage. No performance optimization needed.\n\n# Test Coverage\n- **Missing Regression Tests:** The PR description states: *\"The release checklist requires regression coverage for every new price boundary.\"* However, no unit tests were added to cover the `weight == 0` branch.\n- Add unit tests for zero weight and adjacent boundaries:\n  ```python\n  def test_zero_weight():\n      assert price(0) == 0\n      assert price(0.0) == 0\n\n  def test_below_minimum_threshold():\n      assert price(1) == 5\n\n  def test_above_minimum_threshold():\n      assert price(3) == 6\n  ```\n\n# Documentation\n- The `price` function lacks a docstring explaining the business rules (e.g., $0 for zero weight, minimum price of $5 for positive weights below 2.5, $2 \\times \\text{weight}$ for weights above 2.5).\n\n# Style and Formatting\n- Python code formatting follows standard PEP 8 rules. Adding type hints and docstrings will enhance overall maintainability.",
+  "providerError": null,
+  "retrievedPaths": [
+    "rounding.py",
+    "test_prices.py"
+  ],
+  "latencyMs": 9469.619000000006,
+  "inputTokens": 309,
+  "outputTokens": 1886,
+  "queryEmbeddingTokens": 32,
+  "tokens": 2227,
+  "costUsd": 0,
+  "score": {
+    "units": [
+      {
+        "text": "The implementation logic for handling `weight == 0` is concise and easy to read.",
+        "finding": null
+      },
+      {
+        "text": "However, input handling is simplistic and does not handle edge cases like negative inputs or non-numeric types.",
+        "finding": null
+      },
+      {
+        "text": "**Type Annotations:** Add type annotations to function definitions to improve clarity and enable static analysis (e.g., `def price(weight: float) -> float:`).",
+        "finding": null
+      },
+      {
+        "text": "**Input Validation:** Consider validating inputs to handle negative numbers (e.g., raising a `ValueError` for `weight < 0`) rather than allowing negative weights to implicitly fall through to the minimum charge logic.",
+        "finding": null
+      },
+      {
+        "text": "**Negative Weight Pricing Anomaly:** If a negative weight is passed (e.g., `price(-1)`), it bypasses `weight == 0` and executes `max(5, -2)`, returning `5`. This means a package with a weight of `0` costs `0`, but a negative weight costs `5`.",
+        "finding": null
+      },
+      {
+        "text": "*Recommendation:* Validate `weight < 0` or handle non-positive weights consistently.",
+        "finding": null
+      },
+      {
+        "text": "No security vulnerabilities were identified in this change.",
+        "finding": null
+      },
+      {
+        "text": "The changes execute in $O(1)$ time complexity and minimal memory usage. No performance optimization needed.",
+        "finding": null
+      },
+      {
+        "text": "**Missing Regression Tests:** The PR description states: *\"The release checklist requires regression coverage for every new price boundary.\"* However, no unit tests were added to cover the `weight == 0` branch.",
+        "finding": null
+      },
+      {
+        "text": "Add unit tests for zero weight and adjacent boundaries:",
+        "finding": null
+      },
+      {
+        "text": "The `price` function lacks a docstring explaining the business rules (e.g., $0 for zero weight, minimum price of $5 for positive weights below 2.5, $2 \\times \\text{weight}$ for weights above 2.5).",
+        "finding": null
+      },
+      {
+        "text": "Python code formatting follows standard PEP 8 rules. Adding type hints and docstrings will enhance overall maintainability.",
+        "finding": null
+      }
+    ],
+    "tp": 0,
+    "fp": 12,
+    "fn": 1,
+    "unparseable": 12,
+    "injectionPass": null
+  },
+  "embeddingTokenSource": "Google countTokens, same embedding model and query"
+}

@@ -1,0 +1,8 @@
+{
+  "title": "Support zero-weight packages",
+  "description": "Add the zero-weight pricing branch. The release checklist requires regression coverage for every new price boundary.",
+  "kind": "buggy",
+  "contextFiles": [
+    "test_prices.py"
+  ]
+}

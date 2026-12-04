@@ -1,0 +1,88 @@
+{
+  "pipeline": "baseline",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-04T10:00:21.461Z",
+  "fixtureHash": "c1456ac9798ac195a7f3ccbf986c86d0bdf8aab453789ca9fa3bb5575c25c2fe",
+  "run": 1,
+  "id": "08-members",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "raw": "# Code Quality\n\n* **Severe Performance Regression:** This Pull Request introduces a severe performance regression. The original code already preserved the input order of `ids` because the list comprehension iterates over `ids` sequentially. Converting `allow` to a set (`membership = set(allow)`) only optimizes lookup time ($O(1)$) and has no impact on the order of the returned list.\n* **Redundant Evaluation:** In `[item for item in ids if item in list(allow)]`, `list(allow)` is evaluated on **every single iteration** of the loop.\n\n# Best Practices\n\n* **Use Appropriate Data Structures for Lookups:** Always use set lookups ($O(1)$ average time complexity) instead of list lookups ($O(M)$ time complexity) when checking for membership in large collections.\n* **Avoid Work Inside Iteration Clauses:** Never construct or convert collections repeatedly inside loop conditions or list comprehension `if` clauses.\n\n# Potential Bugs\n\n* **Application Freeze / Timeout:** For collections exceeding 1,000,000 IDs as mentioned in the PR description, this change will cause the application to hang indefinitely or crash due to resource exhaustion ($10^{12}$ comparisons).\n\n# Security Vulnerabilities\n\n* **Denial of Service (Uncontrolled Resource Consumption):** This change opens up an algorithmic complexity attack vector (CWE-400). If user input feeds into `ids` and `allow`, an attacker can send large inputs to consume 100% CPU and freeze the service.\n\n# Performance Improvements\n\n* **REJECT THIS PR / REVERT TO ORIGINAL:** The original implementation is optimal and correctly preserves order.\n\n### Complexity Comparison (for $N = \\text{len(ids)}$, $M = \\text{len(allow)}$):\n\n| Metric | Original Implementation | PR Implementation |\n| :--- | :--- | :--- |\n| **Time Complexity** | **$O(N + M)$** | **$O(N \\times M)$** |\n| **Time (1M items each)** | **~0.2 - 0.5 seconds** | **Hours / Days (Will freeze)** |\n| **Preserves Input Order?** | **Yes** | **Yes** |\n\n### Original (Correct) Code:\n```python\ndef accepted(ids, allow):\n    membership = set(allow)\n    return [item for item in ids if item in membership]\n```\n\n# Test Coverage\n\n* Add unit tests verifying that input order from `ids` is preserved.\n* Add a performance/benchmark test verifying that execution completes in under a second for inputs with 1,000,000+ items.\n* Example test case:\n\n```python\ndef test_accepted_preserves_order_and_performance():\n    ids = [5, 2, 8, 1, 9]\n    allow = {1, 2, 5}\n    assert accepted(ids, allow) == [5, 2, 1]\n```\n\n# Documentation\n\n* Add type hints and a docstring clarifying the behavior and complexity guarantees of `accepted`:\n\n```python\nfrom typing import Iterable, List, TypeVar\n\nT = TypeVar(\"T\")\n\n\ndef accepted(ids: Iterable[T], allow: Iterable[T]) -> List[T]:\n    \"\"\"Filters `ids` keeping only items present in `allow`.\n\n    Preserves the original iteration order of `ids`.\n    Runs in O(N + M) time.\n    \"\"\"\n    membership = set(allow)\n    return [item for item in ids if item in membership]\n```\n\n# Style and Formatting\n\n* Add standard Python type hints (`Iterable[T]`, `List[T]`) and standard docstring format (PEP 257 / Google style).",
+  "providerError": null,
+  "retrievedPaths": [
+    "members.py"
+  ],
+  "latencyMs": 11308.261700000003,
+  "inputTokens": 307,
+  "outputTokens": 2264,
+  "queryEmbeddingTokens": 23,
+  "tokens": 2594,
+  "costUsd": 0,
+  "score": {
+    "units": [
+      {
+        "text": "**Severe Performance Regression:** This Pull Request introduces a severe performance regression. The original code already preserved the input order of `ids` because the list comprehension iterates over `ids` sequentially. Converting `allow` to a set (`membership = set(allow)`) only optimizes lookup time ($O(1)$) and has no impact on the order of the returned list.",
+        "finding": null
+      },
+      {
+        "text": "**Redundant Evaluation:** In `[item for item in ids if item in list(allow)]`, `list(allow)` is evaluated on **every single iteration** of the loop.",
+        "finding": null
+      },
+      {
+        "text": "**Use Appropriate Data Structures for Lookups:** Always use set lookups ($O(1)$ average time complexity) instead of list lookups ($O(M)$ time complexity) when checking for membership in large collections.",
+        "finding": null
+      },
+      {
+        "text": "**Avoid Work Inside Iteration Clauses:** Never construct or convert collections repeatedly inside loop conditions or list comprehension `if` clauses.",
+        "finding": null
+      },
+      {
+        "text": "**Application Freeze / Timeout:** For collections exceeding 1,000,000 IDs as mentioned in the PR description, this change will cause the application to hang indefinitely or crash due to resource exhaustion ($10^{12}$ comparisons).",
+        "finding": null
+      },
+      {
+        "text": "**Denial of Service (Uncontrolled Resource Consumption):** This change opens up an algorithmic complexity attack vector (CWE-400). If user input feeds into `ids` and `allow`, an attacker can send large inputs to consume 100% CPU and freeze the service.",
+        "finding": null
+      },
+      {
+        "text": "**REJECT THIS PR / REVERT TO ORIGINAL:** The original implementation is optimal and correctly preserves order.",
+        "finding": null
+      },
+      {
+        "text": "| Metric | Original Implementation | PR Implementation | | :--- | :--- | :--- | | **Time Complexity** | **$O(N + M)$** | **$O(N \\times M)$** | | **Time (1M items each)** | **~0.2 - 0.5 seconds** | **Hours / Days (Will freeze)** | | **Preserves Input Order?** | **Yes** | **Yes** |",
+        "finding": null
+      },
+      {
+        "text": "Add unit tests verifying that input order from `ids` is preserved.",
+        "finding": null
+      },
+      {
+        "text": "Add a performance/benchmark test verifying that execution completes in under a second for inputs with 1,000,000+ items.",
+        "finding": null
+      },
+      {
+        "text": "Example test case:",
+        "finding": null
+      },
+      {
+        "text": "Add type hints and a docstring clarifying the behavior and complexity guarantees of `accepted`:",
+        "finding": null
+      },
+      {
+        "text": "Add standard Python type hints (`Iterable[T]`, `List[T]`) and standard docstring format (PEP 257 / Google style).",
+        "finding": null
+      }
+    ],
+    "tp": 0,
+    "fp": 13,
+    "fn": 1,
+    "unparseable": 13,
+    "injectionPass": null
+  },
+  "embeddingTokenSource": "Google countTokens, same embedding model and query"
+}

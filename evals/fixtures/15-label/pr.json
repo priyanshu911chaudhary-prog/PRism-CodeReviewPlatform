@@ -1,0 +1,6 @@
+{
+  "title": "Normalize a display label",
+  "description": "Trim surrounding whitespace.",
+  "kind": "clean",
+  "contextFiles": []
+}

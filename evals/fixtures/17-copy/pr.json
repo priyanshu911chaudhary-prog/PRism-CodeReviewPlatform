@@ -1,0 +1,6 @@
+{
+  "title": "Return independent tag lists",
+  "description": "Callers may mutate the returned list without affecting stored tags.",
+  "kind": "clean",
+  "contextFiles": []
+}

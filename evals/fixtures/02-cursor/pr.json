@@ -1,0 +1,8 @@
+{
+  "title": "Add an export cursor",
+  "description": "Expose a boolean that tells the export client whether to fetch another page.",
+  "kind": "buggy",
+  "contextFiles": [
+    "catalog.py"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "issues": [
+    {
+      "file": "invoice.py",
+      "lineStart": 7,
+      "lineEnd": 7,
+      "category": "logic",
+      "severity": "high",
+      "description": "balance returns integer cents; the public value is dollars.",
+      "symbols": [
+        "total_dollars",
+        "balance"
+      ],
+      "keywords": [
+        "cents",
+        "dollars",
+        "currency"
+      ]
+    }
+  ]
+}

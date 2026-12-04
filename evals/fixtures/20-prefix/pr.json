@@ -1,0 +1,6 @@
+{
+  "title": "Make label matching explicit",
+  "description": "Match the literal prefix, case-sensitively.",
+  "kind": "clean",
+  "contextFiles": []
+}

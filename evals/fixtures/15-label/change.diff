@@ -1,0 +1,7 @@
+diff --git a/label.py b/label.py
+--- a/label.py
++++ b/label.py
+@@ -1,2 +1,2 @@
+ def label(name):
+-    return name
++    return name.strip()

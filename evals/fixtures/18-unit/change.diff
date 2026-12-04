@@ -1,0 +1,9 @@
+diff --git a/unit.py b/unit.py
+--- a/unit.py
++++ b/unit.py
+@@ -1,2 +1,4 @@
++MILLIS_PER_SECOND = 1000
++
+ def millis(seconds):
+-    return seconds * 1000
++    return seconds * MILLIS_PER_SECOND

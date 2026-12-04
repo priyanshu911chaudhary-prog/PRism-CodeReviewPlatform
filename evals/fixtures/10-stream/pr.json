@@ -1,0 +1,6 @@
+{
+  "title": "Read one manifest line",
+  "description": "This helper runs in a long-lived importer and must release acquired handles.",
+  "kind": "buggy",
+  "contextFiles": []
+}

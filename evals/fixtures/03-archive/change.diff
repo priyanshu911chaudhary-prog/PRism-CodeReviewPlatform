@@ -1,0 +1,10 @@
+diff --git a/archive.py b/archive.py
+--- a/archive.py
++++ b/archive.py
+@@ -2,3 +2,6 @@
+ 
+ def title(job):
+     return job.name
++
++def finalize(job):
++    return commit_archive(job).digest

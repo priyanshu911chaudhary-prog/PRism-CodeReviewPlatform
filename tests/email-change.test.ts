@@ -10,6 +10,7 @@ import { startDatabase } from "./helpers/postgres";
 type Message = { to: string; text: string };
 const inbox: Message[] = [];
 let smtp = false;
+let smtpAccount: Awaited<ReturnType<typeof register>>;
 let database: Awaited<ReturnType<typeof startDatabase>>;
 let mailpit: StartedTestContainer;
 let auth: typeof import("../src/lib/auth").auth;
@@ -52,6 +53,7 @@ beforeAll(async () => {
     };
   });
   ({ auth } = await import("../src/lib/auth"));
+  smtpAccount = await register(true);
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -66,7 +68,7 @@ afterAll(async () => {
   }
 });
 
-async function requestChange(verified = false) {
+async function register(verified = false) {
   const email = randomUUID() + "@example.test",
     newEmail = randomUUID() + "@example.test";
   const signup = await auth.api.signUpEmail({
@@ -83,6 +85,10 @@ async function requestChange(verified = false) {
       where: { email },
       data: { emailVerified: true },
     });
+  return { email, newEmail, cookie };
+}
+async function requestChange(account?: Awaited<ReturnType<typeof register>>) {
+  const { email, newEmail, cookie } = account ?? (await register());
   const response = await auth.handler(
     new Request(origin + "/api/auth/change-email", {
       method: "POST",
@@ -131,7 +137,7 @@ test("an expired email-change link leaves the original account untouched", async
 });
 test("Mailpit receives current-address confirmation then new-address verification", async () => {
   smtp = true;
-  const { email, newEmail, read } = await requestChange(true);
+  const { email, newEmail, read } = await requestChange(smtpAccount);
   const api =
     "http://" +
     mailpit.getHost() +
@@ -139,13 +145,19 @@ test("Mailpit receives current-address confirmation then new-address verificatio
     mailpit.getMappedPort(8025) +
     "/api/v1";
   async function message(address: string) {
-    const list = (await (await fetch(api + "/messages")).json()) as {
-      messages: { ID: string; To: { Address: string }[] }[];
-    };
-    const matches = list.messages.filter((m) =>
-      m.To.some((to) => to.Address === address),
+    const matches = await vi.waitFor(
+      async () => {
+        const list = (await (await fetch(api + "/messages")).json()) as {
+          messages: { ID: string; To: { Address: string }[] }[];
+        };
+        const matches = list.messages.filter((m) =>
+          m.To.some((to) => to.Address === address),
+        );
+        expect(matches).toHaveLength(1);
+        return matches;
+      },
+      { interval: 50, timeout: 2500 },
     );
-    expect(matches).toHaveLength(1);
     const body = (await (
       await fetch(api + "/message/" + matches[0].ID)
     ).json()) as { Text: string };

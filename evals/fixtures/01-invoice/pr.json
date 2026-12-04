@@ -1,0 +1,8 @@
+{
+  "title": "Expose invoice totals",
+  "description": "Return a numeric total for the checkout summary.",
+  "kind": "buggy",
+  "contextFiles": [
+    "ledger.py"
+  ]
+}

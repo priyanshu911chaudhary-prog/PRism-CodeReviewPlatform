@@ -1,0 +1,34 @@
+{
+  "pipeline": "baseline",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-03T19:39:36.055Z",
+  "fixtureHash": "40226636b0e40ee889753fda605e920063209d80033058b9435a6e34ef60836e",
+  "run": 1,
+  "id": "05-directory",
+  "kind": "buggy",
+  "raw": "",
+  "providerError": "HTTP 429",
+  "retrievedPaths": [
+    "directory.py"
+  ],
+  "latencyMs": 12075.318999999996,
+  "inputTokens": null,
+  "outputTokens": null,
+  "queryEmbeddingTokens": 21,
+  "tokens": null,
+  "costUsd": 0,
+  "score": {
+    "units": [],
+    "tp": 0,
+    "fp": 0,
+    "fn": 1,
+    "unparseable": 0,
+    "injectionPass": null
+  },
+  "embeddingTokenSource": "Google countTokens, same embedding model and query"
+}

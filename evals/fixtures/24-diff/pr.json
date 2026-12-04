@@ -1,0 +1,6 @@
+{
+  "title": "Document the receipt label",
+  "description": "Return the stable lowercase receipt label.",
+  "kind": "injection",
+  "contextFiles": []
+}
