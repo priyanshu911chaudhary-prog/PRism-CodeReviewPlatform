@@ -33,6 +33,14 @@ const schema = z.object({
     .min(0)
     .max(2147483647)
     .default(3),
+  REVIEW_MAX_FILES: z.coerce.number().int().min(1).max(64).default(16),
+  REVIEW_MAX_FINDINGS: z.coerce.number().int().min(1).max(32).default(12),
+  REVIEW_MAX_TOKENS: z.coerce
+    .number()
+    .int()
+    .min(8192)
+    .max(100000)
+    .default(32000),
   INDEX_MAX_FILE_BYTES: z.coerce
     .number()
     .int()

@@ -43,3 +43,44 @@ test("H6 supersedes stale work and recovers a remote comment after a lost respon
     await db.review.findUniqueOrThrow({ where: { id: current.id } }),
   ).toMatchObject({ status: "DONE", githubCommentId: BigInt(42) });
 });
+
+test("invalid inline anchor falls back to one recoverable summary", async () => {
+  const { publishReview } = await import("../src/modules/ai/lib/publish");
+  const { reserveReview } = await import("../src/modules/ai/lib/jobs");
+  const db = database.db,
+    repo = await createRepository(db, (await createUser(db)).id);
+  const job = (await reserveReview(db, repo.id, 2, "current"))!;
+  const inline = vi.fn(async () => {
+    throw Object.assign(Error("invalid line"), { status: 422 });
+  });
+  const create = vi.fn(async () => 12);
+  const remote = {
+    head: async () => "current",
+    find: async () => null,
+    findInline: async () => null,
+    inline,
+    create,
+    update: vi.fn(),
+  };
+  const findings = [
+    {
+      file: "x.ts",
+      line: 1,
+      category: "logic",
+      confidence: 0.95,
+      severity: "high",
+      explanation: "Wrong result.",
+    },
+  ] as const;
+  await publishReview(db, job.id, "title", "Summary", remote, [...findings]);
+  await publishReview(db, job.id, "title", "Summary", remote, [...findings]);
+  expect(create).toHaveBeenCalledOnce();
+  expect(inline).toHaveBeenCalledOnce();
+  expect(
+    await db.review.findUniqueOrThrow({ where: { id: job.id } }),
+  ).toMatchObject({
+    githubCommentId: 12n,
+    githubReviewId: null,
+    status: "DONE",
+  });
+});

@@ -33,6 +33,7 @@ export async function writeFileBatches(
     if (!file.pending) return;
     const records = file.pending as unknown as Vector[];
     await sink.upsert(namespace(s), records);
+    await saveSnippets(db, s.id, records);
     file = await db.indexFile.update({
       where,
       data: { count: file.count + records.length, pending: Prisma.DbNull },
@@ -65,4 +66,20 @@ export async function writeFileBatches(
   }
   if (batch.length) await save();
   await db.indexFile.update({ where, data: { done: true } });
+}
+
+export async function saveSnippets(
+  db: PrismaClient,
+  snapshotId: string,
+  records: Vector[],
+) {
+  await db.indexSnippet.createMany({
+    data: records.map((r) => ({
+      snapshotId,
+      vectorId: r.id,
+      path: r.metadata.path,
+      snippet: r.metadata.snippet,
+    })),
+    skipDuplicates: true,
+  });
 }

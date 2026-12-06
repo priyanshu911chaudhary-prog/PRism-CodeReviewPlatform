@@ -2,6 +2,10 @@
 
 PRism connects GitHub repositories, indexes code in Pinecone, and posts Gemini-generated pull request reviews through a RabbitMQ worker.
 
+## Review architecture
+
+A signed GitHub delivery reserves quota, creates the revision-specific Review and writes the RabbitMQ outbox intent in one transaction. The worker fetches the pinned PR diff and runs a seven-node LangGraph. It ranks eligible hunks, combines semantic and keyword retrieval from the READY snapshot, and asks five Gemini specialists for structured findings. After checking the changed lines, it submits a GitHub review with inline comments or posts a summary when anchoring fails. Recoverable node outputs live on the Review row. [Pipeline and measurement](docs/ai-pipeline.md) · [Worker operations](docs/queue.md)
+
 ## Verify a clean checkout
 
 Use Node.js 24, npm, and a running Docker engine using Linux containers. On Windows start Docker Desktop first. The first run needs network access for npm packages, Prisma engines, the RabbitMQ, Mailpit and Postgres container images and the build-time Google font.

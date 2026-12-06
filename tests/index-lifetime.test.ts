@@ -265,11 +265,14 @@ test("empty index posts an explicit diff-only note even if the model omits it", 
       description: "",
       diff: "diff",
     }),
-    retrieve: () =>
-      readyContext(db, r.id, async () => {
+    search: async () => ({
+      tokens: 0,
+      capped: false,
+      context: await readyContext(db, r.id, async () => {
         throw Error("Queried a partial index");
       }),
-    generate: async () => "Reviewed.",
+    }),
+    model: async () => ({ text: "[]", input: 1, output: 1 }),
     comments: async () => ({
       head: async () => "rev",
       find: async () => null,
@@ -294,9 +297,9 @@ test("push during indexing survives completion of the earlier intent", async () 
   const worker = handlers(db, {
     index,
     cleanup: vi.fn(),
-    retrieve: vi.fn(),
+    search: vi.fn(),
     fetch: vi.fn(),
-    generate: vi.fn(),
+    model: vi.fn(),
     comments: vi.fn(),
   })["index-repo"];
   await worker.run({ id: r.id });

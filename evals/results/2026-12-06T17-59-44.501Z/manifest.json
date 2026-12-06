@@ -1,0 +1,19 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "runs": 1,
+  "timestamp": "2026-12-06T17-59-44.501Z",
+  "fixtures": [
+    "02-cursor",
+    "07-mean",
+    "12-stock",
+    "15-label",
+    "16-total",
+    "23-comment"
+  ]
+}

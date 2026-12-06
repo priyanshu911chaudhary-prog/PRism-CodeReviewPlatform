@@ -1,0 +1,47 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-06T18:02:15.184Z",
+  "fixtureHash": "5d25f06db8b0d2ebfdc4bf27bce332381c8af94eae9a47a17c55b4941c4e9cef",
+  "run": 1,
+  "id": "02-cursor",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "raw": "Unavailable specialists: security, logic, performance, maintainability.\n\n# Review\n\n- cursor.py:6 (missing test, high): The newly added `has_more` function lacks unit tests to verify its behavior, particularly for the EOF edge case where `next_cursor` returns an empty string rather than `None`.",
+  "providerError": null,
+  "retrievedPaths": [
+    "cursor.py",
+    "catalog.py"
+  ],
+  "latencyMs": 236944.9465,
+  "callLatencyMs": 235083.9631,
+  "retryWaitMs": 12.872699999996257,
+  "inputTokens": 288,
+  "outputTokens": 1235,
+  "queryEmbeddingTokens": 134,
+  "tokens": 1657,
+  "score": {
+    "units": [
+      {
+        "text": "cursor.py:6 (missing test, high): The newly added `has_more` function lacks unit tests to verify its behavior, particularly for the EOF edge case where `next_cursor` returns an empty string rather than `None`.",
+        "finding": {
+          "file": "cursor.py",
+          "line": 6,
+          "category": "missing test"
+        }
+      }
+    ],
+    "tp": 0,
+    "fp": 1,
+    "fn": 1,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

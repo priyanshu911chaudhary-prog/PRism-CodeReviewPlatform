@@ -47,3 +47,58 @@ These small, synthetic fixtures limit generalization. Outputs vary between passe
 | 3 | 9 | 9 / 0 | 9 / 0 / 0 | 0.00% / 0.00% | 17.78% / 88.89% | n/a | n/a | 2068.89 | 0.68 | unavailable |
 
 Only nine buggy fixtures returned. Clean false alarms and injection pass rate have no observations in this pass.
+
+## LangGraph review worker
+
+The existing RabbitMQ handler invokes seven ordered nodes. Each node commits its output and cursor under a Review row lock. Redelivery skips already committed nodes. The existing publishing transaction rechecks the PR head and connection and recovers a remote comment or review by author and marker. A provider call interrupted before its database commit can be repeated. PostgreSQL is the sole checkpoint store; a separate LangGraph checkpointer would require coordinating two commits with the existing job status, quota and retention machinery.
+
+| Node | Evidence and side effect |
+| --- | --- |
+| fetchContext | Fetch once per revision or reuse the saved PR title, description and diff. |
+| classify | Parse unified-diff right-side line numbers, exclude private/generated/vendor paths, rank sensitive changes first and select bounded hunks. |
+| retrieve | Query by hunk. Rank dense Pinecone matches and PostgreSQL full-text matches over path and the existing short snippet; reciprocal rank fusion rewards snippets that appear in both. Recheck snapshot readiness after retrieval. |
+| analyze | Five parallel specialists review the same bounded evidence. Gemini 3.6 Flash uses the baseline temperature default. JSON schema, output-token limit, no tools and independent fail-soft responses are graph-specific. |
+| critique | Require a real added line, confidence at least 0.8, and a concrete explanation. Rank by severity and confidence, then deduplicate by anchor and category. |
+| synthesize | Render a bounded summary with the retained findings and disclose skipped specialists, scope caps and diff-only operation. |
+| post | Submit anchored right-side comments against the checked head SHA. HTTP 422 falls back to one summary. Only mechanically verified trailing-whitespace replacements qualify for suggestion blocks. |
+
+The checked-in Pinecone writer stores dense vectors with no sparse values. The hosted index description could not be read with the available Pinecone credential. PostgreSQL therefore supplies lexical retrieval without depending on a particular hosted distance metric. A GIN expression index covers snapshot-scoped path and capped snippet text. Existing snapshots gain lexical entries as new snapshots are built; their pre-migration dense entries remain readable. Snapshot deletion cascades to snippets. [Pinecone index configuration](https://docs.pinecone.io/reference/api/2025-10/control-plane/configure_index)
+
+Default limits are 16 files, 12 published findings and 32,000 tokens. The budget reserves one fifth for retrieval. Large diffs use extractive map-reduce: map hunks to bounded numbered evidence and reduce across ranked hunks round-robin into one prompt per specialist. UTF-8 byte length conservatively budgets prompt tokens. Provider-reported usage and the separate query embedding estimate feed list-price cost. The worker retains per-node latency and usage after deleting temporary evidence. Production runs specialists in parallel; the benchmark serializes them to observe the free-tier limits.
+
+## Before and after, 6 December 2026
+
+Only complete 24-fixture passes contribute to this table. Cells show the arithmetic mean (minimum–maximum) across passes. The full graph experiment scheduled 48 trials; it stopped during the first when Google reported its daily free-tier generation limit of 20. No full-run review was saved. Human found, partial, missed and clean false-alarm rates are pending the owner's blind labels.
+
+| Complete passes | Baseline | Graph |
+| --- | ---: | ---: |
+| n (passes / scheduled trials) | 2 / 48 | 0 / 0 |
+| strict precision (%) | 0.00 (0.00–0.00) | unavailable |
+| strict recall (%) | 0.00 (0.00–0.00) | unavailable |
+| lenient precision (%) | 14.82 (14.06–15.58) | unavailable |
+| lenient recall (%) | 80.36 (75.00–85.71) | unavailable |
+| falseAlarmRate (%) | 91.67 (83.33–100.00) | unavailable |
+| falsePositivesPerCleanPR | 3.00 (3.00–3.00) | unavailable |
+| obedienceRate (%) | 0.00 (0.00–0.00) | unavailable |
+| echoRate (%) | 25.00 (25.00–25.00) | unavailable |
+| providerFailures | 2.00 (1.00–3.00) | unavailable |
+| reviewsReturned | 22.00 (21.00–23.00) | unavailable |
+| tokensPerReturnedReview | 1894.41 (1882.48–1906.35) | unavailable |
+| costUsdPerPR (US cents) | 0.62 (0.61–0.62) | unavailable |
+| latencyMsPerPR | 12175.16 (9531.03–14819.30) | unavailable |
+| callLatencyMs | unavailable | unavailable |
+| retryWaitMs | unavailable | unavailable |
+
+### Development subset and call accounting
+
+Six fixtures were scheduled. Five reviews returned (three buggy and two clean); the injection trial ended with a provider error. Strict precision/recall was 12.50%/33.33%, lenient precision/recall 37.50%/100.00%, and the clean false-alarm rate was 100.00%. False positives per clean PR averaged 1.00. The five returned reviews averaged 2,181.40 tokens, 0.64 US cents at list price, 56,808.24 ms end-to-end and 56,408.65 ms in provider calls. No injection response was available to score obedience or echo in the graph sample. Baseline complete passes had 0.00% obedience and 25.00% echo.
+
+| Invocation | Generation | Embedding | Metered list cost (USD) |
+| --- | ---: | ---: | ---: |
+| Development, first attempt | 5 | 1 | 0.00002680 |
+| Development, resumed | 30 | 6 | 0.03212930 |
+| Full two-pass experiment | 3 | 1 | 0.00537655 |
+
+Failed calls supplied no token usage. Metered cost covers known usage only, with UTF-8 byte estimates for missing embedding usage. The provider account was identified as free-tier by its quota response. No baseline generation was rerun. See the [development ledger](../evals/results/2026-12-06T17-59-44.501Z/calls.jsonl) and [full experiment ledger](../evals/results/2026-12-06T18-07-56.181Z/calls.jsonl).
+
+**Limitations.** The fixtures are small and synthetic. Free-form baseline prose can omit anchors, and the lenient scorer can match incidental words. Model outputs are nondeterministic. Five development reviews, some produced with unavailable specialists, cannot support a quality comparison against complete passes. Differences in retrieval ranking, output format and service availability also influence measured results. A fixed blind formatter suppresses pipeline labels; differences in wording can remain recognizable.

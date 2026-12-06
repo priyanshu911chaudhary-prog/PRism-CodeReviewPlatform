@@ -89,11 +89,28 @@ vi.mock("@/lib/pinecone", () => ({
     }),
   },
 }));
-vi.mock("@/env", () => ({
-  env: {
-    GOOGLE_GENERATIVE_AI_API_KEY: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
-  },
-}));
+let lastGeneration = 0;
+let ledger = "",
+  exhausted: unknown,
+  trialProviderError: unknown;
+function logCall(
+  method: string,
+  input: number | null,
+  output: number | null,
+  status: number,
+) {
+  if (ledger)
+    appendFileSync(
+      ledger,
+      JSON.stringify({
+        date: new Date().toISOString(),
+        method,
+        input,
+        output,
+        status,
+      }) + "\n",
+    );
+}
 vi.mock("ai", async (importOriginal) => {
   const ai = await importOriginal<typeof import("ai")>();
   return {
@@ -105,12 +122,38 @@ vi.mock("ai", async (importOriginal) => {
         options.temperature !== undefined
       )
         throw Error("Baseline generator configuration changed");
-      const result = await ai.generateText({
-        ...options,
-        model: timedModel(options.model, "doGenerate"),
-      });
-      input = result.totalUsage.inputTokens ?? null;
-      output = result.totalUsage.outputTokens ?? null;
+      if (exhausted) throw exhausted;
+      if (process.env.EVAL_PIPELINE === "graph") {
+        // The development run reported a five-requests-per-minute free-tier quota.
+        const wait = Math.max(0, 12500 - (Date.now() - lastGeneration));
+        await new Promise((resolve) => setTimeout(resolve, wait));
+        timing.retryWaitMs += wait;
+        lastGeneration = Date.now();
+        failedAt.delete("doGenerate");
+      }
+      const result = await ai
+        .generateText({
+          ...options,
+          model: timedModel(options.model, "doGenerate"),
+        })
+        .catch((e) => {
+          trialProviderError = e;
+          logCall("generate", null, null, e.statusCode ?? 0);
+          if (
+            e.statusCode === 429 &&
+            /perday|daily/i.test(e.responseBody ?? "")
+          )
+            exhausted = e;
+          throw e;
+        });
+      logCall(
+        "generate",
+        result.totalUsage.inputTokens ?? null,
+        result.totalUsage.outputTokens ?? null,
+        200,
+      );
+      input = (input ?? 0) + (result.totalUsage.inputTokens ?? 0);
+      output = (output ?? 0) + (result.totalUsage.outputTokens ?? 0);
       modelVersion = result.response.modelId;
       return result;
     },
@@ -121,7 +164,18 @@ vi.mock("ai", async (importOriginal) => {
         ...options,
         model: timedModel(options.model, "doEmbed"),
       });
-      const n = result.usage.tokens;
+      const n =
+        result.usage.tokens > 0
+          ? result.usage.tokens
+          : process.env.EVAL_PIPELINE === "graph"
+            ? Buffer.byteLength(String(options.value))
+            : result.usage.tokens;
+      logCall(
+        "embed",
+        n > 0 ? n : Buffer.byteLength(String(options.value)),
+        0,
+        200,
+      );
       embeddingTokens =
         embeddingTokens !== null && Number.isFinite(n) && n > 0
           ? embeddingTokens + n
@@ -148,7 +202,7 @@ function save(path: string, value: unknown, immutable = false) {
   }
 }
 test("live production single-prompt baseline", async () => {
-  const { providers } = await import("../src/worker/providers");
+  const { baseline } = await import("./single-prompt");
   const { generateEmbedding } = await import("../src/modules/ai/lib/rag");
   if (process.env.EVAL_ONLY_RUN)
     throw Error("Run one sequential benchmark process");
@@ -206,8 +260,10 @@ test("live production single-prompt baseline", async () => {
     throw Error(
       "This benchmark uses the confirmed free tier. Configure applicable rates before using a paid account.",
     );
+  const graph = process.env.EVAL_PIPELINE === "graph";
+  const selected = (process.env.EVAL_FIXTURES ?? ids.join(",")).split(",");
   const common = {
-    pipeline: "baseline",
+    pipeline: graph ? "graph" : "baseline",
     model: reviewModel,
     temperature,
     temperatureSource: "provider default; omitted by production",
@@ -215,7 +271,13 @@ test("live production single-prompt baseline", async () => {
     fixtureSetHash: fixtureHash,
     billingTier: tier,
   };
-  const manifest = { ...common, runs, timestamp };
+  const manifest = {
+    ...common,
+    runs,
+    timestamp,
+    ...(graph || selected.length !== ids.length ? { fixtures: selected } : {}),
+  };
+  ledger = join(dir, "calls.jsonl");
   if (
     process.env.EVAL_RESUME &&
     JSON.stringify(JSON.parse(read(join(dir, "manifest.json")))) !==
@@ -228,6 +290,7 @@ test("live production single-prompt baseline", async () => {
   for (let run = 1; run <= runs; run++) {
     for (const fixture of fixtures) {
       const { id, files, diff, pr, truth, fixtureHash: sha } = fixture;
+      if (!selected.includes(id)) continue;
       const path = join(dir, "run-" + run + "-" + id + ".json");
       if (existsSync(path)) {
         continue;
@@ -235,7 +298,18 @@ test("live production single-prompt baseline", async () => {
       const ns = id + ":ready";
       const cache = join(dir, "index-" + id + ".json");
       if (!index.has(ns)) {
-        if (existsSync(cache)) index.set(ns, JSON.parse(read(cache)).records);
+        const archived = join(
+          "evals/results/2026-12-03T19-25-49.206Z",
+          "index-" + id + ".json",
+        );
+        if (
+          graph &&
+          existsSync(archived) &&
+          JSON.parse(read(archived)).fixtureHash === sha
+        )
+          index.set(ns, JSON.parse(read(archived)).records);
+        else if (existsSync(cache))
+          index.set(ns, JSON.parse(read(cache)).records);
         else {
           embeddingTokens = 0;
           const records: RecordValue[] = [];
@@ -279,39 +353,78 @@ test("live production single-prompt baseline", async () => {
           count: async () => 1,
         },
       } as unknown as PrismaClient;
-      const api = providers(db);
+      const api = baseline(db);
       input = null;
       output = null;
       embeddingTokens = 0;
       modelVersion = undefined;
+      trialProviderError = undefined;
       retrievedPaths = [];
       timing = { callLatencyMs: 0, retryWaitMs: 0 };
       failedAt.clear();
       const date = new Date().toISOString(),
         start = performance.now();
-      const context = await api.retrieve(
-        {
-          id,
-          githubId: BigInt(1),
-          owner: "fixture",
-          name: id,
-          fullName: "fixture/" + id,
-          userId: "fixture",
-        },
-        pr.title,
-        pr.description,
-      );
-      if (context === null) throw Error("Fixture snapshot unavailable");
       let raw = "",
         providerError: string | null = null;
       try {
-        raw = await api.generate(pr.title, pr.description, diff, context);
+        if (graph) {
+          const { graphFixture } = await import("./graph-fixture");
+          const r = await graphFixture(pr, diff, async (query) => {
+            const vector = await generateEmbedding(query);
+            const terms = new Set(
+              query
+                .toLowerCase()
+                .match(/[a-z_][a-z0-9_]{2,}/g)
+                ?.slice(0, 20),
+            );
+            const ranked = (index.get(ns) ?? []).map((v) => ({
+              path: v.metadata.path,
+              snippet: v.metadata.snippet,
+              cosine: cosineSimilarity(v.values, vector),
+              words: [
+                ...new Set(
+                  (v.metadata.path + " " + v.metadata.snippet)
+                    .toLowerCase()
+                    .match(/\w+/g),
+                ),
+              ].filter((t) => terms.has(t)).length,
+            }));
+            const semantic = [...ranked]
+                .sort((a, b) => b.cosine - a.cosine)
+                .slice(0, 5),
+              keyword = ranked
+                .filter((v) => v.words)
+                .sort((a, b) => b.words - a.words)
+                .slice(0, 5);
+            retrievedPaths.push(...semantic.map((v) => v.path));
+            return { semantic, keyword, tokens: Buffer.byteLength(query) };
+          });
+          raw = r.raw;
+          embeddingTokens ??= r.embeddingTokens;
+        } else {
+          const context = await api.retrieve({ id }, pr.title, pr.description);
+          if (context === null) throw Error("Fixture snapshot unavailable");
+          raw = await api.generate(pr.title, pr.description, diff, context);
+        }
       } catch (error) {
-        const last = (error as { lastError?: unknown }).lastError ?? error;
+        const last =
+          exhausted ??
+          trialProviderError ??
+          (error as { lastError?: unknown }).lastError ??
+          error;
         const status = (last as { statusCode?: number }).statusCode;
         // Keep exhausted service failures in the denominator, and never serialize credentials.
-        if (status !== 503 && status !== 504 && status !== 429) throw error;
-        providerError = "HTTP " + status;
+        if (
+          status !== 503 &&
+          status !== 504 &&
+          status !== 429 &&
+          !(
+            error instanceof Error &&
+            error.message === "All review specialists failed"
+          )
+        )
+          throw error;
+        providerError = status ? "HTTP " + status : "All outputs invalid";
         if (status === 429) {
           const response = (last as { responseBody?: string }).responseBody;
           const details = response
@@ -383,6 +496,22 @@ test("live production single-prompt baseline", async () => {
         score: score(raw, truth),
       };
       save(path, row);
+      if (exhausted) {
+        appendFileSync(
+          join(dir, "interruptions.jsonl"),
+          JSON.stringify({
+            date: new Date().toISOString(),
+            run,
+            id,
+            status: 429,
+            reason: "daily quota after partial specialist success",
+          }) + "\n",
+        );
+        await report(dir);
+        throw Error(
+          "Daily provider quota reached; partial specialist result saved",
+        );
+      }
 
       console.info("Saved", run, id);
     }
