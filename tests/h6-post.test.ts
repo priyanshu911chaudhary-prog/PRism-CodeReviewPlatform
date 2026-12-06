@@ -79,7 +79,7 @@ test("invalid inline anchor falls back to one recoverable summary", async () => 
   expect(
     await db.review.findUniqueOrThrow({ where: { id: job.id } }),
   ).toMatchObject({
-    githubCommentId: 12n,
+    githubCommentId: BigInt(12),
     githubReviewId: null,
     status: "DONE",
   });
