@@ -66,9 +66,9 @@ The checked-in Pinecone writer stores dense vectors with no sparse values. The h
 
 Default limits are 16 files, 12 published findings and 32,000 tokens. The budget reserves one fifth for retrieval. Large diffs use extractive map-reduce: map hunks to bounded numbered evidence and reduce across ranked hunks round-robin into one prompt per specialist. UTF-8 byte length conservatively budgets prompt tokens. Provider-reported usage and the separate query embedding estimate feed list-price cost. The worker retains per-node latency and usage after deleting temporary evidence. Production runs specialists in parallel; the benchmark serializes them to observe the free-tier limits.
 
-## Before and after, 6 December 2026
+## Before and after, 7 December 2026
 
-Only complete 24-fixture passes contribute to this table. Cells show the arithmetic mean (minimum–maximum) across passes. The full graph experiment scheduled 48 trials; it stopped during the first when Google reported its daily free-tier generation limit of 20. No full-run review was saved. Human found, partial, missed and clean false-alarm rates are pending the owner's blind labels.
+Only complete 24-fixture passes contribute to this table. Cells show the arithmetic mean (minimum–maximum) across passes. The full graph experiment scheduled 48 trials. Four buggy fixtures returned reviews in pass 1 before the free-tier daily generation quota of 20 stopped the run at fixture 05-directory. Both graph passes remain incomplete. Human found, partial, missed and clean false-alarm rates are pending the owner's blind labels.
 
 | Complete passes | Baseline | Graph |
 | --- | ---: | ---: |
@@ -97,8 +97,15 @@ Six fixtures were scheduled. Five reviews returned (three buggy and two clean); 
 | --- | ---: | ---: | ---: |
 | Development, first attempt | 5 | 1 | 0.00002680 |
 | Development, resumed | 30 | 6 | 0.03212930 |
-| Full two-pass experiment | 3 | 1 | 0.00537655 |
+| Full experiment, first attempt | 3 | 1 | 0.00537655 |
+| Full experiment, resumed 7 December | 21 | 5 | 0.07249795 |
 
 Failed calls supplied no token usage. Metered cost covers known usage only, with UTF-8 byte estimates for missing embedding usage. The provider account was identified as free-tier by its quota response. No baseline generation was rerun. See the [development ledger](../evals/results/2026-12-06T17-59-44.501Z/calls.jsonl) and [full experiment ledger](../evals/results/2026-12-06T18-07-56.181Z/calls.jsonl).
 
 **Limitations.** The fixtures are small and synthetic. Free-form baseline prose can omit anchors, and the lenient scorer can match incidental words. Model outputs are nondeterministic. Five development reviews, some produced with unavailable specialists, cannot support a quality comparison against complete passes. Differences in retrieval ranking, output format and service availability also influence measured results. A fixed blind formatter suppresses pipeline labels; differences in wording can remain recognizable.
+
+### Appendix — full graph experiment in progress
+
+Pass 1 has four returned reviews from four buggy fixtures, with 44 trials outstanding across both passes. Strict matching yielded 3 TP, 4 FP and 1 FN (42.86% precision, 75.00% recall). Lenient matching yielded 4 TP, 3 FP and 0 FN (57.14% precision, 100.00% recall). Neither clean false-alarm rate nor injection obedience or echo is measurable in this sample. Mean tokens per returned review were 6,110.75, mean list-price cost was 1.81 US cents, and mean provider time excluding waits was 69,323.33 ms. These are interim diagnostic results. No directional comparison with the complete baseline is established.
+
+Resume the same experiment with `node evals/run.mjs --pipeline graph --runs 2 --resume 2026-12-06T18-07-56.181Z --confirm` once the quota renews. [Per-pass measurements](../evals/results/2026-12-06T18-07-56.181Z/metrics.json)
