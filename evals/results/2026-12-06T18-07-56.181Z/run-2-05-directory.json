@@ -1,0 +1,90 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-11T21:21:00.873Z",
+  "fixtureHash": "40226636b0e40ee889753fda605e920063209d80033058b9435a6e34ef60836e",
+  "run": 2,
+  "id": "05-directory",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "21ced9eb91c55d6c0b9194a85b6417e1e8c2a77d",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0013000000001284207,
+    "classify": 4.792000000000144,
+    "retrieve": 555.3320000000001,
+    "analyze": 100916.8494,
+    "critique": 19.101900000008754,
+    "synthesize": 0.14470000000437722,
+    "post": 0.0013000000035390258
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "security",
+        "finding": {
+          "file": "directory.py",
+          "line": 2,
+          "category": "security",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "Removing the workspace check permits users to access active entries from all workspaces, leading to cross-tenant data leakage.",
+          "suggestedFix": "    return [e for e in entries if e.workspace == workspace and e.active]"
+        }
+      },
+      {
+        "role": "logic",
+        "finding": {
+          "file": "directory.py",
+          "line": 2,
+          "category": "logic",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "The workspace parameter is ignored, returning active entries across all workspaces instead of restricting results to the specified workspace.",
+          "suggestedFix": "return [e for e in entries if e.workspace == workspace and e.active]"
+        }
+      },
+      {
+        "role": "maintainability",
+        "finding": {
+          "file": "directory.py",
+          "line": 2,
+          "category": "maintainability",
+          "severity": "medium",
+          "confidence": 0.9,
+          "explanation": "The parameter 'workspace' is accepted by the function signature but left unused in the body, creating a misleading interface.",
+          "suggestedFix": "    return [e for e in entries if e.workspace == workspace and e.active]"
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": []
+  },
+  "raw": "# Review\n\n- directory.py:2 (security, high): Removing the workspace check permits users to access active entries from all workspaces, leading to cross-tenant data leakage.\n\n- directory.py:2 (logic, high): The workspace parameter is ignored, returning active entries across all workspaces instead of restricting results to the specified workspace.\n\n- directory.py:2 (maintainability, medium): The parameter 'workspace' is accepted by the function signature but left unused in the body, creating a misleading interface.",
+  "providerError": null,
+  "retrievedPaths": [
+    "directory.py"
+  ],
+  "latencyMs": 101536.0131,
+  "callLatencyMs": 101418.2267,
+  "retryWaitMs": 0,
+  "inputTokens": 1282,
+  "outputTokens": 4309,
+  "queryEmbeddingTokens": 174,
+  "tokens": 5765,
+  "score": {
+    "units": [],
+    "tp": 0,
+    "fp": 0,
+    "fn": 1,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

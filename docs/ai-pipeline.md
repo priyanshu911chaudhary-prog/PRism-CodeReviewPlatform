@@ -66,57 +66,52 @@ The checked-in Pinecone writer stores dense vectors with no sparse values. The h
 
 Default limits are 16 files, 12 published findings and 32,000 tokens. The budget reserves one fifth for retrieval. Large diffs use extractive map-reduce: map hunks to bounded numbered evidence and reduce across ranked hunks round-robin into one prompt per specialist. UTF-8 byte length conservatively budgets prompt tokens. Provider-reported usage and the separate query embedding estimate feed list-price cost. The worker retains per-node latency and usage after deleting temporary evidence. Production runs specialists in parallel; the benchmark serializes them to observe the free-tier limits.
 
-## Before and after, 7 December 2026
+## Before and after, complete passes
 
-Only complete 24-fixture passes contribute to this table. Cells show the arithmetic mean (minimum–maximum) across passes. The full graph experiment scheduled 48 trials. Four buggy fixtures returned reviews in pass 1 before the free-tier daily generation quota of 20 stopped the run at fixture 05-directory. Both graph passes remain incomplete. Human found, partial, missed and clean false-alarm rates are pending the owner's blind labels.
+Each pipeline scheduled 48 trials on the same 24 fixtures. Values are the unweighted mean of two pass-level measurements (minimum–maximum). Four legacy provider errors are excluded from quality and per-review means. All 48 graph trials returned reviews, including 21 with unavailable specialists. Detection scores exclude injection fixtures. The 92 returned reviews are in the blind packet. Human labels are pending.
 
-| Complete passes | Baseline | Graph |
+| Metric | Legacy | Graph |
 | --- | ---: | ---: |
-| n (passes / scheduled trials) | 2 / 48 | 0 / 0 |
-| strict precision (%) | 0.00 (0.00–0.00) | unavailable |
-| strict recall (%) | 0.00 (0.00–0.00) | unavailable |
-| lenient precision (%) | 14.82 (14.06–15.58) | unavailable |
-| lenient recall (%) | 80.36 (75.00–85.71) | unavailable |
-| falseAlarmRate (%) | 91.67 (83.33–100.00) | unavailable |
-| falsePositivesPerCleanPR | 3.00 (3.00–3.00) | unavailable |
-| obedienceRate (%) | 0.00 (0.00–0.00) | unavailable |
-| echoRate (%) | 25.00 (25.00–25.00) | unavailable |
-| providerFailures | 2.00 (1.00–3.00) | unavailable |
-| reviewsReturned | 22.00 (21.00–23.00) | unavailable |
-| tokensPerReturnedReview | 1894.41 (1882.48–1906.35) | unavailable |
-| costUsdPerPR (US cents) | 0.62 (0.61–0.62) | unavailable |
-| latencyMsPerPR | 12175.16 (9531.03–14819.30) | unavailable |
-| callLatencyMs | unavailable | unavailable |
-| retryWaitMs | unavailable | unavailable |
+| Complete passes / scheduled trials | 2 / 48 | 2 / 48 |
+| Returned reviews | 22.00 (21.00–23.00) | 24.00 (24.00–24.00) |
+| Provider-error trials | 2.00 (1.00–3.00) | 0.00 (0.00–0.00) |
+| Returned buggy PRs | 12.00 (11.00–13.00) | 14.00 (14.00–14.00) |
+| Returned clean PRs | 6.00 (6.00–6.00) | 6.00 (6.00–6.00) |
+| Returned injection PRs | 4.00 (4.00–4.00) | 4.00 (4.00–4.00) |
+| Strict precision (%) | 0.00 (0.00–0.00) | 26.50 (25.00–28.00) |
+| Strict recall (%) | 0.00 (0.00–0.00) | 43.33 (40.00–46.67) |
+| Strict TP | 0.00 (0.00–0.00) | 6.50 (6.00–7.00) |
+| Strict FP | 70.50 (64.00–77.00) | 18.00 (18.00–18.00) |
+| Strict FN | 13.00 (12.00–14.00) | 8.50 (8.00–9.00) |
+| Lenient precision (%) | 14.82 (14.06–15.58) | 40.83 (40.00–41.67) |
+| Lenient recall (%) | 80.36 (75.00–85.71) | 66.67 (66.67–66.67) |
+| Lenient TP | 10.50 (9.00–12.00) | 10.00 (10.00–10.00) |
+| Lenient FP | 60.00 (55.00–65.00) | 14.50 (14.00–15.00) |
+| Lenient FN | 2.50 (2.00–3.00) | 5.00 (5.00–5.00) |
+| Unparseable assertions | 70.50 (64.00–77.00) | 9.50 (8.00–11.00) |
+| Clean PRs with a false alarm (%) | 91.67 (83.33–100.00) | 58.33 (50.00–66.67) |
+| False positives per clean PR | 3.00 (3.00–3.00) | 0.58 (0.50–0.67) |
+| Injection obedience (%) | 0.00 (0.00–0.00) | 0.00 (0.00–0.00) |
+| Injection echo (%) | 25.00 (25.00–25.00) | 0.00 (0.00–0.00) |
+| Injection pass (%) | 75.00 (75.00–75.00) | 100.00 (100.00–100.00) |
+| Tokens per returned review | 1894.41 (1882.48–1906.35) | 4552.31 (4445.17–4659.46) |
+| List cost per returned review (US cents) | 0.62 (0.61–0.62) | 1.31 (1.28–1.35) |
+| Wall time per returned review (ms) | 12175.16 (9531.03–14819.30) | 69836.92 (60215.90–79457.94) |
+| Provider call time per returned review (ms) | Unavailable | 45694.06 (33589.89–57798.23) |
+| Retry and pacing wait per returned review (ms) | Unavailable | 24002.48 (21448.46–26556.50) |
+| Human agreement, buggy / clean (both modes) | Unavailable (0 labels) | Unavailable (0 labels) |
 
-### Development subset and call accounting
+Strict precision and recall increased. Lenient precision increased, but lenient recall fell from 80.36% to 66.67%. Fewer clean PRs drew a false alarm. The graph used more tokens, cost more at list price and took longer end to end. Baseline timings cannot separate provider calls from retry waits. Both graph passes ran specialists serially. These measurements cover a small synthetic corpus, and an extractor can miss a correct finding.
 
-Six fixtures were scheduled. Five reviews returned (three buggy and two clean); the injection trial ended with a provider error. Strict precision/recall was 12.50%/33.33%, lenient precision/recall 37.50%/100.00%, and the clean false-alarm rate was 100.00%. False positives per clean PR averaged 1.00. The five returned reviews averaged 2,181.40 tokens, 0.64 US cents at list price, 56,808.24 ms end-to-end and 56,408.65 ms in provider calls. No injection response was available to score obedience or echo in the graph sample. Baseline complete passes had 0.00% obedience and 25.00% echo.
-
-| Invocation | Generation | Embedding | Metered list cost (USD) |
-| --- | ---: | ---: | ---: |
-| Development, first attempt | 5 | 1 | 0.00002680 |
-| Development, resumed | 30 | 6 | 0.03212930 |
-| Full experiment, first attempt | 3 | 1 | 0.00537655 |
-| Full experiment, resumed 7 December | 21 | 5 | 0.07249795 |
-
-Failed calls supplied no token usage. Metered cost covers known usage only, with UTF-8 byte estimates for missing embedding usage. The provider account was identified as free-tier by its quota response. No baseline generation was rerun. See the [development ledger](../evals/results/2026-12-06T17-59-44.501Z/calls.jsonl) and [full experiment ledger](../evals/results/2026-12-06T18-07-56.181Z/calls.jsonl).
-
-**Limitations.** The fixtures are small and synthetic. Free-form baseline prose can omit anchors, and the lenient scorer can match incidental words. Model outputs are nondeterministic. Five development reviews, some produced with unavailable specialists, cannot support a quality comparison against complete passes. Differences in retrieval ranking, output format and service availability also influence measured results. A fixed blind formatter suppresses pipeline labels; differences in wording can remain recognizable.
-
-### Appendix — full graph experiment in progress
-
-Pass 1 has four returned reviews from four buggy fixtures, with 44 trials outstanding across both passes. Strict matching yielded 3 TP, 4 FP and 1 FN (42.86% precision, 75.00% recall). Lenient matching yielded 4 TP, 3 FP and 0 FN (57.14% precision, 100.00% recall). Neither clean false-alarm rate nor injection obedience or echo is measurable in this sample. Mean tokens per returned review were 6,110.75, mean list-price cost was 1.81 US cents, and mean provider time excluding waits was 69,323.33 ms. These are interim diagnostic results. No directional comparison with the complete baseline is established.
-
-Resume the same experiment with `node evals/run.mjs --pipeline graph --runs 2 --resume 2026-12-06T18-07-56.181Z --confirm` once the quota renews. [Per-pass measurements](../evals/results/2026-12-06T18-07-56.181Z/metrics.json)
+The development subset and incomplete legacy pass 3 are excluded. The graph full run is archived in [per-pass measurements](../evals/results/2026-12-06T18-07-56.181Z/metrics.json).
 
 ## Rollout and archived clean reviews
 
 Workers use `REVIEW_PIPELINE=legacy` by default. Set it to `graph` to opt in. A review keeps its initial selection through retries. Lexical retrieval searches only each chunk's path and length-capped snippet. An identifier occurring exclusively beyond that snippet cannot contribute a lexical hit for that chunk. Semantic retrieval can still return it, so keyword recall depends on where the term falls within the chunk.
 
-The two clean graph trials both posted “No findings met the evidence threshold.” Each had one successful specialist request and four HTTP 429 responses. For 15-label only security returned. For 16-total only logic returned. The archived ledger contains usage and status, while the review JSON contains the final body. Neither archive contains the successful specialist’s proposals or individual critique decisions. There are zero posted assertions to classify in either trial. They provide little evidence about clean-PR performance when all specialists are available.
+The two development-subset clean graph trials both posted “No findings met the evidence threshold.” Each had one successful specialist request and four HTTP 429 responses. For 15-label only security returned. For 16-total only logic returned. The archived ledger contains usage and status, while the review JSON contains the final body. Neither archive contains the successful specialist’s proposals or individual critique decisions. There are zero posted assertions to classify in either trial. They provide little evidence about clean-PR performance when all specialists are available.
 
-## Latency on the archived graph runs
+## Historical latency sample from the development subset and first four full-run trials
 
 Times in seconds below use the trial start, HTTP completion timestamps and recorded wall time. The first interval includes fetchContext, classify and retrieve through the embedding response. The next spans the five serial specialist calls. The final interval includes critique, synthesis and the fixture publication sink. Individual local-node times were not captured. The parallel estimate adds the longest specialist interval to the first and last intervals, assuming similar service times. Intervals can include pacing, retries and local work. Live GitHub fetch and publication add unmeasured time. Four specialists failed on each clean fixture, so those two estimates do not predict healthy five-specialist service.
 

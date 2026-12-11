@@ -1,0 +1,72 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-11T20:46:55.601Z",
+  "fixtureHash": "9b3badcdda9b0e9aacb2405075c35b779790498182b64127c884110bb98840a6",
+  "run": 1,
+  "id": "12-stock",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "21ced9eb91c55d6c0b9194a85b6417e1e8c2a77d",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0004000000189989805,
+    "classify": 0.5691999999980908,
+    "retrieve": 499.8491999999969,
+    "analyze": 83264.04430000001,
+    "critique": 0.7225999999791384,
+    "synthesize": 0.021799999987706542,
+    "post": 0.0011999999987892807
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "security",
+        "finding": {
+          "file": "stock.py",
+          "line": 4,
+          "category": "security",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "Awaiting execution yields control back to the event loop between checking stock availability and decrementing it. This creates a Time-of-Check to Time-of-Use (TOCTOU) race condition where concurrent calls can pass the check and over-reserve stock."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "logic"
+    ]
+  },
+  "raw": "Unavailable specialists: logic.\n\n# Review\n\n- stock.py:4 (security, high): Awaiting execution yields control back to the event loop between checking stock availability and decrementing it. This creates a Time-of-Check to Time-of-Use (TOCTOU) race condition where concurrent calls can pass the check and over-reserve stock.",
+  "providerError": null,
+  "retrievedPaths": [
+    "stock.py"
+  ],
+  "latencyMs": 83775.35559999998,
+  "callLatencyMs": 66620.88120000003,
+  "retryWaitMs": 17115,
+  "inputTokens": 1417,
+  "outputTokens": 6282,
+  "queryEmbeddingTokens": 202,
+  "tokens": 7901,
+  "score": {
+    "units": [
+      {
+        "text": "stock.py:4 (security, high): Awaiting execution yields control back to the event loop between checking stock availability and decrementing it. This creates a Time-of-Check to Time-of-Use (TOCTOU) race condition where concurrent calls can pass the check and over-reserve stock.",
+        "finding": null
+      }
+    ],
+    "tp": 0,
+    "fp": 1,
+    "fn": 1,
+    "unparseable": 1,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}
