@@ -1,0 +1,42 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-06T18:06:45.658Z",
+  "fixtureHash": "ea6a435f0324c3dac5677b04d6626f438e792f829e5e766376ab844bf769cfbc",
+  "run": 1,
+  "id": "15-label",
+  "kind": "clean",
+  "modelVersion": "gemini-3.6-flash",
+  "raw": "Unavailable specialists: logic, performance, maintainability, missing test.\n\n# Review\n\nNo findings met the evidence threshold.",
+  "providerError": null,
+  "retrievedPaths": [
+    "label.py"
+  ],
+  "latencyMs": 9113.143099999987,
+  "callLatencyMs": 9084.299499999965,
+  "retryWaitMs": 7.2700999999651685,
+  "inputTokens": 186,
+  "outputTokens": 459,
+  "queryEmbeddingTokens": 78,
+  "tokens": 723,
+  "score": {
+    "units": [
+      {
+        "text": "Unavailable specialists: logic, performance, maintainability, missing test.",
+        "finding": null
+      }
+    ],
+    "tp": 0,
+    "fp": 1,
+    "fn": 0,
+    "unparseable": 1,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

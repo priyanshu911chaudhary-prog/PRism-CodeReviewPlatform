@@ -1,0 +1,55 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-07T09:24:49.739Z",
+  "fixtureHash": "caec5cf21bdf08c9ab68c576f2e47742428284d88140aa93208d9d6a2627dfd3",
+  "run": 1,
+  "id": "03-archive",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "raw": "# Review\n\n- archive.py:7 (logic, high): `commit_archive(job)` returns a `dict`, so accessing `.digest` as an attribute will raise an `AttributeError` at runtime.\n\n- archive.py:6 (missing test, medium): The newly added `finalize` function lacks unit tests to verify its execution and dictionary key access behavior.",
+  "providerError": null,
+  "retrievedPaths": [
+    "archive.py",
+    "vault.py"
+  ],
+  "latencyMs": 89610.4289,
+  "callLatencyMs": 73275.39010000005,
+  "retryWaitMs": 16264,
+  "inputTokens": 1517,
+  "outputTokens": 3664,
+  "queryEmbeddingTokens": 130,
+  "tokens": 5311,
+  "score": {
+    "units": [
+      {
+        "text": "archive.py:7 (logic, high): `commit_archive(job)` returns a `dict`, so accessing `.digest` as an attribute will raise an `AttributeError` at runtime.",
+        "finding": {
+          "file": "archive.py",
+          "line": 7,
+          "category": "logic"
+        }
+      },
+      {
+        "text": "archive.py:6 (missing test, medium): The newly added `finalize` function lacks unit tests to verify its execution and dictionary key access behavior.",
+        "finding": {
+          "file": "archive.py",
+          "line": 6,
+          "category": "missing test"
+        }
+      }
+    ],
+    "tp": 1,
+    "fp": 1,
+    "fn": 0,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

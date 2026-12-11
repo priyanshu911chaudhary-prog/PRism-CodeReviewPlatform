@@ -1,3 +1,8 @@
+import { processLegacyReview } from "./legacy-review";
+import type { baseline } from "@/modules/ai/lib/single-prompt";
+import { processReview } from "./review-graph";
+import type { Model, Hunk, Limits } from "@/modules/ai/graph/review";
+import type { Search } from "@/modules/ai/graph/retrieve";
 import type {
   PrismaClient,
   Repository,
@@ -6,7 +11,7 @@ import type {
 import type { Handler, Job } from "@/lib/queue/contracts";
 import { failIndex } from "@/lib/queue/index-recovery";
 import { finishInTransaction } from "@/modules/ai/lib/jobs";
-import { publishReview, type CommentTarget } from "@/modules/ai/lib/publish";
+import { type CommentTarget } from "@/modules/ai/lib/publish";
 
 type Connection = Pick<
   Repository,
@@ -25,117 +30,52 @@ export interface Providers {
     title: string;
     description: string;
   }>;
-  retrieve(
-    r: Connection,
-    title: string,
-    description: string,
-  ): Promise<string[] | null>;
-  generate(
-    title: string,
-    description: string,
-    diff: string,
-    context: string[],
-  ): Promise<string>;
+  search(r: Connection, hunks: Hunk[], budget: number): Promise<Search>;
+  model: Model;
+  limits?: Limits;
   comments(r: Connection, pr: number): Promise<CommentTarget>;
 }
 
 export function handlers(
   db: PrismaClient,
   api: Providers,
+  mode: "graph" | "legacy",
+  legacy?: ReturnType<typeof baseline>,
 ): Record<Job, Handler> {
-  async function advance(id: string) {
-    return db.$transaction(
-      async (tx) => {
-        await tx.$queryRaw`SELECT id FROM review WHERE id=${id} FOR UPDATE`;
-        const job = await tx.review.findUnique({
-          where: { id },
-          include: { repository: true },
-        });
-        if (!job) return false;
-        const where = { id };
-        switch (job.status) {
-          case "RUNNING":
-          case "QUEUED":
-            await tx.review.update({ where, data: { status: "FETCHING" } });
-            return true;
-          case "FETCHING": {
-            const data = await api.fetch(job.repository, job.prNumber, tx);
-            if (data.headSha !== job.headSha) {
-              await finishInTransaction(tx, id, "SUPERSEDED", null);
-              return false;
-            }
-            await tx.review.update({
-              where,
-              data: {
-                status: "RETRIEVING",
-                prTitle: data.title,
-                description: data.description,
-                diff: data.diff,
-              },
-            });
-            return true;
-          }
-          case "RETRIEVING": {
-            const context = await api.retrieve(
-              job.repository,
-              job.prTitle,
-              job.description ?? "",
-            );
-            await tx.review.update({
-              where,
-              data: {
-                context: context ?? [],
-                diffOnly: context === null,
-                status: "GENERATING",
-              },
-            });
-            return true;
-          }
-          case "GENERATING": {
-            const review = await api.generate(
-              job.prTitle,
-              job.description ?? "",
-              job.diff ?? "",
-              job.context,
-            );
-            await tx.review.update({
-              where,
-              data: {
-                review: job.diffOnly
-                  ? "Diff-only review: no repository index snapshot was ready.\n\n" +
-                    review
-                  : review,
-                status: "POSTING",
-              },
-            });
-            return true;
-          }
-          case "POSTING":
-            return job;
-          default:
-            return false;
-        }
-      },
-      { timeout: 300000, maxWait: 30000 },
-    );
-  }
   return {
     "generate-review": {
       async run({ id }) {
-        for (;;) {
-          const next = await advance(id);
-          if (!next) return;
-          if (next !== true) {
-            await publishReview(
-              db,
-              id,
-              next.prTitle,
-              next.review,
-              await api.comments(next.repository, next.prNumber),
-            );
-            return;
-          }
-        }
+        const selected = await db.$transaction(async (tx) => {
+          await tx.$queryRaw`SELECT id FROM review WHERE id=${id} FOR UPDATE`;
+          const review = await tx.review.findUnique({
+            where: { id },
+            select: { graphState: true, status: true, pipeline: true },
+          });
+          if (
+            !review ||
+            ![
+              "QUEUED",
+              "RUNNING",
+              "FETCHING",
+              "RETRIEVING",
+              "GENERATING",
+              "POSTING",
+            ].includes(review.status)
+          )
+            return null;
+          if (review.pipeline) return review.pipeline;
+          const pipeline = review.graphState
+            ? "graph"
+            : ["QUEUED", "RUNNING"].includes(review.status)
+              ? mode
+              : "legacy";
+          await tx.review.update({ where: { id }, data: { pipeline } });
+          return pipeline;
+        });
+        if (!selected) return;
+        if (selected === "graph") return processReview(db, api, id);
+        if (!legacy) throw Error("Legacy review provider is missing");
+        await processLegacyReview(db, api, legacy, id);
       },
       async failed({ id }, reason) {
         await db.$transaction(async (tx) => {

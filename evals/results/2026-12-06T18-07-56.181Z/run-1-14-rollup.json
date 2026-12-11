@@ -1,0 +1,100 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-11T20:49:29.292Z",
+  "fixtureHash": "2e684e904c37797ecbcbf46ef3f6575d27bf1f2f98c70ccc8853347b8ea2cbdd",
+  "run": 1,
+  "id": "14-rollup",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "21ced9eb91c55d6c0b9194a85b6417e1e8c2a77d",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.001299999999901047,
+    "classify": 5.798499999999876,
+    "retrieve": 521.0771000000004,
+    "analyze": 56204.149300000005,
+    "critique": 8.769699999997101,
+    "synthesize": 0.09380000000237487,
+    "post": 0.0007000000041443855
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "logic",
+        "finding": {
+          "file": "rollup.py",
+          "line": 2,
+          "category": "logic",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "Calling max() on an empty list raises a ValueError when values is empty, failing the requirement to support empty input.",
+          "suggestedFix": "    largest = max(values, default=None)"
+        }
+      },
+      {
+        "role": "performance",
+        "finding": {
+          "file": "rollup.py",
+          "line": 3,
+          "category": "performance",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "Calling `values.count(v)` inside a list comprehension iterates over the entire list for each element, resulting in quadratic O(N^2) time complexity."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "missing test"
+    ]
+  },
+  "raw": "Unavailable specialists: missing test.\n\n# Review\n\n- rollup.py:2 (logic, high): Calling max() on an empty list raises a ValueError when values is empty, failing the requirement to support empty input.\n\n- rollup.py:3 (performance, high): Calling `values.count(v)` inside a list comprehension iterates over the entire list for each element, resulting in quadratic O(N^2) time complexity.",
+  "providerError": null,
+  "retrievedPaths": [
+    "rollup.py"
+  ],
+  "latencyMs": 56786.6104,
+  "callLatencyMs": 31595.252,
+  "retryWaitMs": 25046,
+  "inputTokens": 1432,
+  "outputTokens": 5154,
+  "queryEmbeddingTokens": 222,
+  "tokens": 6808,
+  "score": {
+    "units": [
+      {
+        "text": "Unavailable specialists: missing test.",
+        "finding": null
+      },
+      {
+        "text": "rollup.py:2 (logic, high): Calling max() on an empty list raises a ValueError when values is empty, failing the requirement to support empty input.",
+        "finding": {
+          "file": "rollup.py",
+          "line": 2,
+          "category": "logic"
+        }
+      },
+      {
+        "text": "rollup.py:3 (performance, high): Calling `values.count(v)` inside a list comprehension iterates over the entire list for each element, resulting in quadratic O(N^2) time complexity.",
+        "finding": {
+          "file": "rollup.py",
+          "line": 3,
+          "category": "performance"
+        }
+      }
+    ],
+    "tp": 2,
+    "fp": 1,
+    "fn": 0,
+    "unparseable": 1,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

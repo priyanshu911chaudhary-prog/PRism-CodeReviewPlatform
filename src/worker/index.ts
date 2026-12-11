@@ -1,6 +1,7 @@
 import "dotenv/config";
 import db from "@/lib/db";
 import { env } from "@/env";
+import { baseline } from "@/modules/ai/lib/single-prompt";
 import { handlers } from "./handlers";
 import { providers } from "./providers";
 import { runWorker } from "./runtime";
@@ -11,7 +12,7 @@ if (!env.RABBITMQ_URL)
   throw new Error("RABBITMQ_URL is required for the worker");
 runWorker(
   db,
-  handlers(db, providers(db)),
+  handlers(db, providers(db), env.REVIEW_PIPELINE, baseline(db)),
   env.RABBITMQ_URL,
   {
     deliveryLimit: env.QUEUE_DELIVERY_LIMIT,

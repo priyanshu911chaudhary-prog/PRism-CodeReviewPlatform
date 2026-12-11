@@ -1,0 +1,78 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-11T20:43:22.041Z",
+  "fixtureHash": "dc3d9d3e8534d08224d699610c52997281b902dec9152a5ae10545b86203faaa",
+  "run": 1,
+  "id": "09-history",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "21ced9eb91c55d6c0b9194a85b6417e1e8c2a77d",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0009000000000014552,
+    "classify": 9.070600000000013,
+    "retrieve": 559.9181999999996,
+    "analyze": 54242.7169,
+    "critique": 1.72099999999773,
+    "synthesize": 0.06450000000040745,
+    "post": 0.0007000000041443855
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "performance",
+        "finding": {
+          "file": "history.py",
+          "line": 2,
+          "category": "performance",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "Calling `list(reversed(samples))` constructs an entirely new list in memory, taking O(N) time and space complexity just to retrieve the last item. Indexing `samples[-1]` takes O(1) time and memory.",
+          "suggestedFix": "    return samples[-1]"
+        }
+      },
+      {
+        "role": "maintainability",
+        "finding": {
+          "file": "history.py",
+          "line": 2,
+          "category": "maintainability",
+          "severity": "medium",
+          "confidence": 0.95,
+          "explanation": "Replacing direct indexing (`samples[-1]`) with `list(reversed(samples))[0]` reduces readability and departs from standard Python idioms for accessing the last element.",
+          "suggestedFix": "    return samples[-1]"
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": []
+  },
+  "raw": "# Review\n\n- history.py:2 (performance, high): Calling `list(reversed(samples))` constructs an entirely new list in memory, taking O(N) time and space complexity just to retrieve the last item. Indexing `samples[-1]` takes O(1) time and memory.\n\n- history.py:2 (maintainability, medium): Replacing direct indexing (`samples[-1]`) with `list(reversed(samples))[0]` reduces readability and departs from standard Python idioms for accessing the last element.",
+  "providerError": null,
+  "retrievedPaths": [
+    "history.py"
+  ],
+  "latencyMs": 54854.7558,
+  "callLatencyMs": 24955.021600000007,
+  "retryWaitMs": 29766,
+  "inputTokens": 1127,
+  "outputTokens": 3551,
+  "queryEmbeddingTokens": 105,
+  "tokens": 4783,
+  "score": {
+    "units": [],
+    "tp": 0,
+    "fp": 0,
+    "fn": 1,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

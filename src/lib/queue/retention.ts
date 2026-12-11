@@ -36,7 +36,7 @@ export async function purgeExpired(
       }
       const expired = await tx.$executeRaw`
       WITH stale AS (
-        UPDATE review SET "restartCount"="restartCount"+1, status='FETCHING', diff=NULL, description=NULL, context='{}', review='', "updatedAt"=${now}
+        UPDATE review SET "restartCount"="restartCount"+1, status='FETCHING', "graphState"=NULL, diff=NULL, description=NULL, context='{}', review='', "updatedAt"=${now}
         WHERE status IN ('FETCHING','RETRIEVING','GENERATING','POSTING') AND "restartCount"<${restartLimit} AND "updatedAt"<${cutoff}
         RETURNING id
       )

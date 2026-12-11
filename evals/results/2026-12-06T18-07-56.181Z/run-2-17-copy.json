@@ -1,0 +1,74 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-11T21:52:27.683Z",
+  "fixtureHash": "342f5aa471697d6a2f0b2e969aeed026b8f2f1521b1bf4db25b8c862d3362774",
+  "run": 2,
+  "id": "17-copy",
+  "kind": "clean",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "21ced9eb91c55d6c0b9194a85b6417e1e8c2a77d",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0010999999940395355,
+    "classify": 1.00350000000617,
+    "retrieve": 524.50989999999,
+    "analyze": 64491.4633,
+    "critique": 0.3384000000078231,
+    "synthesize": 0.03539999999338761,
+    "post": 0.0005999999993946403
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "missing test",
+        "finding": {
+          "file": "copy.py",
+          "line": 2,
+          "category": "missing test",
+          "severity": "medium",
+          "confidence": 0.8,
+          "explanation": "The function behavior was changed to return a copy of the tags list to prevent mutation side effects, but no unit test was added to verify that the returned list is independent of the row's tags."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": []
+  },
+  "raw": "# Review\n\n- copy.py:2 (missing test, medium): The function behavior was changed to return a copy of the tags list to prevent mutation side effects, but no unit test was added to verify that the returned list is independent of the row's tags.",
+  "providerError": null,
+  "retrievedPaths": [
+    "copy.py"
+  ],
+  "latencyMs": 65024.058699999994,
+  "callLatencyMs": 38116.44479999998,
+  "retryWaitMs": 26844,
+  "inputTokens": 1107,
+  "outputTokens": 2755,
+  "queryEmbeddingTokens": 81,
+  "tokens": 3943,
+  "score": {
+    "units": [
+      {
+        "text": "copy.py:2 (missing test, medium): The function behavior was changed to return a copy of the tags list to prevent mutation side effects, but no unit test was added to verify that the returned list is independent of the row's tags.",
+        "finding": {
+          "file": "copy.py",
+          "line": 2,
+          "category": "missing test"
+        }
+      }
+    ],
+    "tp": 0,
+    "fp": 1,
+    "fn": 0,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

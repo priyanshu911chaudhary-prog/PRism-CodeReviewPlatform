@@ -1,0 +1,13 @@
+{"date":"2026-12-06T18:08:24.488Z","run":1,"id":"01-invoice","status":429,"limits":[{"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier","quotaMetric":"generativelanguage.googleapis.com/generate_content_free_tier_requests","quotaValue":"20"}],"elapsedMs":28027.9153}
+{"date":"2026-12-07T09:27:32.271Z","run":1,"id":"05-directory","status":429,"limits":[{"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier","quotaMetric":"generativelanguage.googleapis.com/generate_content_free_tier_requests","quotaValue":"20"}],"elapsedMs":845.3397000000114}
+{"date":"2026-12-11T20:41:19.259Z","run":1,"id":"09-history","status":429,"limits":[{"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier","quotaMetric":"generativelanguage.googleapis.com/generate_content_free_tier_requests","quotaValue":"20"}],"elapsedMs":1929.9121999999625}
+{"date":"2026-12-11T20:48:36.195Z","run":1,"id":"13-rounding","status":429,"reason":"daily quota after partial specialist success"}
+{"date":"2026-12-11T20:58:54.460Z","run":1,"id":"18-unit","status":429,"reason":"daily quota after partial specialist success"}
+{"date":"2026-12-11T21:05:00.323Z","run":1,"id":"23-comment","status":429,"reason":"daily quota after partial specialist success"}
+{"date":"2026-12-11T21:15:50.010Z","run":2,"id":"04-report","status":429,"reason":"daily quota after partial specialist success"}
+{"date":"2026-12-11T21:26:51.631Z","run":2,"id":"09-history","status":429,"reason":"daily quota after partial specialist success"}
+{"date":"2026-12-11T21:27:39.242Z","run":2,"id":"10-stream","status":429,"limits":[{"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier","quotaMetric":"generativelanguage.googleapis.com/generate_content_free_tier_requests","quotaValue":"20"}],"elapsedMs":763.1872000000001}
+{"date":"2026-12-11T21:46:26.036Z","run":2,"id":"14-rollup","status":429,"reason":"daily quota after partial specialist success"}
+{"date":"2026-12-11T21:48:51.592Z","run":2,"id":"15-label","status":429,"limits":[{"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier","quotaMetric":"generativelanguage.googleapis.com/generate_content_free_tier_requests","quotaValue":"20"}],"elapsedMs":1440.9043999999994}
+{"date":"2026-12-11T21:54:53.357Z","run":2,"id":"19-empty","status":429,"reason":"daily quota after partial specialist success"}
+{"date":"2026-12-11T22:01:27.668Z","run":2,"id":"24-diff","status":429,"reason":"daily quota after partial specialist success"}

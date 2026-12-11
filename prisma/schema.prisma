@@ -96,6 +96,16 @@ model Review{
   quotaRefunded Boolean @default(false)
   headSha String
   githubCommentId BigInt?
+  githubReviewId BigInt?
+  pipeline String?
+  graphState Json?
+  nodeMs Json @default("{}")
+  inputTokens Int @default(0)
+  outputTokens Int @default(0)
+  embeddingTokens Int @default(0)
+  estimatedCostUsd Float @default(0)
+  invalidFindings Int @default(0)
+  failedSpecialists String[] @default([])
   error String?
   prUrl String
   review String @db.Text
@@ -222,6 +232,7 @@ model IndexSnapshot {
  restartCount Int @default(0)
  error String?
  updatedAt DateTime @updatedAt
+ snippets IndexSnippet[]
  files IndexFile[]
  @@index([repositoryId,status])
  @@map("index_snapshot")
@@ -236,4 +247,14 @@ model IndexFile {
  snapshot IndexSnapshot @relation(fields:[snapshotId], references:[id], onDelete:Cascade)
  @@id([snapshotId,path])
  @@map("index_file")
+}
+
+model IndexSnippet {
+ snapshotId String
+ vectorId String
+ path String
+ snippet String
+ snapshot IndexSnapshot @relation(fields:[snapshotId], references:[id], onDelete:Cascade)
+ @@id([snapshotId,vectorId])
+ @@map("index_snippet")
 }

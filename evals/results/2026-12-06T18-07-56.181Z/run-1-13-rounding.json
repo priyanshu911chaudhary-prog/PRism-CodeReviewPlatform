@@ -1,0 +1,64 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-11T20:48:19.382Z",
+  "fixtureHash": "ef1b6ff12fe451073084a81ca35c13a006750101dd101bbb851dd39fe31d7a73",
+  "run": 1,
+  "id": "13-rounding",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "21ced9eb91c55d6c0b9194a85b6417e1e8c2a77d",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.000699999975040555,
+    "classify": 1.1093999999575317,
+    "retrieve": 808.2137999999686,
+    "analyze": 15990.131700000027,
+    "critique": 0.022899999981746078,
+    "synthesize": 0.011599999968893826,
+    "post": 0.0006000000284984708
+  },
+  "audit": {
+    "proposed": [],
+    "dropped": [],
+    "unavailable": [
+      "logic",
+      "performance",
+      "maintainability",
+      "missing test"
+    ]
+  },
+  "raw": "Unavailable specialists: logic, performance, maintainability, missing test.\n\n# Review\n\nNo findings met the evidence threshold.",
+  "providerError": null,
+  "retrievedPaths": [
+    "rounding.py",
+    "test_prices.py"
+  ],
+  "latencyMs": 16810.50919999997,
+  "callLatencyMs": 3439.073800000013,
+  "retryWaitMs": 13329,
+  "inputTokens": 284,
+  "outputTokens": 292,
+  "queryEmbeddingTokens": 114,
+  "tokens": 690,
+  "score": {
+    "units": [
+      {
+        "text": "Unavailable specialists: logic, performance, maintainability, missing test.",
+        "finding": null
+      }
+    ],
+    "tp": 0,
+    "fp": 1,
+    "fn": 1,
+    "unparseable": 1,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "runs": 1,
+  "timestamp": "2026-12-06T17-59-44.501Z",
+  "fixtures": [
+    "02-cursor",
+    "07-mean",
+    "12-stock",
+    "15-label",
+    "16-total",
+    "23-comment"
+  ],
+  "gitSha": null,
+  "gitShaNote": "Not recorded at execution; the archive commit does not identify the working tree used.",
+  "thresholds": {
+    "confidence": 0.8
+  },
+  "caps": {
+    "files": 16,
+    "findings": 12,
+    "tokens": 32000,
+    "retrievalTopK": 5,
+    "contextMatches": 4,
+    "specialistOutput": 1400
+  },
+  "specialists": [
+    "security",
+    "logic",
+    "performance",
+    "maintainability",
+    "missing test"
+  ],
+  "skippedNodes": {
+    "1/02-cursor": null,
+    "1/07-mean": null,
+    "1/12-stock": null,
+    "1/15-label": null,
+    "1/16-total": null,
+    "1/23-comment": null
+  }
+}

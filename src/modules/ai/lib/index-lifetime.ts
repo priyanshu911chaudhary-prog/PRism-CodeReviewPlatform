@@ -8,6 +8,7 @@ import {
   type Sink,
   type Vector,
   writeFileBatches,
+  saveSnippets,
   namespace,
   batchSize,
 } from "./index-batches";
@@ -109,6 +110,7 @@ export async function buildSnapshot(
             metadata: { ...v.metadata, commitSha: build.sha },
           })),
         );
+        await saveSnippets(db, build.id, records);
         await db.indexFile.update({
           where,
           data: { count: n + records.length },
