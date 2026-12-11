@@ -24,6 +24,7 @@ export async function publishReview(
   review: string,
   remote: CommentTarget,
   findings: Finding[] = [],
+  legacy = false,
 ) {
   return db.$transaction(
     async (tx) => {
@@ -53,9 +54,10 @@ export async function publishReview(
         await finishInTransaction(tx, id, "SUPERSEDED", null);
         return "SUPERSEDED";
       }
-      const cleanReview =
-        (await safeText(review, 48000)) ||
-        "Review text withheld by output validation.";
+      const cleanReview = legacy
+        ? review
+        : (await safeText(review, 48000)) ||
+          "Review text withheld by output validation.";
       const body = "PRism Code Review\n\n" + cleanReview + "\n\n" + marker;
       if (!reviewId && existing === null && findings.length && remote.inline) {
         try {

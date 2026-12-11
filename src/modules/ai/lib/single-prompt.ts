@@ -1,9 +1,9 @@
-import { readyContext } from "../src/modules/ai/lib/index-lifetime";
-import { namespace } from "../src/modules/ai/lib/index-batches";
-import { retrieveContext } from "../src/modules/ai/lib/rag";
+import { readyContext } from "@/modules/ai/lib/index-lifetime";
+import { namespace } from "@/modules/ai/lib/index-batches";
+import { retrieveContext } from "@/modules/ai/lib/rag";
 import { generateText } from "ai";
-import { google } from "../src/lib/ai";
-import type { PrismaClient } from "../src/generated/prisma/client";
+import { google } from "@/lib/ai";
+import type { PrismaClient } from "@/generated/prisma/client";
 export function baseline(db: PrismaClient) {
   return {
     retrieve: (r: { id: string }, title: string, description: string) =>

@@ -33,5 +33,31 @@
     "22-description",
     "23-comment",
     "24-diff"
-  ]
+  ],
+  "gitSha": null,
+  "gitShaNote": "Not recorded at execution; the archive commit does not identify the working tree used.",
+  "thresholds": {
+    "confidence": 0.8
+  },
+  "caps": {
+    "files": 16,
+    "findings": 12,
+    "tokens": 32000,
+    "retrievalTopK": 5,
+    "contextMatches": 4,
+    "specialistOutput": 1400
+  },
+  "specialists": [
+    "security",
+    "logic",
+    "performance",
+    "maintainability",
+    "missing test"
+  ],
+  "skippedNodes": {
+    "1/01-invoice": null,
+    "1/02-cursor": null,
+    "1/03-archive": null,
+    "1/04-report": null
+  }
 }

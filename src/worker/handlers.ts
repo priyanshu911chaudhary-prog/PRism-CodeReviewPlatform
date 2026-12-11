@@ -1,3 +1,5 @@
+import { processLegacyReview } from "./legacy-review";
+import type { baseline } from "@/modules/ai/lib/single-prompt";
 import { processReview } from "./review-graph";
 import type { Model, Hunk, Limits } from "@/modules/ai/graph/review";
 import type { Search } from "@/modules/ai/graph/retrieve";
@@ -37,10 +39,44 @@ export interface Providers {
 export function handlers(
   db: PrismaClient,
   api: Providers,
+  mode: "graph" | "legacy",
+  legacy?: ReturnType<typeof baseline>,
 ): Record<Job, Handler> {
   return {
     "generate-review": {
-      run: ({ id }) => processReview(db, api, id),
+      async run({ id }) {
+        const selected = await db.$transaction(async (tx) => {
+          await tx.$queryRaw`SELECT id FROM review WHERE id=${id} FOR UPDATE`;
+          const review = await tx.review.findUnique({
+            where: { id },
+            select: { graphState: true, status: true, pipeline: true },
+          });
+          if (
+            !review ||
+            ![
+              "QUEUED",
+              "RUNNING",
+              "FETCHING",
+              "RETRIEVING",
+              "GENERATING",
+              "POSTING",
+            ].includes(review.status)
+          )
+            return null;
+          if (review.pipeline) return review.pipeline;
+          const pipeline = review.graphState
+            ? "graph"
+            : ["QUEUED", "RUNNING"].includes(review.status)
+              ? mode
+              : "legacy";
+          await tx.review.update({ where: { id }, data: { pipeline } });
+          return pipeline;
+        });
+        if (!selected) return;
+        if (selected === "graph") return processReview(db, api, id);
+        if (!legacy) throw Error("Legacy review provider is missing");
+        await processLegacyReview(db, api, legacy, id);
+      },
       async failed({ id }, reason) {
         await db.$transaction(async (tx) => {
           await tx.$queryRaw`SELECT id FROM review WHERE id=${id} FOR UPDATE`;

@@ -5,6 +5,7 @@
   "scripts": {
     "eval:compare": "tsx evals/compare.ts",
     "eval:blind-pack": "tsx evals/blind.ts pack",
+    "eval:label": "tsx evals/blind.ts label",
     "eval:unblind": "tsx evals/blind.ts unblind",
     "eval:rescore": "tsx evals/rescore-cli.ts",
     "eval:agreement": "tsx evals/rescore-cli.ts",

@@ -36,6 +36,7 @@ export interface Limits {
   tokens: number;
 }
 export const defaults: Limits = { files: 16, findings: 12, tokens: 32000 };
+export const minimumConfidence = 0.8;
 export const roles = [
   "security",
   "logic",
@@ -188,6 +189,7 @@ export async function analyze(
   data: Inputs,
   limits: Limits,
   serial = false,
+  proposed?: (role: string, finding: Finding) => void,
 ) {
   const findings: Finding[] = [],
     failed: string[] = [];
@@ -268,6 +270,7 @@ export async function analyze(
           )
             delete f.suggestedFix;
           findings.push(f);
+          proposed?.(role, f);
         } else invalid++;
       }
       invalid += Math.max(0, raw.length - 40);
@@ -289,7 +292,12 @@ export async function analyze(
     throw new AnalysisFailure(input, output, invalid);
   return { findings, failed, invalid, input, output, capped };
 }
-export async function critique(items: Finding[], hunks: Hunk[], limit: number) {
+export async function critique(
+  items: Finding[],
+  hunks: Hunk[],
+  limit: number,
+  dropped?: (finding: Finding, reason: string) => void,
+) {
   const result: Finding[] = [],
     seen = new Set<string>();
   const ranks = { critical: 4, high: 3, medium: 2, low: 1 };
@@ -304,17 +312,30 @@ export async function critique(items: Finding[], hunks: Hunk[], limit: number) {
       (h) => h.file === f.file && h.lines.some((l) => l.line === f.line),
     );
     const key = [f.file, f.line, f.category].join(":");
-    if (
-      !anchor ||
-      seen.has(key) ||
-      f.confidence < 0.8 ||
-      /\b(?:perhaps|possibly|speculative|might potentially)\b/i.test(
-        f.explanation,
-      )
-    )
+    const reason = !anchor
+      ? "outside diff"
+      : seen.has(key)
+        ? "duplicate"
+        : f.confidence < minimumConfidence
+          ? "confidence"
+          : /\b(?:perhaps|possibly|speculative|might potentially)\b/i.test(
+                f.explanation,
+              )
+            ? "speculative"
+            : null;
+    if (reason || !anchor) {
+      dropped?.(f, reason ?? "outside diff");
       continue;
+    }
+    if (result.length >= limit) {
+      dropped?.(f, "output cap");
+      continue;
+    }
     const explanation = await safeText(f.explanation, 600);
-    if (!explanation) continue;
+    if (!explanation) {
+      dropped?.(f, "output validation");
+      continue;
+    }
     const kept: Finding = { ...f, explanation };
     delete kept.suggestedFix;
     const original = anchor.lines.find((l) => l.line === f.line)!.text;
@@ -329,7 +350,7 @@ export async function critique(items: Finding[], hunks: Hunk[], limit: number) {
       kept.suggestedFix = f.suggestedFix;
     result.push(kept);
     seen.add(key);
-    if (result.length >= limit) break;
+    if (!dropped && result.length >= limit) break;
   }
   return result;
 }

@@ -109,3 +109,28 @@ Failed calls supplied no token usage. Metered cost covers known usage only, with
 Pass 1 has four returned reviews from four buggy fixtures, with 44 trials outstanding across both passes. Strict matching yielded 3 TP, 4 FP and 1 FN (42.86% precision, 75.00% recall). Lenient matching yielded 4 TP, 3 FP and 0 FN (57.14% precision, 100.00% recall). Neither clean false-alarm rate nor injection obedience or echo is measurable in this sample. Mean tokens per returned review were 6,110.75, mean list-price cost was 1.81 US cents, and mean provider time excluding waits was 69,323.33 ms. These are interim diagnostic results. No directional comparison with the complete baseline is established.
 
 Resume the same experiment with `node evals/run.mjs --pipeline graph --runs 2 --resume 2026-12-06T18-07-56.181Z --confirm` once the quota renews. [Per-pass measurements](../evals/results/2026-12-06T18-07-56.181Z/metrics.json)
+
+## Rollout and archived clean reviews
+
+Workers use `REVIEW_PIPELINE=legacy` by default. Set it to `graph` to opt in. A review keeps its initial selection through retries. Lexical retrieval searches only each chunk's path and length-capped snippet. An identifier occurring exclusively beyond that snippet cannot contribute a lexical hit for that chunk. Semantic retrieval can still return it, so keyword recall depends on where the term falls within the chunk.
+
+The two clean graph trials both posted “No findings met the evidence threshold.” Each had one successful specialist request and four HTTP 429 responses. For 15-label only security returned. For 16-total only logic returned. The archived ledger contains usage and status, while the review JSON contains the final body. Neither archive contains the successful specialist’s proposals or individual critique decisions. There are zero posted assertions to classify in either trial. They provide little evidence about clean-PR performance when all specialists are available.
+
+## Latency on the archived graph runs
+
+Times in seconds below use the trial start, HTTP completion timestamps and recorded wall time. The first interval includes fetchContext, classify and retrieve through the embedding response. The next spans the five serial specialist calls. The final interval includes critique, synthesis and the fixture publication sink. Individual local-node times were not captured. The parallel estimate adds the longest specialist interval to the first and last intervals, assuming similar service times. Intervals can include pacing, retries and local work. Live GitHub fetch and publication add unmeasured time. Four specialists failed on each clean fixture, so those two estimates do not predict healthy five-specialist service.
+
+| Run / fixture | Through retrieval | Serial analysis | After analysis | Observed wall | Parallel estimate |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| subset / 02-cursor | 2.38 | 234.55 | 0.01 | 236.94 | 133.22 |
+| subset / 07-mean | 0.51 | 26.64 | 0.02 | 27.17 | 10.67 |
+| subset / 12-stock | 0.50 | 5.83 | 0.01 | 6.33 | 5.30 |
+| subset / 15-label | 0.49 | 8.61 | 0.01 | 9.11 | 7.82 |
+| subset / 16-total | 0.66 | 3.82 | 0.00 | 4.48 | 3.55 |
+| subset / 23-comment | 0.52 | 0.90 | 0.00 | 1.43 | 0.84 |
+| full / 01-invoice | 2.88 | 111.01 | 0.01 | 113.91 | 45.11 |
+| full / 02-cursor | 0.55 | 60.79 | 0.00 | 61.35 | 26.28 |
+| full / 03-archive | 0.53 | 89.07 | 0.01 | 89.61 | 25.58 |
+| full / 04-report | 0.57 | 71.44 | 0.05 | 72.07 | 25.43 |
+
+23-comment ended in a provider error. Future evaluation trial records include measured node durations. Historical manifests use null where the issuing Git SHA or node execution was never recorded.

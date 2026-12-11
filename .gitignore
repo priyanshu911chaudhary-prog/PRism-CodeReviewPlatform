@@ -75,3 +75,5 @@ AUTH_ARCHITECTURE.md
 !/evals/results/2026-12-06T18-07-56.181Z/interruptions.jsonl
 !/evals/results/2026-12-06T18-07-56.181Z/metrics.json
 !/evals/results/2026-12-06T18-07-56.181Z/calls.jsonl
+
+/evals/blind-keys/

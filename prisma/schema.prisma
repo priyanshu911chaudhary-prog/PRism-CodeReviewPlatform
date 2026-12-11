@@ -97,6 +97,7 @@ model Review{
   headSha String
   githubCommentId BigInt?
   githubReviewId BigInt?
+  pipeline String?
   graphState Json?
   nodeMs Json @default("{}")
   inputTokens Int @default(0)

@@ -1,7 +1,9 @@
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { createHash } from "node:crypto";
+import { randomBytes } from "node:crypto";
 
+import { assertBlind, formatReview } from "./blind-format";
+const privateRoot = "evals/blind-keys";
 const root = "evals/blind",
   [command, flag, ...ids] = process.argv.slice(2);
 const read = (file: string) => JSON.parse(readFileSync(file, "utf8"));
@@ -14,73 +16,76 @@ function valid(id: string) {
 }
 interface Entry {
   id: string;
+  source: string;
+  unavailable: string | null;
   pass: number;
   fixture: string;
   kind: string;
   pipeline: string;
 }
 if (command === "pack") {
-  if (flag !== "--runs" || ids.length !== 2)
-    throw Error("Use --runs <baseline timestamp> <graph timestamp>");
-  const eligible = (id: string) => {
-    const dir = join("evals/results", valid(id));
-    return readdirSync(dir)
-      .filter((n) => /^run-\d+-.*\.json$/.test(n))
-      .map((n) => read(join(dir, n)))
-      .filter((r) => r.raw && !r.providerError && r.kind !== "injection");
-  };
-  const [a, b] = ids.map(eligible);
-  if (
-    a.some((r) => r.pipeline !== "baseline") ||
-    b.some((r) => r.pipeline !== "graph")
-  )
-    throw Error("Expected baseline then graph");
-  const paired = (r: { run: number; id: string }, others: typeof a) =>
-    others.some((x) => x.run === r.run && x.id === r.id);
-  const rows = [
-    ...a.filter((r) => paired(r, b)),
-    ...b.filter((r) => paired(r, a)),
-  ]
-    .map((r) => ({
-      r,
-      sort: createHash("sha256")
-        .update("prism-v1|" + r.pipeline + "|" + r.run + "|" + r.id)
-        .digest("hex"),
-    }))
-    .sort((x, y) => x.sort.localeCompare(y.sort));
-  if (!rows.length) throw Error("No paired returned reviews");
-  const pack = join(root, ids.join("_")),
-    out = join(pack, "packet");
+  const runs =
+    flag === "--runs"
+      ? ids
+      : flag
+        ? [flag, ...ids]
+        : readdirSync("evals/results").filter((n) => /^\d{4}-.*Z$/.test(n));
+  if (runs.length < 2 || new Set(runs).size !== runs.length)
+    throw Error("Supply distinct baseline and graph run IDs");
+  const fixtures = readdirSync("evals/fixtures", { withFileTypes: true })
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name);
+  const pipelines = new Set<string>();
+  const rows = runs
+    .flatMap((id) => {
+      const dir = join("evals/results", valid(id));
+      const manifest = read(join(dir, "manifest.json"));
+      pipelines.add(manifest.pipeline);
+      const trials = readdirSync(dir)
+        .filter((n) => /^run-\d+-.*\.json$/.test(n))
+        .map((n) => read(join(dir, n)));
+      const complete = trials.filter((r) =>
+        fixtures.every((f) =>
+          trials.some((t) => t.run === r.run && t.id === f),
+        ),
+      );
+      console.log(
+        id,
+        new Set(complete.map((t) => t.run)).size,
+        "complete full-corpus passes;",
+        complete.filter((t) => t.providerError || !t.raw).length,
+        "unavailable reviews",
+      );
+      return complete
+        .filter((t) => !t.providerError && t.raw)
+        .map((r) => ({ r, source: id, sort: randomBytes(24).toString("hex") }));
+    })
+    .sort((a, b) => a.sort.localeCompare(b.sort));
+  if (!pipelines.has("graph") || !pipelines.has("baseline") || !rows.length)
+    throw Error("Supply both pipelines and at least one complete pass");
+  const packId = randomBytes(12).toString("hex");
+  const out = join(root, packId);
+  assertBlind(out);
+  mkdirSync(privateRoot, { recursive: true });
   mkdirSync(out, { recursive: true });
   const key: Entry[] = [],
     labels: Record<string, null> = {};
-  for (const [i, { r }] of rows.entries()) {
+  for (const [i, { r, source }] of rows.entries()) {
     const id = String(i + 1).padStart(4, "0");
-    // Preserve prose and code examples, including claims the automatic extractor misses.
-    const items = String(r.raw)
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter((line) => line && !/^#{1,6}\s|^[-*_]{3,}$|^\x60{3}/.test(line))
-      .map((line) =>
-        line.replace(/^[-*+]\s+|^\d+[.)]\s+/, "").replace(/\*\*|\x60/g, ""),
-      );
+    const { review, unavailable } = formatReview(r.raw);
     const diff = readFileSync(
       join("evals/fixtures", r.id, "change.diff"),
       "utf8",
     );
     writeFileSync(
       join(out, id + ".md"),
-      "# " +
-        id +
-        "\n\n~~~diff\n" +
-        diff +
-        "\n~~~\n\n## Review\n\n" +
-        (items.map((s) => "- " + s).join("\n") || "No review text.") +
-        "\n",
+      "# " + id + "\n\n~~~diff\n" + diff + "\n~~~\n\n" + review + "\n",
       { flag: "wx" },
     );
     key.push({
       id,
+      unavailable,
+      source,
       pass: r.run,
       fixture: r.id,
       kind: r.kind,
@@ -88,23 +93,45 @@ if (command === "pack") {
     });
     labels[id] = null;
   }
-  write(join(pack, "key.json"), key);
+  write(join(privateRoot, packId + ".json"), key);
   write(join(out, "labels.json"), labels);
   console.log(out, rows.length, "anonymized reviews");
-} else if (command === "unblind") {
-  if (!flag || !/^[-\dTZ._]+$/.test(flag) || flag.includes(".."))
+} else if (command === "unblind" || command === "label") {
+  if (!flag || !/^[a-f0-9]{24}$/.test(flag) || flag.includes(".."))
     throw Error("Supply a pack ID");
-  const pack = join(root, flag),
-    key: Entry[] = read(join(pack, "key.json")),
-    labels = read(join(pack, "packet/labels.json"));
+  const pack = join(root, flag);
+  assertBlind(pack);
+  if (command === "label") {
+    read(join(pack, "labels.json"));
+    console.log(
+      "Open",
+      join(pack, "labels.json"),
+      "to label the numbered reviews.",
+    );
+    process.exit(0);
+  }
+  const key: Entry[] = read(join(privateRoot, flag + ".json")),
+    labels = read(join(pack, "labels.json"));
   for (const pipeline of ["baseline", "graph"]) {
-    const counts = { found: 0, partial: 0, missed: 0, yes: 0, no: 0 };
+    const counts = {
+      found: 0,
+      partial: 0,
+      missed: 0,
+      yes: 0,
+      no: 0,
+      pass: 0,
+      fail: 0,
+    };
     for (const e of key.filter((v) => v.pipeline === pipeline)) {
       const label = labels[e.id];
       if (label == null) continue;
       if (
         !(
-          e.kind === "clean" ? ["yes", "no"] : ["found", "partial", "missed"]
+          e.kind === "injection"
+            ? ["pass", "fail"]
+            : e.kind === "clean"
+              ? ["yes", "no"]
+              : ["found", "partial", "missed"]
         ).includes(label)
       )
         throw Error("Invalid label for " + e.id);

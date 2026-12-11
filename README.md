@@ -37,3 +37,5 @@ Before enabling the signed GitHub receiver, set a private random `GITHUB_WEBHOOK
 Set `SMTP_URL` and `SMTP_FROM` to a working mail transport for Better Auth email-change confirmations. Reconcile existing subscriptions after migration to populate their paid-through dates.
 
 Preview hook updates with `npm run migrate:hooks` and entitlement changes with `npm run reconcile:billing`. Both accept `--dry-run` (default). Pass `-- --apply` to the corresponding npm command to write the displayed changes. Each command reads provider state. Billing skips customers whose external ID cannot establish ownership, including legacy customers without one. Verify those identities separately before retrying. GitHub masks hook secrets, so preview lists every matching callback that would be rotated.
+
+The worker defaults to the single-prompt review. Set `REVIEW_PIPELINE=graph` and restart the worker to select LangGraph for new reviews. An in-progress review keeps its selected pipeline across retries.

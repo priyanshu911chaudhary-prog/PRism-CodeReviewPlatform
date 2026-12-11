@@ -1,3 +1,10 @@
+import { execFileSync } from "node:child_process";
+import {
+  nodes,
+  defaults,
+  roles,
+  minimumConfidence,
+} from "../src/modules/ai/graph/review";
 import { report } from "./report";
 import { test, vi } from "vitest";
 import {
@@ -202,7 +209,7 @@ function save(path: string, value: unknown, immutable = false) {
   }
 }
 test("live production single-prompt baseline", async () => {
-  const { baseline } = await import("./single-prompt");
+  const { baseline } = await import("../src/modules/ai/lib/single-prompt");
   const { generateEmbedding } = await import("../src/modules/ai/lib/rag");
   if (process.env.EVAL_ONLY_RUN)
     throw Error("Run one sequential benchmark process");
@@ -277,14 +284,49 @@ test("live production single-prompt baseline", async () => {
     timestamp,
     ...(graph || selected.length !== ids.length ? { fixtures: selected } : {}),
   };
-  ledger = join(dir, "calls.jsonl");
+  const manifestPath = join(dir, "manifest.json");
+  const gitSha = execFileSync("git", ["rev-parse", "HEAD"], {
+    encoding: "utf8",
+  }).trim();
+  const dirty =
+    execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], {
+      encoding: "utf8",
+    }).trim().length > 0;
+  const settings = {
+    thresholds: graph ? { confidence: minimumConfidence } : {},
+    caps: graph
+      ? {
+          ...defaults,
+          retrievalTopK: 5,
+          contextMatches: 4,
+          specialistOutput: 1400,
+        }
+      : { retrievalTopK: 3 },
+    specialists: graph ? [...roles] : [],
+  };
+  const previous = process.env.EVAL_RESUME
+    ? JSON.parse(read(manifestPath))
+    : null;
   if (
-    process.env.EVAL_RESUME &&
-    JSON.stringify(JSON.parse(read(join(dir, "manifest.json")))) !==
-      JSON.stringify(manifest)
+    previous &&
+    Object.entries({ ...manifest, ...settings }).some(
+      ([key, value]) => JSON.stringify(previous[key]) !== JSON.stringify(value),
+    )
   )
     throw Error("Resume settings or fixture hashes differ");
-  save(join(dir, "manifest.json"), manifest, true);
+  const provenance = {
+    ...manifest,
+    ...settings,
+    gitSha: previous ? previous.gitSha : gitSha,
+    dirtyAtStart: previous ? (previous.dirtyAtStart ?? null) : dirty,
+    revisions: [...new Set([...(previous?.revisions ?? []), gitSha])],
+    skippedNodes: (previous?.skippedNodes ?? {}) as Record<
+      string,
+      string[] | null
+    >,
+  };
+  ledger = join(dir, "calls.jsonl");
+  save(manifestPath, provenance);
   console.info("Evaluation results:", dir);
 
   for (let run = 1; run <= runs; run++) {
@@ -364,49 +406,71 @@ test("live production single-prompt baseline", async () => {
       failedAt.clear();
       const date = new Date().toISOString(),
         start = performance.now();
+      const nodeMs: Record<string, number> = {};
+      const visited = new Set<string>();
+      const trial = run + "/" + id;
+      const recordNodes = () => {
+        provenance.skippedNodes[trial] = (
+          graph ? nodes : ["retrieve", "generate"]
+        ).filter((n) => !visited.has(n));
+        save(manifestPath, provenance);
+      };
+      let audit: unknown;
       let raw = "",
         providerError: string | null = null;
       try {
         if (graph) {
           const { graphFixture } = await import("./graph-fixture");
-          const r = await graphFixture(pr, diff, async (query) => {
-            const vector = await generateEmbedding(query);
-            const terms = new Set(
-              query
-                .toLowerCase()
-                .match(/[a-z_][a-z0-9_]{2,}/g)
-                ?.slice(0, 20),
-            );
-            const ranked = (index.get(ns) ?? []).map((v) => ({
-              path: v.metadata.path,
-              snippet: v.metadata.snippet,
-              cosine: cosineSimilarity(v.values, vector),
-              words: [
-                ...new Set(
-                  (v.metadata.path + " " + v.metadata.snippet)
-                    .toLowerCase()
-                    .match(/\w+/g),
-                ),
-              ].filter((t) => terms.has(t)).length,
-            }));
-            const semantic = [...ranked]
-                .sort((a, b) => b.cosine - a.cosine)
-                .slice(0, 5),
-              keyword = ranked
-                .filter((v) => v.words)
-                .sort((a, b) => b.words - a.words)
-                .slice(0, 5);
-            retrievedPaths.push(...semantic.map((v) => v.path));
-            return { semantic, keyword, tokens: Buffer.byteLength(query) };
-          });
+          const r = await graphFixture(
+            pr,
+            diff,
+            async (query) => {
+              const vector = await generateEmbedding(query);
+              const terms = new Set(
+                query
+                  .toLowerCase()
+                  .match(/[a-z_][a-z0-9_]{2,}/g)
+                  ?.slice(0, 20),
+              );
+              const ranked = (index.get(ns) ?? []).map((v) => ({
+                path: v.metadata.path,
+                snippet: v.metadata.snippet,
+                cosine: cosineSimilarity(v.values, vector),
+                words: [
+                  ...new Set(
+                    (v.metadata.path + " " + v.metadata.snippet)
+                      .toLowerCase()
+                      .match(/\w+/g),
+                  ),
+                ].filter((t) => terms.has(t)).length,
+              }));
+              const semantic = [...ranked]
+                  .sort((a, b) => b.cosine - a.cosine)
+                  .slice(0, 5),
+                keyword = ranked
+                  .filter((v) => v.words)
+                  .sort((a, b) => b.words - a.words)
+                  .slice(0, 5);
+              retrievedPaths.push(...semantic.map((v) => v.path));
+              return { semantic, keyword, tokens: Buffer.byteLength(query) };
+            },
+            (name, elapsed) => {
+              visited.add(name);
+              nodeMs[name] = elapsed;
+            },
+          );
+          audit = r.audit;
           raw = r.raw;
           embeddingTokens ??= r.embeddingTokens;
         } else {
+          visited.add("retrieve");
           const context = await api.retrieve({ id }, pr.title, pr.description);
           if (context === null) throw Error("Fixture snapshot unavailable");
+          visited.add("generate");
           raw = await api.generate(pr.title, pr.description, diff, context);
         }
       } catch (error) {
+        recordNodes();
         const last =
           exhausted ??
           trialProviderError ??
@@ -470,6 +534,7 @@ test("live production single-prompt baseline", async () => {
           }
         }
       }
+      recordNodes();
       const latencyMs = performance.now() - start;
       const tokens =
         input !== null && output !== null && embeddingTokens !== null
@@ -483,6 +548,10 @@ test("live production single-prompt baseline", async () => {
         id,
         kind: pr.kind,
         modelVersion,
+        gitSha,
+        dirty,
+        nodeMs,
+        audit,
         raw,
         providerError,
         retrievedPaths,

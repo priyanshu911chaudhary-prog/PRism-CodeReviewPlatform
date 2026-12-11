@@ -148,7 +148,7 @@ test("signed delivery survives publisher crash after confirm, duplicate executio
     await inspect.close();
     await queue.registerHandler(
       "generate-review",
-      handlers(db, api)["generate-review"],
+      handlers(db, api, "graph")["generate-review"],
     );
     await vi.waitFor(
       async () =>
@@ -214,7 +214,7 @@ test("retry queues delay attempts exponentially and terminal failure refunds bef
     } as unknown as Providers;
     await queue.registerHandler(
       "generate-review",
-      handlers(db, api)["generate-review"],
+      handlers(db, api, "graph")["generate-review"],
     );
     await relayOne(db, queue);
     await vi.waitFor(

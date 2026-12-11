@@ -258,30 +258,34 @@ test("empty index posts an explicit diff-only note even if the model omits it", 
   });
   const create = vi.fn(async (body: string) => body.length);
   const { handlers } = await import("../src/worker/handlers");
-  await handlers(db, {
-    fetch: async () => ({
-      headSha: "rev",
-      title: "title",
-      description: "",
-      diff: "diff",
-    }),
-    search: async () => ({
-      tokens: 0,
-      capped: false,
-      context: await readyContext(db, r.id, async () => {
-        throw Error("Queried a partial index");
+  await handlers(
+    db,
+    {
+      fetch: async () => ({
+        headSha: "rev",
+        title: "title",
+        description: "",
+        diff: "diff",
       }),
-    }),
-    model: async () => ({ text: "[]", input: 1, output: 1 }),
-    comments: async () => ({
-      head: async () => "rev",
-      find: async () => null,
-      create,
-      update: vi.fn(),
-    }),
-    index: vi.fn(),
-    cleanup: vi.fn(),
-  })["generate-review"].run({ id: job.id });
+      search: async () => ({
+        tokens: 0,
+        capped: false,
+        context: await readyContext(db, r.id, async () => {
+          throw Error("Queried a partial index");
+        }),
+      }),
+      model: async () => ({ text: "[]", input: 1, output: 1 }),
+      comments: async () => ({
+        head: async () => "rev",
+        find: async () => null,
+        create,
+        update: vi.fn(),
+      }),
+      index: vi.fn(),
+      cleanup: vi.fn(),
+    },
+    "graph",
+  )["generate-review"].run({ id: job.id });
   expect(create.mock.calls[0][0]).toContain("Diff-only review");
 });
 
@@ -294,14 +298,18 @@ test("push during indexing survives completion of the earlier intent", async () 
   index.mockImplementationOnce(async () => {
     await acceptPush(db, "racing-push", r.githubId);
   });
-  const worker = handlers(db, {
-    index,
-    cleanup: vi.fn(),
-    search: vi.fn(),
-    fetch: vi.fn(),
-    model: vi.fn(),
-    comments: vi.fn(),
-  })["index-repo"];
+  const worker = handlers(
+    db,
+    {
+      index,
+      cleanup: vi.fn(),
+      search: vi.fn(),
+      fetch: vi.fn(),
+      model: vi.fn(),
+      comments: vi.fn(),
+    },
+    "graph",
+  )["index-repo"];
   await worker.run({ id: r.id });
   await worker.run({ id: r.id });
   await worker.run({ id: r.id });
