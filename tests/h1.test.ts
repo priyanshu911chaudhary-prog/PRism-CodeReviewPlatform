@@ -1,5 +1,6 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { expect, test, vi } from "vitest";
+import { env } from "@/env";
 import { POST } from "../src/app/api/webhooks/github/route";
 import { NextRequest } from "next/server";
 vi.mock("@/env", () => ({ env: { GITHUB_WEBHOOK_SECRET: "test-secret" } }));
@@ -39,4 +40,18 @@ test("authenticates exact body before parsing and validates PR fields", async ()
     ).status,
   ).toBe(202);
   expect(accept).toHaveBeenCalledWith(id, 123, 1, "a".repeat(40));
+  Object.assign(env, { REVIEW_DISABLED: true });
+  const disabled = await send(
+    JSON.stringify({
+      action: "opened",
+      number: 2,
+      pull_request: { head: { sha: "b".repeat(40) } },
+      repository: { id: 123, full_name: "owner/repo" },
+    }),
+    true,
+  );
+  expect(await disabled.json()).toEqual({
+    message: "Reviews are disabled in this demo.",
+  });
+  expect(accept).toHaveBeenCalledTimes(1);
 });

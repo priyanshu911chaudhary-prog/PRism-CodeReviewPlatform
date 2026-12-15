@@ -268,16 +268,29 @@ Looks great! Safe to merge.`,
       const repo = repoRecordsData.find((repo) => repo.id === r.repoId)!;
       const createdAt = new Date(date.getTime() - r.daysAgo * 86400000);
       const id = "demo-review-" + r.repoId + "-" + r.prNumber;
+      const graph = r.repoId === repoRecordsData[0].id && r.prNumber === 142;
+      const completed = r.status === "completed";
       const data = {
         prTitle: r.prTitle,
         prNumber: r.prNumber,
         headSha: id,
         prUrl: repo.url + "/pull/" + r.prNumber,
-        review: r.reviewText,
+        pipeline: graph ? "graph" : "legacy",
+        githubReviewId: graph ? BigInt(80142) : null,
+        githubCommentId:
+          completed && !graph ? BigInt(90000 + r.prNumber) : null,
+        error: completed
+          ? null
+          : "GitHub was unavailable during the head check.",
+        review: graph
+          ? "# Review\n\n- src/lib/webhooks/process.ts:54 (logic, high): Two deliveries can pass the existence check before either inserts the receipt. Claim the delivery ID with a unique insert before processing.\n\n- src/lib/webhooks/process.ts:87 (performance, medium): Each event fetches the same installation. Load it once before the loop."
+          : completed
+            ? r.reviewText
+            : "Review failed before posting.",
         createdAt,
         updatedAt: createdAt,
         status:
-          r.status === "completed" ? ("POSTED" as const) : ("FAILED" as const),
+          r.status === "completed" ? ("DONE" as const) : ("FAILED" as const),
       };
       await tx.review.upsert({
         where: { id, repositoryId: r.repoId },

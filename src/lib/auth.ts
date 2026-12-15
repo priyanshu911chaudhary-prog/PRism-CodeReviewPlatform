@@ -57,7 +57,7 @@ export const auth = betterAuth({
       scope: ["repo"],
     },
   },
-  trustedOrigins: ["http://localhost:3000", env.NEXT_PUBLIC_APP_BASE_URL],
+  trustedOrigins: [env.NEXT_PUBLIC_APP_BASE_URL],
   emailAndPassword: {
     enabled: env.NEXT_PUBLIC_DEMO_MODE === "true",
   },

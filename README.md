@@ -39,3 +39,5 @@ Set `SMTP_URL` and `SMTP_FROM` to a working mail transport for Better Auth email
 Preview hook updates with `npm run migrate:hooks` and entitlement changes with `npm run reconcile:billing`. Both accept `--dry-run` (default). Pass `-- --apply` to the corresponding npm command to write the displayed changes. Each command reads provider state. Billing skips customers whose external ID cannot establish ownership, including legacy customers without one. Verify those identities separately before retrying. GitHub masks hook secrets, so preview lists every matching callback that would be rotated.
 
 The worker defaults to the single-prompt review. Set `REVIEW_PIPELINE=graph` and restart the worker to select LangGraph for new reviews. An in-progress review keeps its selected pipeline across retries.
+
+See the [offline dashboard demo](DEMO.md) for seeded review history and disabled dispatch.

@@ -85,6 +85,8 @@ export async function POST(req: Request) {
     return new Response(null, { status: 200 });
   const result = pullRequest.safeParse(payload);
   if (!result.success) return new Response(null, { status: 400 });
+  if (env.REVIEW_DISABLED)
+    return Response.json({ message: "Reviews are disabled in this demo." });
   if (["opened", "synchronize"].includes(result.data.action)) {
     try {
       await acceptDelivery(

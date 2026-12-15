@@ -4,6 +4,16 @@ import "server-only";
 import { finishInTransaction } from "./jobs";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 
+// Apply at publication, including retries of older checkpoints.
+export async function reviewText(text: string, limit = 48000) {
+  const scanned = await safeText(text, limit);
+  // Removing comments can join fragments into another marker.
+  return scanned
+    .replace(/<(?=[!/?a-z])/gi, "&lt;")
+    .replace(/@(?=[a-z0-9])/gi, "@\u200b")
+    .replace(/!(?=\[)/g, "&#33;")
+    .slice(0, limit);
+}
 export interface CommentTarget {
   inline?(
     body: string,
@@ -24,7 +34,6 @@ export async function publishReview(
   review: string,
   remote: CommentTarget,
   findings: Finding[] = [],
-  legacy = false,
 ) {
   return db.$transaction(
     async (tx) => {
@@ -54,26 +63,28 @@ export async function publishReview(
         await finishInTransaction(tx, id, "SUPERSEDED", null);
         return "SUPERSEDED";
       }
-      const cleanReview = legacy
-        ? review
-        : (await safeText(review, 48000)) ||
-          "Review text withheld by output validation.";
+      const cleanReview =
+        (await reviewText(review)) ||
+        "Review text withheld by output validation.";
       const body = "PRism Code Review\n\n" + cleanReview + "\n\n" + marker;
       if (!reviewId && existing === null && findings.length && remote.inline) {
         try {
           reviewId = await remote.inline(
             body,
             job.headSha,
-            findings.map((f) => ({
-              path: f.file,
-              line: f.line,
-              side: "RIGHT",
-              body:
-                f.explanation +
-                (f.suggestedFix
-                  ? "\n\n```suggestion\n" + f.suggestedFix + "\n```"
-                  : ""),
-            })),
+            await Promise.all(
+              findings.map(async (f) => ({
+                path: f.file,
+                line: f.line,
+                side: "RIGHT",
+                body:
+                  (await reviewText(f.explanation, 600)) +
+                  (f.suggestedFix &&
+                  (await reviewText(f.suggestedFix, 180)) === f.suggestedFix
+                    ? "\n\n```suggestion\n" + f.suggestedFix + "\n```"
+                    : ""),
+              })),
+            ),
           );
         } catch (error) {
           if ((error as { status?: number }).status !== 422) throw error;

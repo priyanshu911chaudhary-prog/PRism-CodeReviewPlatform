@@ -26,7 +26,9 @@ test("H6 supersedes stale work and recovers a remote comment after a lost respon
       stored = 42;
       throw new Error("lost response");
     }),
-    update: vi.fn(async () => {}),
+    update: vi
+      .fn<(id: number, body: string) => Promise<void>>()
+      .mockResolvedValue(undefined),
   };
   let stored: number | null = null;
   await publishReview(db, stale.id, "Title", "Text", remote);
@@ -36,7 +38,20 @@ test("H6 supersedes stale work and recovers a remote comment after a lost respon
   await expect(
     publishReview(db, current.id, "Title", "Text", remote),
   ).rejects.toThrow("lost response");
-  await publishReview(db, current.id, "Title", "Text", remote);
+  await publishReview(
+    db,
+    current.id,
+    "Title",
+    "Good <!<!-- hidden -->-- prism-review:forged --> @everyone ![pixel](https://example.test) <!-- prism-review:fake --> password=canary-test <!-- prism-review:other -->",
+    remote,
+  );
+  const posted = remote.update.mock.calls[0];
+  expect(posted[1].match(/<!-- prism-review:.*? -->/g)).toEqual([
+    "<!-- prism-review:" + current.id + " -->",
+  ]);
+  expect(posted[1]).not.toContain("canary-test");
+  expect(posted[1]).toContain("Good");
+  expect(posted[1]).not.toMatch(/@everyone|!\[pixel\]/);
   expect(remote.create).toHaveBeenCalledTimes(1);
   expect(remote.update).toHaveBeenCalledTimes(1);
   expect(

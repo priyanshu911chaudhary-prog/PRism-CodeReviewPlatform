@@ -59,7 +59,7 @@ export async function fetchUserContribution(token: string, username: string) {
         const date = new Date(now);
         date.setDate(now.getDate() - (52 - w) * 7 - (6 - d));
         days.push({
-          contributionCount: Math.floor(Math.random() * 5),
+          contributionCount: (w * 3 + d * 7) % 9,
           date: date.toISOString().split("T")[0],
           color: "#216e39",
         });
@@ -67,7 +67,9 @@ export async function fetchUserContribution(token: string, username: string) {
       weeks.push({ contributionDays: days });
     }
     return {
-      totalContributions: 842,
+      totalContributions: weeks
+        .flatMap((w) => w.contributionDays)
+        .reduce((sum, d) => sum + d.contributionCount, 0),
       weeks,
     };
   }
