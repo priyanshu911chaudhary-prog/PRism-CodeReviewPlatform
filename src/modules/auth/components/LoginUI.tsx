@@ -1,9 +1,7 @@
 "use client";
 
-import { githubLogin } from "./github-login";
 import { authClient } from "@/lib/authClient";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import {
   Card,
   CardContent,
@@ -15,18 +13,23 @@ import { Button } from "@/components/ui/button";
 import { GithubLight } from "@/components/ui/svgs/githubLight";
 import { GithubDark } from "@/components/ui/svgs/githubDark";
 
-const LoginUI = ({ demo }: { demo: boolean }) => {
+const LoginUI = ({
+  demo,
+  onGithubLogin,
+  isLoading,
+  setIsLoading,
+  error,
+  setError,
+}: {
+  demo: boolean;
+  onGithubLogin: () => Promise<void>;
+  isLoading: boolean;
+  setIsLoading: (loading: boolean) => void;
+  error: string | null;
+  setError: (message: string | null) => void;
+}) => {
   const router = useRouter();
   const { signIn } = authClient;
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const handleGithubLogin = () =>
-    githubLogin(
-      () => signIn.social({ provider: "github" }),
-      setIsLoading,
-      setError,
-    );
   const handleDemoLogin = async () => {
     setError(null);
     setIsLoading(true);
@@ -69,7 +72,7 @@ const LoginUI = ({ demo }: { demo: boolean }) => {
         <Button
           variant="outline"
           className="w-full font-medium"
-          onClick={handleGithubLogin}
+          onClick={onGithubLogin}
           disabled={isLoading}
         >
           {isLoading ? (
