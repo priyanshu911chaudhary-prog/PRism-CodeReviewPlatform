@@ -4,7 +4,7 @@ import "./globals.css";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/providers/theme-provider";
-import { QueryProvider } from "@/components/providers/query-provider";
+
 import { Toaster } from "@/components/ui/sonner";
 
 const outfit = Outfit({
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     template: "%s | PRism",
     default: "PRism - AI-powered pull request review",
   },
-  description: "PRism analyzes pull requests, classifies findings, and commits fixes atomically.",
+  description: "PRism reviews pull request diffs and posts feedback on GitHub.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -28,19 +28,24 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${outfit.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-background focus:text-foreground focus:outline-none focus:ring-2 focus:ring-primary rounded-md">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-background focus:text-foreground focus:outline-none focus:ring-2 focus:ring-primary rounded-md"
+        >
           Skip to main content
         </a>
-        <QueryProvider>
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="system"
-            enableSystem
-            disableTransitionOnChange
-          >
-            <TooltipProvider>{children}<Toaster /></TooltipProvider>
-          </ThemeProvider>
-        </QueryProvider>
+
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          <TooltipProvider>
+            {children}
+            <Toaster />
+          </TooltipProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

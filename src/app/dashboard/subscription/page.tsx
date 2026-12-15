@@ -48,18 +48,12 @@ const PLAN_FEATURES = {
   free: [
     { name: "Up to 5 repositories", included: true },
     { name: "Up to 5 reviews per repository", included: true },
-    { name: "Basic code reviews", included: true },
-    { name: "Community support", included: true },
-    { name: "Advanced analytics", included: false },
-    { name: "Priority support", included: false },
+    { name: "AI code reviews", included: true },
   ],
   pro: [
     { name: "Unlimited repositories", included: true },
     { name: "Unlimited code reviews", included: true },
-    { name: "Advanced code reviews", included: true },
-    { name: "Email support", included: true },
-    { name: "Advanced analytics", included: true },
-    { name: "Priority support", included: true },
+    { name: "AI code reviews", included: true },
   ],
 };
 
@@ -415,17 +409,10 @@ export default function SubscriptionPage() {
               <CardTitle className="text-xl flex items-center gap-2">
                 Pro
               </CardTitle>
-              <CardDescription>
-                For serious developers who need unlimited access.
-              </CardDescription>
+              <CardDescription>No repository or review quota.</CardDescription>
             </CardHeader>
             <CardContent className="flex-1 space-y-6">
-              <div className="text-3xl font-bold">
-                $10
-                <span className="text-base font-normal text-muted-foreground">
-                  /mo
-                </span>
-              </div>
+              <div className="text-3xl font-bold">See price at checkout</div>
               <ul className="space-y-3">
                 {PLAN_FEATURES.pro.map((feature, i) => (
                   <li key={i} className="flex items-center gap-3 text-sm">

@@ -33,6 +33,10 @@ const schema = z.object({
     .min(0)
     .max(2147483647)
     .default(3),
+  REVIEW_DISABLED: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
   REVIEW_PIPELINE: z.enum(["legacy", "graph"]).default("legacy"),
   REVIEW_MAX_FILES: z.coerce.number().int().min(1).max(64).default(16),
   REVIEW_MAX_FINDINGS: z.coerce.number().int().min(1).max(32).default(12),

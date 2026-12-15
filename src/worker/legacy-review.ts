@@ -2,7 +2,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import type { Providers } from "./handlers";
 import type { baseline } from "@/modules/ai/lib/single-prompt";
 import { finishInTransaction } from "@/modules/ai/lib/jobs";
-import { publishReview } from "@/modules/ai/lib/publish";
+import { publishReview, reviewText } from "@/modules/ai/lib/publish";
 export async function processLegacyReview(
   db: PrismaClient,
   api: Providers,
@@ -58,11 +58,13 @@ export async function processLegacyReview(
             return true;
           }
           case "GENERATING": {
-            const review = await legacy.generate(
-              job.prTitle,
-              job.description ?? "",
-              job.diff ?? "",
-              job.context,
+            const review = await reviewText(
+              await legacy.generate(
+                job.prTitle,
+                job.description ?? "",
+                job.diff ?? "",
+                job.context,
+              ),
             );
             await tx.review.update({
               where,
@@ -95,8 +97,6 @@ export async function processLegacyReview(
         next.prTitle,
         next.review,
         await api.comments(next.repository, next.prNumber),
-        [],
-        true,
       );
       return;
     }

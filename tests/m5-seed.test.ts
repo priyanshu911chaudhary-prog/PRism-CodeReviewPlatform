@@ -19,7 +19,26 @@ test("M5 seeds a migrated database deterministically and resets only the demo te
   const rows = () => db.review.findMany({ orderBy: { id: "asc" } });
   await seedDemo(db, false);
   const first = await rows();
-  expect(first.length).toBeGreaterThan(0);
+  expect(
+    first.find((r) => r.pipeline === "graph" && r.githubReviewId)?.review,
+  ).toContain("process.ts:54 (logic, high)");
+  expect(first.some((r) => r.pipeline === "legacy" && r.githubCommentId)).toBe(
+    true,
+  );
+  const usage = await db.repositoryReviewUsage.aggregate({
+    where: { repository: { userId: "demo-user-1" } },
+    _sum: { count: true },
+  });
+  expect(usage._sum.count).toBe(
+    first.filter((r) => r.status === "DONE").length,
+  );
+  const { verifyPassword } = await import("better-auth/crypto");
+  const account = await db.account.findFirstOrThrow({
+    where: { userId: "demo-user-1" },
+  });
+  expect(
+    await verifyPassword({ hash: account.password!, password: "Demo@123" }),
+  ).toBe(true);
   await seedDemo(db, false);
   expect(await rows()).toEqual(first);
   const extra = await createRepository(db, "demo-user-1");
