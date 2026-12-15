@@ -77,3 +77,8 @@ AUTH_ARCHITECTURE.md
 !/evals/results/2026-12-06T18-07-56.181Z/calls.jsonl
 
 /evals/blind-keys/
+
+/evals/results/.live-run.lock
+!/evals/results/*/attempts/
+!/evals/results/*/attempt-calls.jsonl
+!/evals/results/*/counted-metrics.json

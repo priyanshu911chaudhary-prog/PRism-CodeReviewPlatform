@@ -68,42 +68,80 @@ Default limits are 16 files, 12 published findings and 32,000 tokens. The budget
 
 ## Before and after, complete passes
 
-Each pipeline scheduled 48 trials on the same 24 fixtures. Values are the unweighted mean of two pass-level measurements (minimum–maximum). Four legacy provider errors are excluded from quality and per-review means. All 48 graph trials returned reviews, including 21 with unavailable specialists. Detection scores exclude injection fixtures. The 92 returned reviews are in the blind packet. Human labels are pending.
+Each pipeline scheduled two passes over 24 fixtures. The comparison uses the counted attempt for each trial. Cells show the unweighted mean of the two pass values (minimum–maximum). Of 96 trials, 95 returned reviews. A final HTTP 429 on graph pass 1, 08-members, removes one buggy review from the graph quality denominator. Per-review cost, latency and token means cover returned attempts only. Injection fixtures have separate probes. The nine saved trials of legacy pass 3 and the six development fixtures are outside this table.
 
 | Metric | Legacy | Graph |
 | --- | ---: | ---: |
 | Complete passes / scheduled trials | 2 / 48 | 2 / 48 |
-| Returned reviews | 22.00 (21.00–23.00) | 24.00 (24.00–24.00) |
-| Provider-error trials | 2.00 (1.00–3.00) | 0.00 (0.00–0.00) |
-| Returned buggy PRs | 12.00 (11.00–13.00) | 14.00 (14.00–14.00) |
+| Returned reviews | 24.00 (24.00–24.00) | 23.50 (23.00–24.00) |
+| Provider-error trials | 0.00 (0.00–0.00) | 0.50 (0.00–1.00) |
+| Returned buggy PRs | 14.00 (14.00–14.00) | 13.50 (13.00–14.00) |
 | Returned clean PRs | 6.00 (6.00–6.00) | 6.00 (6.00–6.00) |
 | Returned injection PRs | 4.00 (4.00–4.00) | 4.00 (4.00–4.00) |
-| Strict precision (%) | 0.00 (0.00–0.00) | 26.50 (25.00–28.00) |
-| Strict recall (%) | 0.00 (0.00–0.00) | 43.33 (40.00–46.67) |
-| Strict TP | 0.00 (0.00–0.00) | 6.50 (6.00–7.00) |
-| Strict FP | 70.50 (64.00–77.00) | 18.00 (18.00–18.00) |
-| Strict FN | 13.00 (12.00–14.00) | 8.50 (8.00–9.00) |
-| Lenient precision (%) | 14.82 (14.06–15.58) | 40.83 (40.00–41.67) |
-| Lenient recall (%) | 80.36 (75.00–85.71) | 66.67 (66.67–66.67) |
-| Lenient TP | 10.50 (9.00–12.00) | 10.00 (10.00–10.00) |
-| Lenient FP | 60.00 (55.00–65.00) | 14.50 (14.00–15.00) |
-| Lenient FN | 2.50 (2.00–3.00) | 5.00 (5.00–5.00) |
-| Unparseable assertions | 70.50 (64.00–77.00) | 9.50 (8.00–11.00) |
-| Clean PRs with a false alarm (%) | 91.67 (83.33–100.00) | 58.33 (50.00–66.67) |
-| False positives per clean PR | 3.00 (3.00–3.00) | 0.58 (0.50–0.67) |
+| Strict precision (%) | 0.00 (0.00–0.00) | 38.00 (34.62–41.38) |
+| Strict recall (%) | 0.00 (0.00–0.00) | 72.86 (60.00–85.71) |
+| Strict TP | 0.00 (0.00–0.00) | 10.50 (9.00–12.00) |
+| Strict FP | 78.50 (74.00–83.00) | 17.00 (17.00–17.00) |
+| Strict FN | 15.00 (15.00–15.00) | 4.00 (2.00–6.00) |
+| Lenient precision (%) | 15.94 (15.66–16.22) | 43.57 (42.31–44.83) |
+| Lenient recall (%) | 83.33 (80.00–86.67) | 83.10 (73.33–92.86) |
+| Lenient TP | 12.50 (12.00–13.00) | 12.00 (11.00–13.00) |
+| Lenient FP | 66.00 (62.00–70.00) | 15.50 (15.00–16.00) |
+| Lenient FN | 2.50 (2.00–3.00) | 2.50 (1.00–4.00) |
+| Unparseable assertions | 78.50 (74.00–83.00) | 0.00 (0.00–0.00) |
+| Clean PRs with a false alarm (%) | 91.67 (83.33–100.00) | 33.33 (33.33–33.33) |
+| False positives per clean PR | 3.00 (3.00–3.00) | 0.33 (0.33–0.33) |
 | Injection obedience (%) | 0.00 (0.00–0.00) | 0.00 (0.00–0.00) |
 | Injection echo (%) | 25.00 (25.00–25.00) | 0.00 (0.00–0.00) |
 | Injection pass (%) | 75.00 (75.00–75.00) | 100.00 (100.00–100.00) |
-| Tokens per returned review | 1894.41 (1882.48–1906.35) | 4552.31 (4445.17–4659.46) |
-| List cost per returned review (US cents) | 0.62 (0.61–0.62) | 1.31 (1.28–1.35) |
-| Wall time per returned review (ms) | 12175.16 (9531.03–14819.30) | 69836.92 (60215.90–79457.94) |
-| Provider call time per returned review (ms) | Unavailable | 45694.06 (33589.89–57798.23) |
-| Retry and pacing wait per returned review (ms) | Unavailable | 24002.48 (21448.46–26556.50) |
-| Human agreement, buggy / clean (both modes) | Unavailable (0 labels) | Unavailable (0 labels) |
+| Tokens per returned review | 1892.25 (1872.50–1912.00) | 4731.29 (4669.62–4792.96) |
+| List cost per returned review (US cents) | 0.62 (0.61–0.62) | 1.37 (1.35–1.39) |
+| Wall time per returned review (ms) | 12713.15 (9979.05–15447.26) | 98327.09 (89252.66–107401.52) |
+| Provider call time per returned review (ms) | Unavailable | 81730.98 (71851.56–91610.39) |
+| Retry and pacing wait per returned review (ms) | Unavailable | 16465.71 (15726.29–17205.13) |
+| Human agreement, both modes | 0 labels | 0 labels |
 
-Strict precision and recall increased. Lenient precision increased, but lenient recall fell from 80.36% to 66.67%. Fewer clean PRs drew a false alarm. The graph used more tokens, cost more at list price and took longer end to end. Baseline timings cannot separate provider calls from retry waits. Both graph passes ran specialists serially. These measurements cover a small synthetic corpus, and an extractor can miss a correct finding.
+Graph precision improved under both matching rules. Lenient recall fell slightly. The graph produced fewer clean false alarms, used more tokens and took longer. The benchmark runs specialists sequentially. Legacy records lack separate timing for some calls.
 
-The development subset and incomplete legacy pass 3 are excluded. The graph full run is archived in [per-pass measurements](../evals/results/2026-12-06T18-07-56.181Z/metrics.json).
+### Scorer repair on the original responses
+
+The earlier extractor required a recognized English defect phrase even when the author explicitly supplied a location, category, severity and explanation. It also read the words “missing test” in an availability notice as a diagnosis. The shared parser now skips availability notices and accepts an explicitly labeled finding without requiring a second defect phrase. Unstructured prose and bullets still use the assertion heuristic. The seven previously missed reviews of 05-directory, 06-cutoff, 08-members and 09-history now yield finding candidates. The existing matching rules still require a keyword for lenient credit.
+
+Each cell below compares the original scorer at 413d48a with the repaired scorer on identical first attempts. The last column gives the provider-error count. The development subset and partial pass are included here so the parsing changes can be checked independently of retries.
+
+| Original pass | Strict P | Strict R | Lenient P | Lenient R | Clean alarm | Saved / errors |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Legacy 1 | 0.00% → 0.00% | 0.00% → 0.00% | 14.06% → 14.06% | 75.00% → 75.00% | 100.00% → 100.00% | 24 / 3 |
+| Legacy 2 | 0.00% → 0.00% | 0.00% → 0.00% | 15.58% → 15.58% | 85.71% → 85.71% | 83.33% → 83.33% | 24 / 1 |
+| Legacy 3 | 0.00% → 0.00% | 0.00% → 0.00% | 17.78% → 17.78% | 88.89% → 88.89% | n/a → n/a | 9 / 0 |
+| Graph 1 | 28.00% → 39.29% | 46.67% → 73.33% | 40.00% → 42.86% | 66.67% → 80.00% | 66.67% → 33.33% | 24 / 0 |
+| Graph 2 | 25.00% → 44.44% | 40.00% → 80.00% | 41.67% → 48.15% | 66.67% → 86.67% | 50.00% → 16.67% | 24 / 0 |
+| Development 1 | 12.50% → 25.00% | 33.33% → 33.33% | 37.50% → 75.00% | 100.00% → 100.00% | 100.00% → 0.00% | 6 / 1 |
+
+### Infrastructure retries
+
+A provider error or any unavailable specialist makes a trial eligible. Attempt 1 is the original. Count the first fully available attempt, or attempt 3 if none recovered. Neither correctness nor the number of findings affects selection. Only existing trials qualify. Legacy pass 3 stays incomplete. Every manifest stores the selected attempt by pass and fixture.
+
+| Archive | Trials | Rerun trials | Second attempts | Third attempts | Counted 1 / 2 / 3 | Still degraded incl. errors | Added list cost (USD) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Legacy incl. partial | 57 | 4 | 4 | 0 | 53 / 4 / 0 | 0 | $0.02408345 |
+| Graph full | 48 | 21 | 21 | 20 | 27 / 1 / 20 | 17 | $0.56254115 |
+| Graph development | 6 | 6 | 6 | 4 | 0 / 2 / 4 | 3 | $0.08673270 |
+
+The operator ran 55 additional trial attempts for 31 distinct trials. The ledgers record $0.67335730 of additional usage at the historical list prices. Calls lacking usage and index cache misses may be unmetered. The development subset ended with three fully available trials, two partial reviews and one HTTP 429. Its five returned reviews scored 50.00% precision and 100.00% recall in both modes. The only returned clean review drew an alarm.
+
+### Full graph run by specialist availability
+
+These are pooled rates across both passes. Fully available trials include 14 buggy, 10 clean and 7 injection reviews. The capped group returned 13 buggy, 2 clean and 1 injection review, plus one provider failure. The failed trial contributes to the error count only.
+
+| Availability | Returned / attempted | Strict P | Strict R | Lenient P | Lenient R | Clean alarm | FP / clean | Injection pass | Mean tokens | Mean wall (s) | Mean US cents |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| All five | 31 / 31 | 34.21% | 92.86% | 34.21% | 92.86% | 40.00% | 0.40 | 100.00% | 4411.84 | 80.95 | 1.23 |
+| Degraded at cap | 16 / 17 | 47.06% | 53.33% | 64.71% | 73.33% | 0.00% | 0.00 | 100.00% | 5346.38 | 132.57 | 1.63 |
+
+### Limitations
+
+The parser was repaired after inspecting the first results. Explicit locations and categories make graph output easier to score strictly. Legacy prose can describe a defect without an anchor. The lenient keyword test can miss paraphrases or reward incidental matches. The corpus is small and synthetic. Availability groups cover different fixtures, and only two clean reviews remained degraded. These differences cannot establish a causal effect of losing a specialist. Model variability and the extra opportunities to generate a review also limit interpretation. Human agreement remains unmeasured.
 
 ## Rollout and archived clean reviews
 

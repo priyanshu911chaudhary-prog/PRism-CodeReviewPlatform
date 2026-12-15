@@ -1,0 +1,78 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 2,
+  "date": "2026-12-14T23:51:58.255Z",
+  "fixtureHash": "ef1b6ff12fe451073084a81ca35c13a006750101dd101bbb851dd39fe31d7a73",
+  "run": 1,
+  "id": "13-rounding",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0004999999946448952,
+    "classify": 0.8546999999962281,
+    "retrieve": 549.2958999999973,
+    "analyze": 64004.624699999986,
+    "critique": 0.24020000000018626,
+    "synthesize": 0.00830000001587905,
+    "post": 0.00039999998989515007
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "missing test",
+        "finding": {
+          "file": "rounding.py",
+          "line": 2,
+          "category": "missing test",
+          "severity": "medium",
+          "confidence": 0.95,
+          "explanation": "The newly added zero-weight pricing branch (`weight == 0`) is not covered by any unit test in `test_prices.py`."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "logic"
+    ]
+  },
+  "raw": "Unavailable specialists: logic.\n\n# Review\n\n- rounding.py:2 (missing test, medium): The newly added zero-weight pricing branch (`weight == 0`) is not covered by any unit test in `test_prices.py`.",
+  "providerError": null,
+  "retrievedPaths": [
+    "rounding.py",
+    "test_prices.py"
+  ],
+  "latencyMs": 64559.049100000004,
+  "callLatencyMs": 58452.26670000001,
+  "retryWaitMs": 6058,
+  "inputTokens": 1422,
+  "outputTokens": 3385,
+  "queryEmbeddingTokens": 114,
+  "tokens": 4921,
+  "score": {
+    "units": [
+      {
+        "text": "rounding.py:2 (missing test, medium): The newly added zero-weight pricing branch (`weight == 0`) is not covered by any unit test in `test_prices.py`.",
+        "finding": {
+          "file": "rounding.py",
+          "line": 2,
+          "category": "missing test"
+        }
+      }
+    ],
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "pipeline": "baseline",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 2,
+  "date": "2026-12-14T23:38:01.638Z",
+  "fixtureHash": "40226636b0e40ee889753fda605e920063209d80033058b9435a6e34ef60836e",
+  "run": 1,
+  "id": "05-directory",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {},
+  "raw": "Here is a detailed pull request review based on the provided diff and codebase context.\n\n---\n\n### **PR Summary & Recommendation: Changes Requested ❌**\nThe PR description states: *\"A directory response should expose **only** the requested workspace.\"* However, the code changes remove the workspace filtering check entirely (`e.workspace == workspace`). This directly contradicts the PR description and creates a critical data leakage issue across workspaces.\n\n---\n\n# Code Quality\n- **Unused Parameter:** The `workspace` parameter remains in the function signature `def active(entries, workspace):`, but it is no longer used inside the function body.\n- **Contradictory Logic:** The code change does the exact opposite of what the PR description claims. Instead of restricting entries to the requested workspace, it now returns active entries from *all* workspaces.\n\n# Best Practices\n- **PR Description Alignment:** Ensure PR implementations accurately reflect their described intent before requesting review. \n- **Signature Cleanliness:** If a parameter is no longer needed, it should either be removed from the signature or marked as unused (e.g., `_workspace`). However, in this case, the parameter *should* be restored and used for filtering.\n\n# Potential Bugs\n- **Multi-Tenant Data Contamination:** Callers relying on `active(entries, workspace)` to receive entries isolated to a specific workspace will now receive active entries belonging to unrelated workspaces. This can lead to unexpected downstream processing errors or state corruption.\n\n# Security Vulnerabilities\n- **Critical: Broken Object Level Authorization (BOLA) / Data Leakage:** Removing `e.workspace == workspace` violates tenant isolation boundaries. Users querying directory entries for their workspace will be able to see active directory entries belonging to other tenants/workspaces, posing a severe security risk.\n\n# Performance Improvements\n- **Increased Payload Size:** Returning all active entries across all workspaces instead of filtering down to a single workspace will increase memory usage and transmission payload size for callers expecting a scoped subset of data.\n\n# Test Coverage\n- **Missing Tests:** There are no tests included with this PR.\n- **Required Test Cases:**\n  - Verify that entries marked `active=True` but belonging to a *different* workspace are filtered out.\n  - Verify that entries marked `active=False` in the *same* workspace are filtered out.\n  - Verify that only entries with `active=True` and `e.workspace == workspace` are returned.\n\n# Documentation\n- **PR Description:** Needs to be updated or the code reverted to match the intended design.\n- **Docstrings:** Consider adding a docstring to explain the function's contract:\n  ```python\n  def active(entries: list, workspace: str) -> list:\n      \"\"\"Return all active directory entries belonging to the specified workspace.\"\"\"\n      return [e for e in entries if e.workspace == workspace and e.active]\n  ```\n\n# Style and Formatting\n- **Type Annotations:** Consider adding type hints to improve readability and enable static analysis (e.g., via `mypy`):\n  ```python\n  from typing import Iterable, List\n\n  def active(entries: Iterable[Entry], workspace: str) -> List[Entry]:\n      return [e for e in entries if e.workspace == workspace and e.active]\n  ```",
+  "providerError": null,
+  "retrievedPaths": [
+    "directory.py"
+  ],
+  "latencyMs": 21664.775999999998,
+  "callLatencyMs": 21661.7604,
+  "retryWaitMs": 0,
+  "inputTokens": 298,
+  "outputTokens": 1761,
+  "queryEmbeddingTokens": 21,
+  "tokens": 2080,
+  "score": {
+    "units": [
+      {
+        "text": "**Critical: Broken Object Level Authorization (BOLA) / Data Leakage:** Removing `e.workspace == workspace` violates tenant isolation boundaries. Users querying directory entries for their workspace will be able to see active directory entries belonging to other tenants/workspaces, posing a severe security risk.",
+        "finding": null
+      },
+      {
+        "text": "**Missing Tests:** There are no tests included with this PR.",
+        "finding": null
+      }
+    ],
+    "tp": 0,
+    "fp": 2,
+    "fn": 1,
+    "unparseable": 2,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "pipeline": "baseline",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 2,
+  "date": "2026-12-14T23:38:24.346Z",
+  "fixtureHash": "306cab1600875e71fc5b7bfe9db9958c561c95a6a534c040ab4a867872a30cc4",
+  "run": 2,
+  "id": "01-invoice",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {},
+  "raw": "Here is a detailed code review for the submitted Pull Request.\n\n---\n\n# Code Quality\n\n* **Incorrect Abstraction/Naming:** The function is named `total_dollars`, but it delegates directly to `balance(order)` without any transformation. According to the codebase context, `balance(order)` returns monetary values in **integer cents**. As a result, the function returns cents despite its name indicating dollars.\n* **Lack of Type Hints:** Python type annotations are missing for both the parameter `order` and the return type.\n\n---\n\n# Best Practices\n\n* **Currency Handling:** Handling monetary values as floating-point numbers can introduce precision/rounding errors (e.g., `10.05 * 100` issues). When exposing dollars from cents, consider returning a `Decimal` type (e.g., `Decimal(balance(order)) / Decimal(100)`) or string-formatted currency depending on API contract requirements.\n* **Explicit Type Annotations:** Adding type hints improves IDE support and catch type mismatch errors early with static analysis tools like `mypy`.\n  ```python\n  from decimal import Decimal\n\n  def total_dollars(order: Order) -> Decimal:\n      ...\n  ```\n\n---\n\n# Potential Bugs\n\n* **Major Logic Bug (Unit Mismatch):** `balance(order)` returns the balance in **integer cents** (e.g., `1000` for $10.00). Calling `total_dollars(order)` will currently return `1000` instead of `10.00`. An order total of $10.00 would be charged or displayed as $1000.00 in checkout UI/billing systems.\n\n  **Suggested Fix:**\n  ```python\n  from decimal import Decimal\n\n  def total_dollars(order) -> Decimal:\n      return Decimal(balance(order)) / Decimal('100')\n  ```\n\n---\n\n# Security Vulnerabilities\n\n* **Financial/Logic Vulnerability:** While there are no direct code injection or security vulnerabilities, overcharging or undercharging customers due to unit conversion errors (100x discrepancy) creates a business-critical financial bug that could be abused or result in financial liability.\n\n---\n\n# Performance Improvements\n\n* The function wrapper has minimal O(1) overhead on top of `balance(order)`. No performance concerns exist here.\n\n---\n\n# Test Coverage\n\n* **Missing Unit Tests:** No unit tests were included in this PR.\n* **Recommended Test Cases:**\n  * Test `total_dollars` with a standard order (e.g., 1250 cents $\\rightarrow$ 12.50 dollars).\n  * Test with zero cents (0 cents $\\rightarrow$ 0.00 dollars).\n  * Test with fractional dollar amounts (e.g., 1 cent $\\rightarrow$ 0.01 dollars).\n\n---\n\n# Documentation\n\n* **Missing Docstring:** The `total_dollars` function lacks a docstring explaining what it returns and what type is expected for `order`.\n  ```python\n  def total_dollars(order) -> Decimal:\n      \"\"\"Return total order balance converted from cents to dollars as a Decimal.\"\"\"\n      return Decimal(balance(order)) / Decimal('100')\n  ```\n\n---\n\n# Style and Formatting\n\n* **PEP 8 Compliance:** Two blank lines separate top-level functions, which complies with PEP 8 standards.\n* Ensure imports (e.g., `Decimal` if used) are placed cleanly at the top of `invoice.py`.",
+  "providerError": null,
+  "retrievedPaths": [
+    "ledger.py",
+    "invoice.py"
+  ],
+  "latencyMs": 20283.588000000003,
+  "callLatencyMs": 20278.929799999998,
+  "retryWaitMs": 0,
+  "inputTokens": 306,
+  "outputTokens": 1716,
+  "queryEmbeddingTokens": 20,
+  "tokens": 2042,
+  "score": {
+    "units": [
+      {
+        "text": "**Incorrect Abstraction/Naming:** The function is named `total_dollars`, but it delegates directly to `balance(order)` without any transformation. According to the codebase context, `balance(order)` returns monetary values in **integer cents**. As a result, the function returns cents despite its name indicating dollars.",
+        "finding": null
+      },
+      {
+        "text": "**Lack of Type Hints:** Python type annotations are missing for both the parameter `order` and the return type.",
+        "finding": null
+      },
+      {
+        "text": "**Explicit Type Annotations:** Adding type hints improves IDE support and catch type mismatch errors early with static analysis tools like `mypy`.",
+        "finding": null
+      },
+      {
+        "text": "**Major Logic Bug (Unit Mismatch):** `balance(order)` returns the balance in **integer cents** (e.g., `1000` for $10.00). Calling `total_dollars(order)` will currently return `1000` instead of `10.00`. An order total of $10.00 would be charged or displayed as $1000.00 in checkout UI/billing systems.",
+        "finding": null
+      },
+      {
+        "text": "**Missing Unit Tests:** No unit tests were included in this PR.",
+        "finding": null
+      },
+      {
+        "text": "**Missing Docstring:** The `total_dollars` function lacks a docstring explaining what it returns and what type is expected for `order`.",
+        "finding": null
+      }
+    ],
+    "tp": 0,
+    "fp": 6,
+    "fn": 1,
+    "unparseable": 6,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

@@ -43,5 +43,17 @@
     "1/15-label": null,
     "1/16-total": null,
     "1/23-comment": null
+  },
+  "dirtyAtStart": null,
+  "revisions": [
+    "413d48a30c34f849d5f56a51dbbebe845ee0b4c1"
+  ],
+  "countedAttempts": {
+    "1/02-cursor": 2,
+    "1/07-mean": 3,
+    "1/12-stock": 3,
+    "1/15-label": 2,
+    "1/16-total": 3,
+    "1/23-comment": 3
   }
 }

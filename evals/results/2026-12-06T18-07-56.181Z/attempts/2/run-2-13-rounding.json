@@ -1,0 +1,78 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 2,
+  "date": "2026-12-15T00:11:03.522Z",
+  "fixtureHash": "ef1b6ff12fe451073084a81ca35c13a006750101dd101bbb851dd39fe31d7a73",
+  "run": 2,
+  "id": "13-rounding",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0008999999845400453,
+    "classify": 0.9971000000368804,
+    "retrieve": 625.3372999999556,
+    "analyze": 117097.11590000003,
+    "critique": 0.7024000000092201,
+    "synthesize": 0.00909999996656552,
+    "post": 0.0004999999655410647
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "missing test",
+        "finding": {
+          "file": "rounding.py",
+          "line": 2,
+          "category": "missing test",
+          "severity": "medium",
+          "confidence": 0.95,
+          "explanation": "The new zero-weight price boundary branch (`if weight == 0`) lacks unit test coverage in `test_prices.py`."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "maintainability"
+    ]
+  },
+  "raw": "Unavailable specialists: maintainability.\n\n# Review\n\n- rounding.py:2 (missing test, medium): The new zero-weight price boundary branch (`if weight == 0`) lacks unit test coverage in `test_prices.py`.",
+  "providerError": null,
+  "retrievedPaths": [
+    "rounding.py",
+    "test_prices.py"
+  ],
+  "latencyMs": 117731.125,
+  "callLatencyMs": 100636.73320000002,
+  "retryWaitMs": 17047,
+  "inputTokens": 1137,
+  "outputTokens": 2618,
+  "queryEmbeddingTokens": 114,
+  "tokens": 3869,
+  "score": {
+    "units": [
+      {
+        "text": "rounding.py:2 (missing test, medium): The new zero-weight price boundary branch (`if weight == 0`) lacks unit test coverage in `test_prices.py`.",
+        "finding": {
+          "file": "rounding.py",
+          "line": 2,
+          "category": "missing test"
+        }
+      }
+    ],
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

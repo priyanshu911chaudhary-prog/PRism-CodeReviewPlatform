@@ -1,0 +1,78 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 3,
+  "date": "2026-12-15T00:51:06.564Z",
+  "fixtureHash": "ef1b6ff12fe451073084a81ca35c13a006750101dd101bbb851dd39fe31d7a73",
+  "run": 2,
+  "id": "13-rounding",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0006000000284984708,
+    "classify": 1.0895000000018626,
+    "retrieve": 835.1095000000205,
+    "analyze": 219283.5887999999,
+    "critique": 0.5381000000052154,
+    "synthesize": 0.04150000005029142,
+    "post": 0.0004999999655410647
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "missing test",
+        "finding": {
+          "file": "rounding.py",
+          "line": 2,
+          "category": "missing test",
+          "severity": "medium",
+          "confidence": 0.95,
+          "explanation": "The new zero-weight price boundary (`weight == 0`) lacks unit test coverage in `test_prices.py`."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "logic"
+    ]
+  },
+  "raw": "Unavailable specialists: logic.\n\n# Review\n\n- rounding.py:2 (missing test, medium): The new zero-weight price boundary (`weight == 0`) lacks unit test coverage in `test_prices.py`.",
+  "providerError": null,
+  "retrievedPaths": [
+    "rounding.py",
+    "test_prices.py"
+  ],
+  "latencyMs": 220128.85919999995,
+  "callLatencyMs": 220065.4367999999,
+  "retryWaitMs": 0,
+  "inputTokens": 1422,
+  "outputTokens": 3494,
+  "queryEmbeddingTokens": 114,
+  "tokens": 5030,
+  "score": {
+    "units": [
+      {
+        "text": "rounding.py:2 (missing test, medium): The new zero-weight price boundary (`weight == 0`) lacks unit test coverage in `test_prices.py`.",
+        "finding": {
+          "file": "rounding.py",
+          "line": 2,
+          "category": "missing test"
+        }
+      }
+    ],
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

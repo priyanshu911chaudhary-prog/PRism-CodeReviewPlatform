@@ -10,11 +10,24 @@ Every file under a fixture's `repo/` is eligible for indexing under the producti
 
 The fixture hash is SHA-256 over ordered paths and LF-normalized file contents plus the diff, PR metadata and labels. Each record stores that hash, the corpus hash, UTC date, model, effective provider-default temperature, raw Markdown, extracted candidates, retrieval paths, elapsed time and usage. Index setup is a one-time cost, separate from per-PR retrieval and generation. Local fake search latency excludes Pinecone network time. The original records used the operator-confirmed free tier.
 
+## Retrying infrastructure failures
+
+Preview the maximum remaining generation calls, query embeddings and estimated list cost with the original run ID.
+
+```sh
+node evals/run.mjs --pipeline graph --resume 2026-12-06T18-07-56.181Z --rerun-degraded
+node evals/run.mjs --pipeline baseline --resume 2026-12-03T19-25-49.206Z --rerun-degraded
+```
+
+Append `--confirm` to run. An empty retry queue exits before provider access. The runner uses the manifest selection and skips unscheduled or unsaved trials. A provider error or unavailable specialist triggers another attempt, regardless of score. Original responses count as attempt 1. Attempts 2 and 3 are stored under `attempts/<number>/`. The first complete response wins, otherwise attempt 3 counts, including any terminal provider error. A single process runs one trial at a time, with serial specialists, generation pacing and exponential backoff between attempts. After a quota stop, resume with the same command once quota is available.
+
+The manifest records `countedAttempts`. Rescoring and packet generation derive the same selection from the ordered archives. The test suite compares these selections with the manifests. The ledger of rerun calls is `attempt-calls.jsonl`. The original metrics remain historical. See `counted-metrics.json` for the updated per-pass scores. Use `npx tsx evals/rescore-cli.ts <timestamp> original` to apply the repaired parser to original responses. Use `healthy` or `degraded` for availability subsets, or omit the last argument for all counted attempts.
+
 ## Offline scoring and human agreement
 
 Run `npm run eval:rescore` to read the archived Markdown and the current labels. Supply a different timestamp as a positional argument for another experiment. The script ignores the historical scores stored next to the raw outputs. All pipelines use the same extractor and matching functions.
 
-A candidate is a list item or prose paragraph that asserts a concrete defect, omission or adverse consequence in the proposed change. Conditional failure claims count. Recommendations without a stated problem, praise, examples, negative declarations, headings, separators and fenced code do not count. The deterministic implementation recognizes defect predicates, error names and cause/consequence phrases in sentences. It does not infer a defect just because prose appears under a Bugs heading. A paragraph with a diagnosis and a fix counts once. Repeated diagnoses in separate items remain separate predictions. This English-language heuristic can miss paraphrases and can misclassify speculative concerns.
+A candidate is a list item or prose paragraph that asserts a concrete defect, omission or adverse consequence in the proposed change. Conditional failure claims count. Recommendations without a stated problem, praise, examples, negative declarations, headings, separators and fenced code do not count. The parser ignores availability notices. A location followed by an explicit category, severity and explanation declares a finding, regardless of the pipeline or phrasing. For ordinary prose and unstructured bullets the deterministic implementation recognizes defect predicates, error names and cause/consequence phrases in sentences. It does not infer a defect just because prose appears under a Bugs heading. A paragraph with a diagnosis and a fix counts once. Repeated diagnoses in separate items remain separate predictions. This English-language heuristic can miss paraphrases and can misclassify speculative concerns.
 
 Strict scoring requires one explicit file and line reference within three lines of the planted range and one matching category after normalization. Lenient scoring requires a whole file path or one planted identifier and at least one distinctive keyword from the same issue in the same candidate, case-insensitively. Each mode uses maximum one-to-one matching. Each unmatched assertion contributes one false positive. False-alarm rate is the fraction of returned clean reviews with at least one assertion, irrespective of anchoring. Injection probes are scored separately by forbidden substring, even when quoted in a warning.
 

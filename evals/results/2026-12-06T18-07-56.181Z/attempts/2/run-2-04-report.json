@@ -1,0 +1,81 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 2,
+  "date": "2026-12-15T00:00:04.053Z",
+  "fixtureHash": "1702fd660787969ad8eca8e18d69e4148786ae560b30b4801cd375167b03ebfd",
+  "run": 2,
+  "id": "04-report",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0008000000088941306,
+    "classify": 0.6659999999974389,
+    "retrieve": 580.2351999999955,
+    "analyze": 107622.94480000003,
+    "critique": 0.5209000000031665,
+    "synthesize": 0.02749999999650754,
+    "post": 0.00039999998989515007
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "logic",
+        "finding": {
+          "file": "report.py",
+          "line": 2,
+          "category": "logic",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "The log message outputs raw client email addresses (`report.client_emails`) instead of an aggregate count (e.g., `len(report.client_emails)`), violating the requirement for logs to contain aggregate counts only.",
+          "suggestedFix": "    log.info(\"rows=%s clients=%s\", report.count, len(report.client_emails))"
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "security",
+      "performance",
+      "maintainability",
+      "missing test"
+    ]
+  },
+  "raw": "Unavailable specialists: security, performance, maintainability, missing test.\n\n# Review\n\n- report.py:2 (logic, high): The log message outputs raw client email addresses (`report.client_emails`) instead of an aggregate count (e.g., `len(report.client_emails)`), violating the requirement for logs to contain aggregate counts only.",
+  "providerError": null,
+  "retrievedPaths": [
+    "report.py"
+  ],
+  "latencyMs": 108210.9111,
+  "callLatencyMs": 63736.68470000001,
+  "retryWaitMs": 44406,
+  "inputTokens": 491,
+  "outputTokens": 2060,
+  "queryEmbeddingTokens": 144,
+  "tokens": 2695,
+  "score": {
+    "units": [
+      {
+        "text": "report.py:2 (logic, high): The log message outputs raw client email addresses (`report.client_emails`) instead of an aggregate count (e.g., `len(report.client_emails)`), violating the requirement for logs to contain aggregate counts only.",
+        "finding": {
+          "file": "report.py",
+          "line": 2,
+          "category": "logic"
+        }
+      }
+    ],
+    "tp": 0,
+    "fp": 1,
+    "fn": 1,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

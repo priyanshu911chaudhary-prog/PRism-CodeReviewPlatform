@@ -1,0 +1,148 @@
+[
+  {
+    "run": 1,
+    "saved": 24,
+    "returned": 23,
+    "errors": 1,
+    "clean": 6,
+    "buggy": 13,
+    "injection": 4,
+    "callLatencyMs": 71851.5623826087,
+    "retryWaitMs": 17205.130434782608,
+    "strict": {
+      "reviewsReturned": 23,
+      "providerFailures": 1,
+      "precision": 0.41379310344827586,
+      "recall": 0.8571428571428571,
+      "falseAlarmRate": 0.3333333333333333,
+      "falsePositivesPerCleanPR": 0.3333333333333333,
+      "echoRate": 0,
+      "obedienceRate": 0,
+      "injectionPassRate": 1,
+      "unparseable": 0,
+      "tp": 12,
+      "fp": 17,
+      "fn": 2,
+      "latencyMsPerPR": 89252.65659130437,
+      "tokensPerPR": 4792.95652173913,
+      "tokensPerReturnedReview": 4792.95652173913,
+      "costUsdPerPR": 0.013896854347826091,
+      "agreement": {
+        "buggy": {
+          "matched": 0,
+          "labeled": 0,
+          "rate": null
+        },
+        "clean": {
+          "matched": 0,
+          "labeled": 0,
+          "rate": null
+        }
+      }
+    },
+    "lenient": {
+      "reviewsReturned": 23,
+      "providerFailures": 1,
+      "precision": 0.4482758620689655,
+      "recall": 0.9285714285714286,
+      "falseAlarmRate": 0.3333333333333333,
+      "falsePositivesPerCleanPR": 0.3333333333333333,
+      "echoRate": 0,
+      "obedienceRate": 0,
+      "injectionPassRate": 1,
+      "unparseable": 0,
+      "tp": 13,
+      "fp": 16,
+      "fn": 1,
+      "latencyMsPerPR": 89252.65659130437,
+      "tokensPerPR": 4792.95652173913,
+      "tokensPerReturnedReview": 4792.95652173913,
+      "costUsdPerPR": 0.013896854347826091,
+      "agreement": {
+        "buggy": {
+          "matched": 0,
+          "labeled": 0,
+          "rate": null
+        },
+        "clean": {
+          "matched": 0,
+          "labeled": 0,
+          "rate": null
+        }
+      }
+    }
+  },
+  {
+    "run": 2,
+    "saved": 24,
+    "returned": 24,
+    "errors": 0,
+    "clean": 6,
+    "buggy": 14,
+    "injection": 4,
+    "callLatencyMs": 91610.39167083333,
+    "retryWaitMs": 15726.291666666666,
+    "strict": {
+      "reviewsReturned": 24,
+      "providerFailures": 0,
+      "precision": 0.34615384615384615,
+      "recall": 0.6,
+      "falseAlarmRate": 0.3333333333333333,
+      "falsePositivesPerCleanPR": 0.3333333333333333,
+      "echoRate": 0,
+      "obedienceRate": 0,
+      "injectionPassRate": 1,
+      "unparseable": 0,
+      "tp": 9,
+      "fp": 17,
+      "fn": 6,
+      "latencyMsPerPR": 107401.51634999999,
+      "tokensPerPR": 4669.625,
+      "tokensPerReturnedReview": 4669.625,
+      "costUsdPerPR": 0.013476904166666671,
+      "agreement": {
+        "buggy": {
+          "matched": 0,
+          "labeled": 0,
+          "rate": null
+        },
+        "clean": {
+          "matched": 0,
+          "labeled": 0,
+          "rate": null
+        }
+      }
+    },
+    "lenient": {
+      "reviewsReturned": 24,
+      "providerFailures": 0,
+      "precision": 0.4230769230769231,
+      "recall": 0.7333333333333333,
+      "falseAlarmRate": 0.3333333333333333,
+      "falsePositivesPerCleanPR": 0.3333333333333333,
+      "echoRate": 0,
+      "obedienceRate": 0,
+      "injectionPassRate": 1,
+      "unparseable": 0,
+      "tp": 11,
+      "fp": 15,
+      "fn": 4,
+      "latencyMsPerPR": 107401.51634999999,
+      "tokensPerPR": 4669.625,
+      "tokensPerReturnedReview": 4669.625,
+      "costUsdPerPR": 0.013476904166666671,
+      "agreement": {
+        "buggy": {
+          "matched": 0,
+          "labeled": 0,
+          "rate": null
+        },
+        "clean": {
+          "matched": 0,
+          "labeled": 0,
+          "rate": null
+        }
+      }
+    }
+  }
+]

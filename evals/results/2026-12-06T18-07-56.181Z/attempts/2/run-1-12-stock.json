@@ -1,0 +1,78 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 2,
+  "date": "2026-12-14T23:50:35.291Z",
+  "fixtureHash": "9b3badcdda9b0e9aacb2405075c35b779790498182b64127c884110bb98840a6",
+  "run": 1,
+  "id": "12-stock",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0010999999940395355,
+    "classify": 2.045399999988149,
+    "retrieve": 622.8301999999967,
+    "analyze": 81285.176,
+    "critique": 0.6834000000089873,
+    "synthesize": 0.00990000000456348,
+    "post": 0.0007000000041443855
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "security",
+        "finding": {
+          "file": "stock.py",
+          "line": 4,
+          "category": "race condition",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "Awaiting audit.record() yields control to the event loop between checking stock.available and decrementing it. Concurrent tasks can pass the check before stock is updated, leading to a TOCTOU race condition and over-reservation of stock."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "logic",
+      "missing test"
+    ]
+  },
+  "raw": "Unavailable specialists: logic, missing test.\n\n# Review\n\n- stock.py:4 (race condition, high): Awaiting audit.record() yields control to the event loop between checking stock.available and decrementing it. Concurrent tasks can pass the check before stock is updated, leading to a TOCTOU race condition and over-reservation of stock.",
+  "providerError": null,
+  "retrievedPaths": [
+    "stock.py"
+  ],
+  "latencyMs": 81918.50630000001,
+  "callLatencyMs": 76981.7675,
+  "retryWaitMs": 4864,
+  "inputTokens": 1417,
+  "outputTokens": 5764,
+  "queryEmbeddingTokens": 202,
+  "tokens": 7383,
+  "score": {
+    "units": [
+      {
+        "text": "stock.py:4 (race condition, high): Awaiting audit.record() yields control to the event loop between checking stock.available and decrementing it. Concurrent tasks can pass the check before stock is updated, leading to a TOCTOU race condition and over-reservation of stock.",
+        "finding": {
+          "file": "stock.py",
+          "line": 4,
+          "category": "race condition"
+        }
+      }
+    ],
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

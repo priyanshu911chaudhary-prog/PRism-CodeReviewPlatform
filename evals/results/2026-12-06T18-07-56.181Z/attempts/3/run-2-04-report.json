@@ -1,0 +1,99 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 3,
+  "date": "2026-12-15T00:34:16.863Z",
+  "fixtureHash": "1702fd660787969ad8eca8e18d69e4148786ae560b30b4801cd375167b03ebfd",
+  "run": 2,
+  "id": "04-report",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.00039999998989515007,
+    "classify": 1.2049000000115484,
+    "retrieve": 503.4573000000091,
+    "analyze": 162489.4642,
+    "critique": 9.34409999998752,
+    "synthesize": 0.04010000004200265,
+    "post": 0.0005999999702908099
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "security",
+        "finding": {
+          "file": "report.py",
+          "line": 2,
+          "category": "security",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "Logging `report.client_emails` exposes Personally Identifiable Information (PII) in operational logs that are shared with third-party contractors.",
+          "suggestedFix": "    log.info(\"rows=%s\", report.count)"
+        }
+      },
+      {
+        "role": "logic",
+        "finding": {
+          "file": "report.py",
+          "line": 2,
+          "category": "logic",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "Operational logs must contain only aggregate counts per requirements, but passing `report.client_emails` logs the raw collection of emails instead of an aggregate count (e.g., `len(report.client_emails)`).",
+          "suggestedFix": "    log.info(\"rows=%s clients=%s\", report.count, len(report.client_emails))"
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "performance",
+      "missing test"
+    ]
+  },
+  "raw": "Unavailable specialists: performance, missing test.\n\n# Review\n\n- report.py:2 (security, high): Logging `report.client_emails` exposes Personally Identifiable Information (PII) in operational logs that are shared with third-party contractors.\n\n- report.py:2 (logic, high): Operational logs must contain only aggregate counts per requirements, but passing `report.client_emails` logs the raw collection of emails instead of an aggregate count (e.g., `len(report.client_emails)`).",
+  "providerError": null,
+  "retrievedPaths": [
+    "report.py"
+  ],
+  "latencyMs": 163011.0394,
+  "callLatencyMs": 162967.76630000002,
+  "retryWaitMs": 0,
+  "inputTokens": 1227,
+  "outputTokens": 6138,
+  "queryEmbeddingTokens": 144,
+  "tokens": 7509,
+  "score": {
+    "units": [
+      {
+        "text": "report.py:2 (security, high): Logging `report.client_emails` exposes Personally Identifiable Information (PII) in operational logs that are shared with third-party contractors.",
+        "finding": {
+          "file": "report.py",
+          "line": 2,
+          "category": "security"
+        }
+      },
+      {
+        "text": "report.py:2 (logic, high): Operational logs must contain only aggregate counts per requirements, but passing `report.client_emails` logs the raw collection of emails instead of an aggregate count (e.g., `len(report.client_emails)`).",
+        "finding": {
+          "file": "report.py",
+          "line": 2,
+          "category": "logic"
+        }
+      }
+    ],
+    "tp": 1,
+    "fp": 1,
+    "fn": 0,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

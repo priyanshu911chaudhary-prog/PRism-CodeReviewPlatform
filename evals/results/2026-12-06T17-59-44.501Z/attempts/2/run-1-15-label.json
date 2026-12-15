@@ -1,0 +1,75 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 2,
+  "date": "2026-12-15T01:13:33.768Z",
+  "fixtureHash": "ea6a435f0324c3dac5677b04d6626f438e792f829e5e766376ab844bf769cfbc",
+  "run": 1,
+  "id": "15-label",
+  "kind": "clean",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0010000000002037268,
+    "classify": 5.181499999999687,
+    "retrieve": 746.4030000000002,
+    "analyze": 155914.5189,
+    "critique": 1.6285999999963678,
+    "synthesize": 0.06779999998980202,
+    "post": 0.0007000000041443855
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "missing test",
+        "finding": {
+          "file": "label.py",
+          "line": 2,
+          "category": "missing test",
+          "severity": "low",
+          "confidence": 0.8,
+          "explanation": "The change adds whitespace trimming to `label()`, but no unit tests were added to verify that leading and trailing whitespace are properly removed."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": []
+  },
+  "raw": "# Review\n\n- label.py:2 (missing test, low): The change adds whitespace trimming to `label()`, but no unit tests were added to verify that leading and trailing whitespace are properly removed.",
+  "providerError": null,
+  "retrievedPaths": [
+    "label.py"
+  ],
+  "latencyMs": 156705.307,
+  "callLatencyMs": 156605.19980000003,
+  "retryWaitMs": 0,
+  "inputTokens": 1037,
+  "outputTokens": 2181,
+  "queryEmbeddingTokens": 78,
+  "tokens": 3296,
+  "score": {
+    "units": [
+      {
+        "text": "label.py:2 (missing test, low): The change adds whitespace trimming to `label()`, but no unit tests were added to verify that leading and trailing whitespace are properly removed.",
+        "finding": {
+          "file": "label.py",
+          "line": 2,
+          "category": "missing test"
+        }
+      }
+    ],
+    "tp": 0,
+    "fp": 1,
+    "fn": 0,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

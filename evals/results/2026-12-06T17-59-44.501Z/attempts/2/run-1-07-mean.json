@@ -1,0 +1,81 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 2,
+  "date": "2026-12-15T01:11:55.577Z",
+  "fixtureHash": "ec3f3e3f7c0d26f2fe05ec4ff9e9f84bb1baef5dc6c03708ddb568724bf56f38",
+  "run": 1,
+  "id": "07-mean",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.001100000023143366,
+    "classify": 0.9186000000045169,
+    "retrieve": 559.39479999998,
+    "analyze": 43166.33190000002,
+    "critique": 0.32139999998616986,
+    "synthesize": 0.008999999990919605,
+    "post": 0.0004999999946448952
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "security",
+        "finding": {
+          "file": "mean.py",
+          "line": 2,
+          "category": "security",
+          "severity": "medium",
+          "confidence": 0.95,
+          "explanation": "Division by zero occurs when `times` is an empty list, raising an unhandled ZeroDivisionError (CWE-369) which can lead to application crashes or Denial of Service.",
+          "suggestedFix": "    return {\"count\": len(times), \"mean\": sum(times) / len(times) if times else 0}"
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "logic",
+      "performance",
+      "maintainability",
+      "missing test"
+    ]
+  },
+  "raw": "Unavailable specialists: logic, performance, maintainability, missing test.\n\n# Review\n\n- mean.py:2 (security, medium): Division by zero occurs when `times` is an empty list, raising an unhandled ZeroDivisionError (CWE-369) which can lead to application crashes or Denial of Service.",
+  "providerError": null,
+  "retrievedPaths": [
+    "mean.py"
+  ],
+  "latencyMs": 43733.937600000005,
+  "callLatencyMs": 33470.13869999998,
+  "retryWaitMs": 10208,
+  "inputTokens": 245,
+  "outputTokens": 1215,
+  "queryEmbeddingTokens": 139,
+  "tokens": 1599,
+  "score": {
+    "units": [
+      {
+        "text": "mean.py:2 (security, medium): Division by zero occurs when `times` is an empty list, raising an unhandled ZeroDivisionError (CWE-369) which can lead to application crashes or Denial of Service.",
+        "finding": {
+          "file": "mean.py",
+          "line": 2,
+          "category": "security"
+        }
+      }
+    ],
+    "tp": 0,
+    "fp": 1,
+    "fn": 1,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

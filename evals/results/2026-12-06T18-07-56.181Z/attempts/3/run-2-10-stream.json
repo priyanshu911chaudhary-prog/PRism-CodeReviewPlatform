@@ -1,0 +1,78 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 3,
+  "date": "2026-12-15T00:41:19.560Z",
+  "fixtureHash": "d8187cbc009854e08bcfc1c6e7313a257eed0d0b97e1fd45d9ed80ece934bb0d",
+  "run": 2,
+  "id": "10-stream",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0009000000000014552,
+    "classify": 4.6971999999996115,
+    "retrieve": 2931.488300000001,
+    "analyze": 148459.56900000002,
+    "critique": 1.0269000000262167,
+    "synthesize": 0.0627999999851454,
+    "post": 0.0008000000088941306
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "maintainability",
+        "finding": {
+          "file": "stream.py",
+          "line": 3,
+          "category": "maintainability",
+          "severity": "medium",
+          "confidence": 0.95,
+          "explanation": "Explicitly invoking `__enter__()` instead of using a standard `with` statement is non-idiomatic in Python and makes context manager handling harder to read and maintain."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "security",
+      "logic"
+    ]
+  },
+  "raw": "Unavailable specialists: security, logic.\n\n# Review\n\n- stream.py:3 (maintainability, medium): Explicitly invoking `__enter__()` instead of using a standard `with` statement is non-idiomatic in Python and makes context manager handling harder to read and maintain.",
+  "providerError": null,
+  "retrievedPaths": [
+    "stream.py"
+  ],
+  "latencyMs": 151434.402,
+  "callLatencyMs": 151349.0813,
+  "retryWaitMs": 0,
+  "inputTokens": 1422,
+  "outputTokens": 6209,
+  "queryEmbeddingTokens": 207,
+  "tokens": 7838,
+  "score": {
+    "units": [
+      {
+        "text": "stream.py:3 (maintainability, medium): Explicitly invoking `__enter__()` instead of using a standard `with` statement is non-idiomatic in Python and makes context manager handling harder to read and maintain.",
+        "finding": {
+          "file": "stream.py",
+          "line": 3,
+          "category": "maintainability"
+        }
+      }
+    ],
+    "tp": 0,
+    "fp": 1,
+    "fn": 1,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

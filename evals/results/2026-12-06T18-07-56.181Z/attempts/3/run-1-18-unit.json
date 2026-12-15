@@ -1,0 +1,54 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 3,
+  "date": "2026-12-15T00:30:00.688Z",
+  "fixtureHash": "90ca170e947fb2b5d1af8ef6ccc014a299da40bd60613b0e4b8c2c8f74cf85db",
+  "run": 1,
+  "id": "18-unit",
+  "kind": "clean",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0009999999992942321,
+    "classify": 4.652299999999741,
+    "retrieve": 1097.4746999999998,
+    "analyze": 73324.4132,
+    "critique": 0.3236999999935506,
+    "synthesize": 0.056799999991199,
+    "post": 0.0007999999943422154
+  },
+  "audit": {
+    "proposed": [],
+    "dropped": [],
+    "unavailable": []
+  },
+  "raw": "# Review\n\nNo findings met the evidence threshold.",
+  "providerError": null,
+  "retrievedPaths": [
+    "unit.py"
+  ],
+  "latencyMs": 74463.43100000001,
+  "callLatencyMs": 52032.264599999995,
+  "retryWaitMs": 22324,
+  "inputTokens": 1267,
+  "outputTokens": 1625,
+  "queryEmbeddingTokens": 140,
+  "tokens": 3032,
+  "score": {
+    "units": [],
+    "tp": 0,
+    "fp": 0,
+    "fn": 0,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

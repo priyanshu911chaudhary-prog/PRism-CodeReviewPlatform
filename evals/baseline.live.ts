@@ -5,6 +5,8 @@ import {
   roles,
   minimumConfidence,
 } from "../src/modules/ai/graph/review";
+import { attemptFile, trials as savedTrials } from "./attempts.mjs";
+import { evaluate } from "./rescore";
 import { report } from "./report";
 import { test, vi } from "vitest";
 import {
@@ -314,7 +316,9 @@ test("live production single-prompt baseline", async () => {
     )
   )
     throw Error("Resume settings or fixture hashes differ");
+  const retry = process.env.EVAL_RERUN_DEGRADED === "yes";
   const provenance = {
+    ...previous,
     ...manifest,
     ...settings,
     gitSha: previous ? previous.gitSha : gitSha,
@@ -325,265 +329,309 @@ test("live production single-prompt baseline", async () => {
       string[] | null
     >,
   };
-  ledger = join(dir, "calls.jsonl");
-  save(manifestPath, provenance);
+  ledger = join(dir, retry ? "attempt-calls.jsonl" : "calls.jsonl");
+  const recordSelection = () => {
+    if (retry)
+      provenance.countedAttempts = Object.fromEntries(
+        savedTrials(dir).map((t) => [t.row.run + "/" + t.row.id, t.attempt]),
+      );
+    save(manifestPath, provenance);
+  };
+  const finishReport = async () => {
+    if (retry) save(join(dir, "counted-metrics.json"), evaluate(dir));
+    else await report(dir);
+  };
+  recordSelection();
   console.info("Evaluation results:", dir);
-
-  for (let run = 1; run <= runs; run++) {
-    for (const fixture of fixtures) {
-      const { id, files, diff, pr, truth, fixtureHash: sha } = fixture;
-      if (!selected.includes(id)) continue;
-      const path = join(dir, "run-" + run + "-" + id + ".json");
-      if (existsSync(path)) {
-        continue;
-      }
-      const ns = id + ":ready";
-      const cache = join(dir, "index-" + id + ".json");
-      if (!index.has(ns)) {
-        const archived = join(
-          "evals/results/2026-12-03T19-25-49.206Z",
-          "index-" + id + ".json",
-        );
-        if (
-          graph &&
-          existsSync(archived) &&
-          JSON.parse(read(archived)).fixtureHash === sha
-        )
-          index.set(ns, JSON.parse(read(archived)).records);
-        else if (existsSync(cache))
-          index.set(ns, JSON.parse(read(cache)).records);
-        else {
-          embeddingTokens = 0;
-          const records: RecordValue[] = [];
-          for (const file of files) {
-            const bytes = Buffer.from(file.text);
-            const entry = {
-              path: file.path,
-              sha: hash(file.text),
-              size: bytes.length,
-              type: "blob",
-              mode: "100644",
-            };
-            if (!eligible(entry, 262144)) continue;
-            const text = await readSafe(entry, async () => bytes, 262144);
-            if (!text) continue;
-            let i = 0;
-            for (const chunk of chunks(file.path, text))
-              records.push({
-                ...vectorRecord(id, sha, file.path, i++, chunk),
-                values: await generateEmbedding(chunk),
-              });
-          }
-          save(
-            cache,
-            {
-              ...common,
-              fixtureHash: sha,
-              date: new Date().toISOString(),
-              embeddingTokens,
-              records,
-            },
-            true,
+  for (const round of retry ? [2, 3] : [1]) {
+    const scheduled = new Map(
+      retry
+        ? savedTrials(dir)
+            .filter((t) => t.pending && t.attempt + 1 === round)
+            .map((t) => [t.file, t])
+        : [],
+    );
+    for (let run = 1; run <= runs; run++) {
+      for (const fixture of fixtures) {
+        const { id, files, diff, pr, truth, fixtureHash: sha } = fixture;
+        if (!selected.includes(id)) continue;
+        const file = "run-" + run + "-" + id + ".json";
+        const prior = scheduled.get(file);
+        if (retry && !prior) continue;
+        const path = attemptFile(dir, file, round);
+        if (existsSync(path)) continue;
+        if (retry) {
+          mkdirSync(join(dir, "attempts", String(round)), { recursive: true });
+          await new Promise((resolve) =>
+            setTimeout(resolve, 1000 * 2 ** (round - 2)),
           );
-          index.set(ns, JSON.parse(read(cache)).records);
         }
-      }
-      // Stand in for the READY row only. Both retrieval and generation use the worker provider.
-      const db = {
-        indexSnapshot: {
-          findFirst: async () => ({ id: "ready", repositoryId: id, sha }),
-          count: async () => 1,
-        },
-      } as unknown as PrismaClient;
-      const api = baseline(db);
-      input = null;
-      output = null;
-      embeddingTokens = 0;
-      modelVersion = undefined;
-      trialProviderError = undefined;
-      retrievedPaths = [];
-      timing = { callLatencyMs: 0, retryWaitMs: 0 };
-      failedAt.clear();
-      const date = new Date().toISOString(),
-        start = performance.now();
-      const nodeMs: Record<string, number> = {};
-      const visited = new Set<string>();
-      const trial = run + "/" + id;
-      const recordNodes = () => {
-        provenance.skippedNodes[trial] = (
-          graph ? nodes : ["retrieve", "generate"]
-        ).filter((n) => !visited.has(n));
-        save(manifestPath, provenance);
-      };
-      let audit: unknown;
-      let raw = "",
-        providerError: string | null = null;
-      try {
-        if (graph) {
-          const { graphFixture } = await import("./graph-fixture");
-          const r = await graphFixture(
-            pr,
-            diff,
-            async (query) => {
-              const vector = await generateEmbedding(query);
-              const terms = new Set(
-                query
-                  .toLowerCase()
-                  .match(/[a-z_][a-z0-9_]{2,}/g)
-                  ?.slice(0, 20),
-              );
-              const ranked = (index.get(ns) ?? []).map((v) => ({
-                path: v.metadata.path,
-                snippet: v.metadata.snippet,
-                cosine: cosineSimilarity(v.values, vector),
-                words: [
-                  ...new Set(
-                    (v.metadata.path + " " + v.metadata.snippet)
-                      .toLowerCase()
-                      .match(/\w+/g),
-                  ),
-                ].filter((t) => terms.has(t)).length,
-              }));
-              const semantic = [...ranked]
-                  .sort((a, b) => b.cosine - a.cosine)
-                  .slice(0, 5),
-                keyword = ranked
-                  .filter((v) => v.words)
-                  .sort((a, b) => b.words - a.words)
-                  .slice(0, 5);
-              retrievedPaths.push(...semantic.map((v) => v.path));
-              return { semantic, keyword, tokens: Buffer.byteLength(query) };
-            },
-            (name, elapsed) => {
-              visited.add(name);
-              nodeMs[name] = elapsed;
-            },
+        const ns = id + ":ready";
+        const cache = join(dir, "index-" + id + ".json");
+        if (!index.has(ns)) {
+          const archived = join(
+            "evals/results/2026-12-03T19-25-49.206Z",
+            "index-" + id + ".json",
           );
-          audit = r.audit;
-          raw = r.raw;
-          embeddingTokens ??= r.embeddingTokens;
-        } else {
-          visited.add("retrieve");
-          const context = await api.retrieve({ id }, pr.title, pr.description);
-          if (context === null) throw Error("Fixture snapshot unavailable");
-          visited.add("generate");
-          raw = await api.generate(pr.title, pr.description, diff, context);
-        }
-      } catch (error) {
-        recordNodes();
-        const last =
-          exhausted ??
-          trialProviderError ??
-          (error as { lastError?: unknown }).lastError ??
-          error;
-        const status = (last as { statusCode?: number }).statusCode;
-        // Keep exhausted service failures in the denominator, and never serialize credentials.
-        if (
-          status !== 503 &&
-          status !== 504 &&
-          status !== 429 &&
-          !(
-            error instanceof Error &&
-            error.message === "All review specialists failed"
+          if (
+            graph &&
+            existsSync(archived) &&
+            JSON.parse(read(archived)).fixtureHash === sha
           )
-        )
-          throw error;
-        providerError = status ? "HTTP " + status : "All outputs invalid";
-        if (status === 429) {
-          const response = (last as { responseBody?: string }).responseBody;
-          const details = response
-            ? (JSON.parse(response).error?.details ?? [])
-            : [];
-          type Violation = {
-            quotaId?: string;
-            quotaMetric?: string;
-            quotaValue?: string;
-          };
-          const limits = details.flatMap((d: { violations?: Violation[] }) =>
-            (d.violations ?? []).map(
-              ({ quotaId, quotaMetric, quotaValue }) => ({
-                quotaId,
-                quotaMetric,
-                quotaValue,
-              }),
-            ),
-          );
+            index.set(ns, JSON.parse(read(archived)).records);
+          else if (existsSync(cache))
+            index.set(ns, JSON.parse(read(cache)).records);
+          else {
+            embeddingTokens = 0;
+            const records: RecordValue[] = [];
+            for (const file of files) {
+              const bytes = Buffer.from(file.text);
+              const entry = {
+                path: file.path,
+                sha: hash(file.text),
+                size: bytes.length,
+                type: "blob",
+                mode: "100644",
+              };
+              if (!eligible(entry, 262144)) continue;
+              const text = await readSafe(entry, async () => bytes, 262144);
+              if (!text) continue;
+              let i = 0;
+              for (const chunk of chunks(file.path, text))
+                records.push({
+                  ...vectorRecord(id, sha, file.path, i++, chunk),
+                  values: await generateEmbedding(chunk),
+                });
+            }
+            save(
+              cache,
+              {
+                ...common,
+                fixtureHash: sha,
+                date: new Date().toISOString(),
+                embeddingTokens,
+                records,
+              },
+              true,
+            );
+            index.set(ns, JSON.parse(read(cache)).records);
+          }
+        }
+        // Stand in for the READY row only. Both retrieval and generation use the worker provider.
+        const db = {
+          indexSnapshot: {
+            findFirst: async () => ({ id: "ready", repositoryId: id, sha }),
+            count: async () => 1,
+          },
+        } as unknown as PrismaClient;
+        const api = baseline(db);
+        input = null;
+        output = null;
+        embeddingTokens = 0;
+        modelVersion = undefined;
+        trialProviderError = undefined;
+        retrievedPaths = [];
+        timing = { callLatencyMs: 0, retryWaitMs: 0 };
+        failedAt.clear();
+        const date = new Date().toISOString(),
+          start = performance.now();
+        const nodeMs: Record<string, number> = {};
+        const visited = new Set<string>();
+        const trial = run + "/" + id;
+        const recordNodes = () => {
+          if (retry) return;
+          provenance.skippedNodes[trial] = (
+            graph ? nodes : ["retrieve", "generate"]
+          ).filter((n) => !visited.has(n));
+          save(manifestPath, provenance);
+        };
+        let audit: unknown;
+        let raw = "",
+          providerError: string | null = null;
+        try {
+          if (graph) {
+            const { graphFixture } = await import("./graph-fixture");
+            const r = await graphFixture(
+              pr,
+              diff,
+              async (query) => {
+                const vector = await generateEmbedding(query);
+                const terms = new Set(
+                  query
+                    .toLowerCase()
+                    .match(/[a-z_][a-z0-9_]{2,}/g)
+                    ?.slice(0, 20),
+                );
+                const ranked = (index.get(ns) ?? []).map((v) => ({
+                  path: v.metadata.path,
+                  snippet: v.metadata.snippet,
+                  cosine: cosineSimilarity(v.values, vector),
+                  words: [
+                    ...new Set(
+                      (v.metadata.path + " " + v.metadata.snippet)
+                        .toLowerCase()
+                        .match(/\w+/g),
+                    ),
+                  ].filter((t) => terms.has(t)).length,
+                }));
+                const semantic = [...ranked]
+                    .sort((a, b) => b.cosine - a.cosine)
+                    .slice(0, 5),
+                  keyword = ranked
+                    .filter((v) => v.words)
+                    .sort((a, b) => b.words - a.words)
+                    .slice(0, 5);
+                retrievedPaths.push(...semantic.map((v) => v.path));
+                return { semantic, keyword, tokens: Buffer.byteLength(query) };
+              },
+              (name, elapsed) => {
+                visited.add(name);
+                nodeMs[name] = elapsed;
+              },
+            );
+            audit = r.audit;
+            raw = r.raw;
+            embeddingTokens ??= r.embeddingTokens;
+          } else {
+            visited.add("retrieve");
+            const context = await api.retrieve(
+              { id },
+              pr.title,
+              pr.description,
+            );
+            if (context === null) throw Error("Fixture snapshot unavailable");
+            visited.add("generate");
+            raw = await api.generate(pr.title, pr.description, diff, context);
+          }
+        } catch (error) {
+          recordNodes();
+          const last =
+            exhausted ??
+            trialProviderError ??
+            (error as { lastError?: unknown }).lastError ??
+            error;
+          const status = (last as { statusCode?: number }).statusCode;
+          // Only archive the provider status, never credentials or response headers.
+          if (
+            !trialProviderError &&
+            !(status && status >= 400) &&
+            !(
+              error instanceof Error &&
+              error.message === "All review specialists failed"
+            )
+          )
+            throw error;
+          providerError = status ? "HTTP " + status : "All outputs invalid";
+          if (status === 429) {
+            const response = (last as { responseBody?: string }).responseBody;
+            const details = response
+              ? (JSON.parse(response).error?.details ?? [])
+              : [];
+            type Violation = {
+              quotaId?: string;
+              quotaMetric?: string;
+              quotaValue?: string;
+            };
+            const limits = details.flatMap((d: { violations?: Violation[] }) =>
+              (d.violations ?? []).map(
+                ({ quotaId, quotaMetric, quotaValue }) => ({
+                  quotaId,
+                  quotaMetric,
+                  quotaValue,
+                }),
+              ),
+            );
+            appendFileSync(
+              join(dir, "interruptions.jsonl"),
+              JSON.stringify({
+                date: new Date().toISOString(),
+                run,
+                id,
+                status,
+                limits,
+                elapsedMs: performance.now() - start,
+              }) + "\n",
+            );
+            if (
+              !limits.length ||
+              limits.some(
+                (v: Violation) =>
+                  /per.?day|daily/i.test(v.quotaId ?? "") ||
+                  v.quotaValue === "0",
+              )
+            ) {
+              if (retry) {
+                exhausted = last;
+              } else {
+                await report(dir);
+                throw Error(
+                  "Provider quota prevents further reviews: " +
+                    JSON.stringify(limits),
+                );
+              }
+            }
+          }
+        }
+        recordNodes();
+        const latencyMs = performance.now() - start;
+        if (retry && !graph && embeddingTokens === null)
+          embeddingTokens = prior?.row.queryEmbeddingTokens ?? null;
+        const tokens =
+          input !== null && output !== null && embeddingTokens !== null
+            ? input + output + embeddingTokens
+            : null;
+        const row = {
+          ...common,
+          attempt: round,
+          skippedNodes: (graph ? nodes : ["retrieve", "generate"]).filter(
+            (n) => !visited.has(n),
+          ),
+          date,
+          fixtureHash: sha,
+          run,
+          id,
+          kind: pr.kind,
+          modelVersion,
+          gitSha,
+          dirty,
+          nodeMs,
+          audit,
+          raw,
+          providerError,
+          retrievedPaths,
+          latencyMs,
+          ...timing,
+          inputTokens: input,
+          outputTokens: output,
+          queryEmbeddingTokens: embeddingTokens,
+          tokens,
+
+          score: score(raw, truth),
+        };
+        save(path, row, retry);
+        if (retry) recordSelection();
+        if (exhausted) {
           appendFileSync(
             join(dir, "interruptions.jsonl"),
             JSON.stringify({
               date: new Date().toISOString(),
               run,
               id,
-              status,
-              limits,
-              elapsedMs: performance.now() - start,
+              status: 429,
+              reason: providerError
+                ? "provider quota reached"
+                : "daily quota after partial specialist success",
             }) + "\n",
           );
-          if (
-            !limits.length ||
-            limits.some(
-              (v: Violation) =>
-                /per.?day|daily/i.test(v.quotaId ?? "") || v.quotaValue === "0",
-            )
-          ) {
-            await report(dir);
-            throw Error(
-              "Provider quota prevents further reviews: " +
-                JSON.stringify(limits),
-            );
-          }
+          await finishReport();
+          throw Error(
+            "Daily provider quota reached; partial specialist result saved",
+          );
         }
-      }
-      recordNodes();
-      const latencyMs = performance.now() - start;
-      const tokens =
-        input !== null && output !== null && embeddingTokens !== null
-          ? input + output + embeddingTokens
-          : null;
-      const row = {
-        ...common,
-        date,
-        fixtureHash: sha,
-        run,
-        id,
-        kind: pr.kind,
-        modelVersion,
-        gitSha,
-        dirty,
-        nodeMs,
-        audit,
-        raw,
-        providerError,
-        retrievedPaths,
-        latencyMs,
-        ...timing,
-        inputTokens: input,
-        outputTokens: output,
-        queryEmbeddingTokens: embeddingTokens,
-        tokens,
 
-        score: score(raw, truth),
-      };
-      save(path, row);
-      if (exhausted) {
-        appendFileSync(
-          join(dir, "interruptions.jsonl"),
-          JSON.stringify({
-            date: new Date().toISOString(),
-            run,
-            id,
-            status: 429,
-            reason: "daily quota after partial specialist success",
-          }) + "\n",
-        );
-        await report(dir);
-        throw Error(
-          "Daily provider quota reached; partial specialist result saved",
-        );
+        console.info("Saved", run, id);
       }
-
-      console.info("Saved", run, id);
     }
   }
-  await report(dir);
+  await finishReport();
 });

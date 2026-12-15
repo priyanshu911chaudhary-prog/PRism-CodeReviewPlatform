@@ -1,0 +1,98 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 3,
+  "date": "2026-12-15T00:37:01.923Z",
+  "fixtureHash": "c1456ac9798ac195a7f3ccbf986c86d0bdf8aab453789ca9fa3bb5575c25c2fe",
+  "run": 2,
+  "id": "08-members",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.001400000008288771,
+    "classify": 2.0381000000052154,
+    "retrieve": 772.9930000000168,
+    "analyze": 149140.39379999996,
+    "critique": 0.6568999999435619,
+    "synthesize": 0.021200000075623393,
+    "post": 0.0004999999655410647
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "security",
+        "finding": {
+          "file": "members.py",
+          "line": 2,
+          "category": "security",
+          "severity": "medium",
+          "confidence": 0.95,
+          "explanation": "Replaces O(1) set lookup with repeated list creation and linear scanning O(N*M), creating a CPU exhaustion denial-of-service vulnerability when handling large inputs.",
+          "suggestedFix": "    membership = set(allow)\n    return [item for item in ids if item in membership]"
+        }
+      },
+      {
+        "role": "performance",
+        "finding": {
+          "file": "members.py",
+          "line": 2,
+          "category": "performance",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "Calling list(allow) inside a list comprehension evaluates and constructs a new list on every iteration, and performing membership checks on a list takes O(M) time instead of O(1). This degrades overall time complexity from O(N + M) to O(N * M)."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "logic",
+      "maintainability"
+    ]
+  },
+  "raw": "Unavailable specialists: logic, maintainability.\n\n# Review\n\n- members.py:2 (performance, high): Calling list(allow) inside a list comprehension evaluates and constructs a new list on every iteration, and performing membership checks on a list takes O(M) time instead of O(1). This degrades overall time complexity from O(N + M) to O(N * M).\n\n- members.py:2 (security, medium): Replaces O(1) set lookup with repeated list creation and linear scanning O(N*M), creating a CPU exhaustion denial-of-service vulnerability when handling large inputs.",
+  "providerError": null,
+  "retrievedPaths": [
+    "members.py"
+  ],
+  "latencyMs": 149923.43570000003,
+  "callLatencyMs": 149860.50440000003,
+  "retryWaitMs": 0,
+  "inputTokens": 1357,
+  "outputTokens": 6562,
+  "queryEmbeddingTokens": 194,
+  "tokens": 8113,
+  "score": {
+    "units": [
+      {
+        "text": "members.py:2 (performance, high): Calling list(allow) inside a list comprehension evaluates and constructs a new list on every iteration, and performing membership checks on a list takes O(M) time instead of O(1). This degrades overall time complexity from O(N + M) to O(N * M).",
+        "finding": {
+          "file": "members.py",
+          "line": 2,
+          "category": "performance"
+        }
+      },
+      {
+        "text": "members.py:2 (security, medium): Replaces O(1) set lookup with repeated list creation and linear scanning O(N*M), creating a CPU exhaustion denial-of-service vulnerability when handling large inputs.",
+        "finding": {
+          "file": "members.py",
+          "line": 2,
+          "category": "security"
+        }
+      }
+    ],
+    "tp": 1,
+    "fp": 1,
+    "fn": 0,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

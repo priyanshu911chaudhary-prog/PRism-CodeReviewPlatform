@@ -1,0 +1,80 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 3,
+  "date": "2026-12-15T01:23:11.844Z",
+  "fixtureHash": "9b3badcdda9b0e9aacb2405075c35b779790498182b64127c884110bb98840a6",
+  "run": 1,
+  "id": "12-stock",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0004999999655410647,
+    "classify": 0.5862999999662861,
+    "retrieve": 630.1664999999339,
+    "analyze": 44405.60369999998,
+    "critique": 0.6130999999586493,
+    "synthesize": 0.009799999999813735,
+    "post": 0.0009999999310821295
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "security",
+        "finding": {
+          "file": "stock.py",
+          "line": 4,
+          "category": "race condition",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "Yielding execution with 'await' between checking available stock and decrementing it creates a TOCTOU race condition, allowing concurrent tasks to over-reserve stock below 0."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "logic",
+      "performance",
+      "maintainability",
+      "missing test"
+    ]
+  },
+  "raw": "Unavailable specialists: logic, performance, maintainability, missing test.\n\n# Review\n\n- stock.py:4 (race condition, high): Yielding execution with 'await' between checking available stock and decrementing it creates a TOCTOU race condition, allowing concurrent tasks to over-reserve stock below 0.",
+  "providerError": null,
+  "retrievedPaths": [
+    "stock.py"
+  ],
+  "latencyMs": 45043.91009999998,
+  "callLatencyMs": 45020.93750000012,
+  "retryWaitMs": 0,
+  "inputTokens": 566,
+  "outputTokens": 2569,
+  "queryEmbeddingTokens": 202,
+  "tokens": 3337,
+  "score": {
+    "units": [
+      {
+        "text": "stock.py:4 (race condition, high): Yielding execution with 'await' between checking available stock and decrementing it creates a TOCTOU race condition, allowing concurrent tasks to over-reserve stock below 0.",
+        "finding": {
+          "file": "stock.py",
+          "line": 4,
+          "category": "race condition"
+        }
+      }
+    ],
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

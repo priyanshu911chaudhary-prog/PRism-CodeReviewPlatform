@@ -1,0 +1,80 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 2,
+  "date": "2026-12-15T00:01:53.307Z",
+  "fixtureHash": "c1456ac9798ac195a7f3ccbf986c86d0bdf8aab453789ca9fa3bb5575c25c2fe",
+  "run": 2,
+  "id": "08-members",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0013000000035390258,
+    "classify": 2.0683000000135507,
+    "retrieve": 995.8877999999968,
+    "analyze": 128441.0871,
+    "critique": 0.9054999999934807,
+    "synthesize": 0.018300000054296106,
+    "post": 0.0007000000332482159
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "performance",
+        "finding": {
+          "file": "members.py",
+          "line": 2,
+          "category": "performance",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "Evaluating `list(allow)` inside the list comprehension performs an O(M) linear search for every item in `ids`, re-creating the list on each iteration. For large input sizes, this changes time complexity from O(N + M) to O(N * M), leading to severe performance degradation.",
+          "suggestedFix": "membership = set(allow); return [item for item in ids if item in membership]"
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "security",
+      "logic",
+      "maintainability"
+    ]
+  },
+  "raw": "Unavailable specialists: security, logic, maintainability.\n\n# Review\n\n- members.py:2 (performance, high): Evaluating `list(allow)` inside the list comprehension performs an O(M) linear search for every item in `ids`, re-creating the list on each iteration. For large input sizes, this changes time complexity from O(N + M) to O(N * M), leading to severe performance degradation.",
+  "providerError": null,
+  "retrievedPaths": [
+    "members.py"
+  ],
+  "latencyMs": 129447.77400000003,
+  "callLatencyMs": 129382.34449999998,
+  "retryWaitMs": 0,
+  "inputTokens": 1357,
+  "outputTokens": 6163,
+  "queryEmbeddingTokens": 194,
+  "tokens": 7714,
+  "score": {
+    "units": [
+      {
+        "text": "members.py:2 (performance, high): Evaluating `list(allow)` inside the list comprehension performs an O(M) linear search for every item in `ids`, re-creating the list on each iteration. For large input sizes, this changes time complexity from O(N + M) to O(N * M), leading to severe performance degradation.",
+        "finding": {
+          "file": "members.py",
+          "line": 2,
+          "category": "performance"
+        }
+      }
+    ],
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

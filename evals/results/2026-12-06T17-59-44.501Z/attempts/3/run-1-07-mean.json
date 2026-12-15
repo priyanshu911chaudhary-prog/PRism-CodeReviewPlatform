@@ -1,0 +1,97 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 3,
+  "date": "2026-12-15T01:20:58.171Z",
+  "fixtureHash": "ec3f3e3f7c0d26f2fe05ec4ff9e9f84bb1baef5dc6c03708ddb568724bf56f38",
+  "run": 1,
+  "id": "07-mean",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0007999999797903001,
+    "classify": 0.7721000000019558,
+    "retrieve": 549.5025000000023,
+    "analyze": 131104.37669999996,
+    "critique": 0.6248000001069158,
+    "synthesize": 0.009600000106729567,
+    "post": 0.0006000000284984708
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "logic",
+        "finding": {
+          "file": "mean.py",
+          "line": 2,
+          "category": "logic",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "Evaluating `sum(times) / len(times)` when `times` is empty raises a ZeroDivisionError instead of returning zero as required for empty batches.",
+          "suggestedFix": "return {\"count\": len(times), \"mean\": sum(times) / len(times) if times else 0}"
+        }
+      },
+      {
+        "role": "missing test",
+        "finding": {
+          "file": "mean.py",
+          "line": 2,
+          "category": "missing test",
+          "severity": "medium",
+          "confidence": 0.9,
+          "explanation": "No unit tests were added for the modified `summary` function to verify mean calculation and empty batch handling (`times = []`), which currently raises a ZeroDivisionError."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "security"
+    ]
+  },
+  "raw": "Unavailable specialists: security.\n\n# Review\n\n- mean.py:2 (logic, high): Evaluating `sum(times) / len(times)` when `times` is empty raises a ZeroDivisionError instead of returning zero as required for empty batches.\n\n- mean.py:2 (missing test, medium): No unit tests were added for the modified `summary` function to verify mean calculation and empty batch handling (`times = []`), which currently raises a ZeroDivisionError.",
+  "providerError": null,
+  "retrievedPaths": [
+    "mean.py"
+  ],
+  "latencyMs": 131661.52340000006,
+  "callLatencyMs": 124009.32489999995,
+  "retryWaitMs": 7598,
+  "inputTokens": 982,
+  "outputTokens": 3123,
+  "queryEmbeddingTokens": 139,
+  "tokens": 4244,
+  "score": {
+    "units": [
+      {
+        "text": "mean.py:2 (logic, high): Evaluating `sum(times) / len(times)` when `times` is empty raises a ZeroDivisionError instead of returning zero as required for empty batches.",
+        "finding": {
+          "file": "mean.py",
+          "line": 2,
+          "category": "logic"
+        }
+      },
+      {
+        "text": "mean.py:2 (missing test, medium): No unit tests were added for the modified `summary` function to verify mean calculation and empty batch handling (`times = []`), which currently raises a ZeroDivisionError.",
+        "finding": {
+          "file": "mean.py",
+          "line": 2,
+          "category": "missing test"
+        }
+      }
+    ],
+    "tp": 1,
+    "fp": 1,
+    "fn": 0,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

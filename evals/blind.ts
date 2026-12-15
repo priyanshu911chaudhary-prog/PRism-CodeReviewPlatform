@@ -2,6 +2,7 @@ import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 
+import { trials as savedTrials } from "./attempts.mjs";
 import { assertBlind, formatReview } from "./blind-format";
 const privateRoot = "evals/blind-keys";
 const root = "evals/blind",
@@ -18,6 +19,7 @@ interface Entry {
   id: string;
   source: string;
   unavailable: string | null;
+  attempt: number;
   pass: number;
   fixture: string;
   kind: string;
@@ -41,9 +43,10 @@ if (command === "pack") {
       const dir = join("evals/results", valid(id));
       const manifest = read(join(dir, "manifest.json"));
       pipelines.add(manifest.pipeline);
-      const trials = readdirSync(dir)
-        .filter((n) => /^run-\d+-.*\.json$/.test(n))
-        .map((n) => read(join(dir, n)));
+      const trials = savedTrials(dir).map((t) => ({
+        ...t.row,
+        attempt: t.attempt,
+      }));
       const complete = trials.filter((r) =>
         fixtures.every((f) =>
           trials.some((t) => t.run === r.run && t.id === f),
@@ -73,6 +76,8 @@ if (command === "pack") {
   for (const [i, { r, source }] of rows.entries()) {
     const id = String(i + 1).padStart(4, "0");
     const { review, unavailable } = formatReview(r.raw);
+    if (/Unavailable specialists:|^[-*+]\s+\S+\.\w+:(?:L)?\d+\b/im.test(review))
+      throw Error("Formatter exposed availability or a source prefix");
     const diff = readFileSync(
       join("evals/fixtures", r.id, "change.diff"),
       "utf8",
@@ -86,6 +91,7 @@ if (command === "pack") {
       id,
       unavailable,
       source,
+      attempt: r.attempt,
       pass: r.run,
       fixture: r.id,
       kind: r.kind,

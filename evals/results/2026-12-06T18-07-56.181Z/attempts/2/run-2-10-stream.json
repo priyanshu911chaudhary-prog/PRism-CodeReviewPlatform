@@ -1,0 +1,99 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 2,
+  "date": "2026-12-15T00:05:18.027Z",
+  "fixtureHash": "d8187cbc009854e08bcfc1c6e7313a257eed0d0b97e1fd45d9ed80ece934bb0d",
+  "run": 2,
+  "id": "10-stream",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.001299999999901047,
+    "classify": 5.98050000000012,
+    "retrieve": 826.4159,
+    "analyze": 128997.34790000001,
+    "critique": 1.7450000000244472,
+    "synthesize": 0.08470000000670552,
+    "post": 0.0007000000041443855
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "logic",
+        "finding": {
+          "file": "stream.py",
+          "line": 3,
+          "category": "resource leak",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "Manually invoking `__enter__()` without calling `__exit__()` (or using a `with` statement) prevents the leased resource handle from being released, leading to resource exhaustion.",
+          "suggestedFix": "with pool.lease() as stream:"
+        }
+      },
+      {
+        "role": "maintainability",
+        "finding": {
+          "file": "stream.py",
+          "line": 3,
+          "category": "maintainability",
+          "severity": "medium",
+          "confidence": 0.95,
+          "explanation": "Directly calling the magic method '__enter__' instead of using a standard 'with' statement is unidiomatic Python, obscuring lifecycle management and harming code maintainability.",
+          "suggestedFix": "with pool.lease() as stream:"
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "security",
+      "performance"
+    ]
+  },
+  "raw": "Unavailable specialists: security, performance.\n\n# Review\n\n- stream.py:3 (resource leak, high): Manually invoking `__enter__()` without calling `__exit__()` (or using a `with` statement) prevents the leased resource handle from being released, leading to resource exhaustion.\n\n- stream.py:3 (maintainability, medium): Directly calling the magic method '__enter__' instead of using a standard 'with' statement is unidiomatic Python, obscuring lifecycle management and harming code maintainability.",
+  "providerError": null,
+  "retrievedPaths": [
+    "stream.py"
+  ],
+  "latencyMs": 129875.4989,
+  "callLatencyMs": 129754.68630000002,
+  "retryWaitMs": 0,
+  "inputTokens": 1422,
+  "outputTokens": 6599,
+  "queryEmbeddingTokens": 207,
+  "tokens": 8228,
+  "score": {
+    "units": [
+      {
+        "text": "stream.py:3 (resource leak, high): Manually invoking `__enter__()` without calling `__exit__()` (or using a `with` statement) prevents the leased resource handle from being released, leading to resource exhaustion.",
+        "finding": {
+          "file": "stream.py",
+          "line": 3,
+          "category": "resource leak"
+        }
+      },
+      {
+        "text": "stream.py:3 (maintainability, medium): Directly calling the magic method '__enter__' instead of using a standard 'with' statement is unidiomatic Python, obscuring lifecycle management and harming code maintainability.",
+        "finding": {
+          "file": "stream.py",
+          "line": 3,
+          "category": "maintainability"
+        }
+      }
+    ],
+    "tp": 1,
+    "fp": 1,
+    "fn": 0,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

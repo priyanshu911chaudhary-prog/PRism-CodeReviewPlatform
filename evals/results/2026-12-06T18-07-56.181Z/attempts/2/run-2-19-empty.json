@@ -1,0 +1,77 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 2,
+  "date": "2026-12-15T00:15:50.982Z",
+  "fixtureHash": "6e9b0570094bab9e2b5da28d60f8b7ebab18ed264fa0869f398a21fabf84d56d",
+  "run": 2,
+  "id": "19-empty",
+  "kind": "clean",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0010000000038417056,
+    "classify": 1.1312999999936437,
+    "retrieve": 497.2820000000065,
+    "analyze": 69626.41690000001,
+    "critique": 0.5691999999980908,
+    "synthesize": 0.016499999997904524,
+    "post": 0.00029999998514540493
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "missing test",
+        "finding": {
+          "file": "empty.py",
+          "line": 2,
+          "category": "missing test",
+          "severity": "medium",
+          "confidence": 0.85,
+          "explanation": "Added logic to return None for empty input sequences, but no unit tests were added to verify behavior for empty or populated inputs."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "maintainability"
+    ]
+  },
+  "raw": "Unavailable specialists: maintainability.\n\n# Review\n\n- empty.py:2 (missing test, medium): Added logic to return None for empty input sequences, but no unit tests were added to verify behavior for empty or populated inputs.",
+  "providerError": null,
+  "retrievedPaths": [
+    "empty.py"
+  ],
+  "latencyMs": 70134.36899999999,
+  "callLatencyMs": 47083.6761,
+  "retryWaitMs": 22995,
+  "inputTokens": 897,
+  "outputTokens": 2058,
+  "queryEmbeddingTokens": 97,
+  "tokens": 3052,
+  "score": {
+    "units": [
+      {
+        "text": "empty.py:2 (missing test, medium): Added logic to return None for empty input sequences, but no unit tests were added to verify behavior for empty or populated inputs.",
+        "finding": {
+          "file": "empty.py",
+          "line": 2,
+          "category": "missing test"
+        }
+      }
+    ],
+    "tp": 0,
+    "fp": 1,
+    "fn": 0,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 3,
+  "date": "2026-12-15T00:24:04.137Z",
+  "fixtureHash": "9b3badcdda9b0e9aacb2405075c35b779790498182b64127c884110bb98840a6",
+  "run": 1,
+  "id": "12-stock",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0005999999993946403,
+    "classify": 0.8386000000027707,
+    "retrieve": 634.5819999999949,
+    "analyze": 90734.4377,
+    "critique": 0.7161000000196509,
+    "synthesize": 0.009400000009918585,
+    "post": 0.0005999999993946403
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "security",
+        "finding": {
+          "file": "stock.py",
+          "line": 4,
+          "category": "race condition",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "Awaiting `audit.record()` yields execution to the event loop between the availability check and the stock decrement. Multiple concurrent tasks can pass the `stock.available < 1` check before any task decrements the stock, resulting in a Time-of-Check to Time-of-Use (TOCTOU) race condition that allows overselling.",
+          "suggestedFix": "stock.available -= 1\n    await audit.record()"
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "logic",
+      "missing test"
+    ]
+  },
+  "raw": "Unavailable specialists: logic, missing test.\n\n# Review\n\n- stock.py:4 (race condition, high): Awaiting `audit.record()` yields execution to the event loop between the availability check and the stock decrement. Multiple concurrent tasks can pass the `stock.available < 1` check before any task decrements the stock, resulting in a Time-of-Check to Time-of-Use (TOCTOU) race condition that allows overselling.",
+  "providerError": null,
+  "retrievedPaths": [
+    "stock.py"
+  ],
+  "latencyMs": 91375.8184,
+  "callLatencyMs": 91321.8993,
+  "retryWaitMs": 0,
+  "inputTokens": 1417,
+  "outputTokens": 6222,
+  "queryEmbeddingTokens": 202,
+  "tokens": 7841,
+  "score": {
+    "units": [
+      {
+        "text": "stock.py:4 (race condition, high): Awaiting `audit.record()` yields execution to the event loop between the availability check and the stock decrement. Multiple concurrent tasks can pass the `stock.available < 1` check before any task decrements the stock, resulting in a Time-of-Check to Time-of-Use (TOCTOU) race condition that allows overselling.",
+        "finding": {
+          "file": "stock.py",
+          "line": 4,
+          "category": "race condition"
+        }
+      }
+    ],
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 3,
+  "date": "2026-12-15T00:27:00.610Z",
+  "fixtureHash": "2e684e904c37797ecbcbf46ef3f6575d27bf1f2f98c70ccc8853347b8ea2cbdd",
+  "run": 1,
+  "id": "14-rollup",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0004999999655410647,
+    "classify": 0.8999000000185333,
+    "retrieve": 840.8859999999986,
+    "analyze": 86912.32029999996,
+    "critique": 8.417599999986123,
+    "synthesize": 0.01069999998435378,
+    "post": 0.0005999999702908099
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "logic",
+        "finding": {
+          "file": "rollup.py",
+          "line": 2,
+          "category": "logic",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "Calling `max(values)` on an empty sequence raises a `ValueError`, which fails to handle empty input.",
+          "suggestedFix": "largest = max(values, default=None)"
+        }
+      },
+      {
+        "role": "performance",
+        "finding": {
+          "file": "rollup.py",
+          "line": 3,
+          "category": "performance",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "Calling `values.count(v)` inside a list comprehension iterates through `values` for every element, making the operation O(N^2) instead of linear O(N)."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "maintainability",
+      "missing test"
+    ]
+  },
+  "raw": "Unavailable specialists: maintainability, missing test.\n\n# Review\n\n- rollup.py:2 (logic, high): Calling `max(values)` on an empty sequence raises a `ValueError`, which fails to handle empty input.\n\n- rollup.py:3 (performance, high): Calling `values.count(v)` inside a list comprehension iterates through `values` for every element, making the operation O(N^2) instead of linear O(N).",
+  "providerError": null,
+  "retrievedPaths": [
+    "rollup.py"
+  ],
+  "latencyMs": 87767.96510000003,
+  "callLatencyMs": 87714.54180000006,
+  "retryWaitMs": 0,
+  "inputTokens": 1145,
+  "outputTokens": 4738,
+  "queryEmbeddingTokens": 222,
+  "tokens": 6105,
+  "score": {
+    "units": [
+      {
+        "text": "rollup.py:2 (logic, high): Calling `max(values)` on an empty sequence raises a `ValueError`, which fails to handle empty input.",
+        "finding": {
+          "file": "rollup.py",
+          "line": 2,
+          "category": "logic"
+        }
+      },
+      {
+        "text": "rollup.py:3 (performance, high): Calling `values.count(v)` inside a list comprehension iterates through `values` for every element, making the operation O(N^2) instead of linear O(N).",
+        "finding": {
+          "file": "rollup.py",
+          "line": 3,
+          "category": "performance"
+        }
+      }
+    ],
+    "tp": 2,
+    "fp": 0,
+    "fn": 0,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}
