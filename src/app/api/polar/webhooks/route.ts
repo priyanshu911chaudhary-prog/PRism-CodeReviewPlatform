@@ -1,6 +1,6 @@
-import { validateEvent } from "@polar-sh/sdk/webhooks";
 import { env } from "@/env";
 import { prisma } from "@/lib/db";
+import { validatePolarWebhook } from "@/modules/payment/lib/webhook-event";
 import {
   entitlement,
   freeEntitlement,
@@ -9,9 +9,9 @@ import {
 class UnmatchedCustomer extends Error {}
 
 export async function POST(req: Request) {
-  let event: ReturnType<typeof validateEvent>;
+  let event: ReturnType<typeof validatePolarWebhook>;
   try {
-    event = validateEvent(
+    event = validatePolarWebhook(
       await req.text(),
       Object.fromEntries(req.headers),
       env.POLAR_WEBHOOK_SECRET,
@@ -21,6 +21,7 @@ export async function POST(req: Request) {
   }
   const id = req.headers.get("webhook-id");
   if (!id) return new Response(null, { status: 400 });
+  if (!event) return new Response(null, { status: 200 });
   const subscription =
     event.type === "subscription.active" ||
     event.type === "subscription.canceled" ||
