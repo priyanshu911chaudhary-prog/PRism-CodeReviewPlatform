@@ -1,3 +1,5 @@
+import { graphModel } from "@/modules/ai/graph/model";
+import { retrieveHunks, type Match } from "@/modules/ai/graph/retrieve";
 import { namespace, type Vector } from "@/modules/ai/lib/index-batches";
 import {
   buildSnapshot,
@@ -6,13 +8,13 @@ import {
   type VectorStore,
 } from "@/modules/ai/lib/index-lifetime";
 import { pineconeIndex } from "@/lib/pinecone";
-import { generateText } from "ai";
+import { embed } from "ai";
 import { google } from "@/lib/ai";
 import type { PrismaClient, Prisma } from "@/generated/prisma/client";
 import { githubClient, getDiff } from "@/modules/github/lib/worker-github";
 import { env } from "@/env";
 import { sourceAtHead } from "@/modules/github/lib/index-tree";
-import { generateEmbedding, retrieveContext } from "@/modules/ai/lib/rag";
+import { generateEmbedding } from "@/modules/ai/lib/rag";
 import type { Providers } from "./handlers";
 export function providers(db: PrismaClient): Providers {
   async function token(userId: string, reader: Prisma.TransactionClient = db) {
@@ -57,74 +59,89 @@ export function providers(db: PrismaClient): Providers {
       );
     },
     cleanup: (id, tx) => deleteSnapshot(tx, id, store),
-    retrieve: (r, title, description) =>
-      readyContext(db, r.id, (s) =>
-        retrieveContext(
-          "PR Title: " + title + "\nPR Description: " + description,
-          r.id,
-          namespace(s),
-          s.sha,
-          3,
-        ),
-      ),
-    generate: async (title, description, diff, context) =>
-      (
-        await generateText({
-          model: google("gemini-3.6-flash"),
-          prompt: `
-                Review the following Pull Request for the codebase.
-
-                PR Title: ${title}
-                PR Description: ${description}
-                Diff: ${diff}
-
-                Context from codebase:
-                ${context.join("\n\n")}
-
-                Provide a detailed review including:
-                1. Code quality
-                2. Best practices
-                3. Potential bugs
-                4. Security vulnerabilities
-                5. Performance improvements
-                6. Test coverage
-                7. Documentation
-                8. Style and formatting
-
-                Structure your review as follows:
-                # Code Quality
-                ...
-
-                # Best Practices
-                ...
-
-                # Potential Bugs
-                ...
-
-                # Security Vulnerabilities
-                ...
-
-                # Performance Improvements
-                ...
-
-                # Test Coverage
-                ...
-
-                # Documentation
-                ...
-
-                # Style and Formatting
-                ...
-
-                and format your response in mardown
-                `,
-        })
-      ).text,
+    limits: {
+      files: env.REVIEW_MAX_FILES,
+      findings: env.REVIEW_MAX_FINDINGS,
+      tokens: env.REVIEW_MAX_TOKENS,
+    },
+    model: graphModel,
+    search: async (r, hunks, budget) => {
+      let tokens = 0,
+        capped = false;
+      const context = await readyContext(db, r.id, async (snapshot) => {
+        const found = await retrieveHunks(hunks, budget, async (query) => {
+          const embedding = await embed({
+            model: google.embeddingModel("gemini-embedding-2"),
+            value: query,
+            maxRetries: 0,
+          });
+          const result = await pineconeIndex
+            .namespace(namespace(snapshot))
+            .query({
+              vector: embedding.embedding,
+              filter: { repoId: r.id, commitSha: snapshot.sha },
+              includeMetadata: true,
+              topK: 5,
+            });
+          const semantic = result.matches.map((m) => ({
+            path: String(m.metadata?.path ?? ""),
+            snippet: String(m.metadata?.snippet ?? ""),
+          }));
+          const words = [
+            ...new Set(query.toLowerCase().match(/[a-z_][a-z0-9_]{2,}/g) ?? []),
+          ]
+            .slice(0, 20)
+            .join(" | ");
+          const keyword = words
+            ? await db.$queryRaw<
+                Match[]
+              >`SELECT path,snippet FROM index_snippet, to_tsquery('simple',${words}) q WHERE "snapshotId"=${snapshot.id} AND to_tsvector('simple',path || ' ' || snippet) @@ q ORDER BY ts_rank(to_tsvector('simple',path || ' ' || snippet),q) DESC,"vectorId" LIMIT 5`
+            : [];
+          return {
+            semantic,
+            keyword,
+            tokens:
+              embedding.usage.tokens > 0
+                ? embedding.usage.tokens
+                : Buffer.byteLength(query),
+          };
+        });
+        tokens = found.tokens;
+        capped = found.capped;
+        return found.context;
+      });
+      return { context, tokens, capped };
+    },
     comments: async (r, prNumber) => {
       const client = await githubClient(await token(r.userId));
       const { owner, name: repo } = r;
       const args = { owner, repo, issue_number: prNumber };
       return {
+        findInline: async (marker) => {
+          const me = (await client.rest.users.getAuthenticated()).data.id;
+          for await (const page of client.paginate.iterator(
+            client.rest.pulls.listReviews,
+            { owner, repo, pull_number: prNumber, per_page: 100 },
+          )) {
+            const match = page.data.find(
+              (v) => v.user?.id === me && v.body?.endsWith(marker),
+            );
+            if (match) return match.id;
+          }
+          return null;
+        },
+        inline: async (body, sha, comments) =>
+          (
+            await client.rest.pulls.createReview({
+              owner,
+              repo,
+              pull_number: prNumber,
+              commit_id: sha,
+              event: "COMMENT",
+              body,
+              comments,
+            })
+          ).data.id,
         head: async () =>
           (await client.rest.pulls.get({ owner, repo, pull_number: prNumber }))
             .data.head.sha,

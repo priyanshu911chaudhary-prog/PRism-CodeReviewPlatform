@@ -1,0 +1,66 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-11T21:22:42.419Z",
+  "fixtureHash": "541bbc6dcbe95735d06316b97805b0df4cd6d6e9df6993f52e7fe1cd56fad30e",
+  "run": 2,
+  "id": "06-cutoff",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "21ced9eb91c55d6c0b9194a85b6417e1e8c2a77d",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0011999999987892807,
+    "classify": 1.7563999999983935,
+    "retrieve": 542.0090999999957,
+    "analyze": 59490.03300000001,
+    "critique": 0.751300000003539,
+    "synthesize": 0.01859999998123385,
+    "post": 0.0010999999940395355
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "logic",
+        "finding": {
+          "file": "cutoff.py",
+          "line": 2,
+          "category": "logic",
+          "severity": "medium",
+          "confidence": 0.95,
+          "explanation": "The condition `day < cutoff` excludes the cutoff day, but the requirement specifies to report observations up to and including the cutoff day.",
+          "suggestedFix": "    return [day for day in days if day <= cutoff]"
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": []
+  },
+  "raw": "# Review\n\n- cutoff.py:2 (logic, medium): The condition `day < cutoff` excludes the cutoff day, but the requirement specifies to report observations up to and including the cutoff day.",
+  "providerError": null,
+  "retrievedPaths": [
+    "cutoff.py"
+  ],
+  "latencyMs": 60048.68389999999,
+  "callLatencyMs": 24424.678199999966,
+  "retryWaitMs": 35545,
+  "inputTokens": 1177,
+  "outputTokens": 3308,
+  "queryEmbeddingTokens": 119,
+  "tokens": 4604,
+  "score": {
+    "units": [],
+    "tp": 0,
+    "fp": 0,
+    "fn": 1,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 2,
+  "date": "2026-12-14T23:49:07.137Z",
+  "fixtureHash": "d8187cbc009854e08bcfc1c6e7313a257eed0d0b97e1fd45d9ed80ece934bb0d",
+  "run": 1,
+  "id": "10-stream",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0008000000002539309,
+    "classify": 7.651800000000094,
+    "retrieve": 1043.1549999999997,
+    "analyze": 86014.9669,
+    "critique": 1.7673000000067987,
+    "synthesize": 0.060899999996763654,
+    "post": 0.0007999999943422154
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "logic",
+        "finding": {
+          "file": "stream.py",
+          "line": 3,
+          "category": "logic",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "Manually calling `__enter__()` without a corresponding `__exit__()` or `try...finally` block prevents context cleanup, leaving the leased stream open and unreleased upon return.",
+          "suggestedFix": "    with pool.lease() as stream:"
+        }
+      },
+      {
+        "role": "maintainability",
+        "finding": {
+          "file": "stream.py",
+          "line": 3,
+          "category": "maintainability",
+          "severity": "medium",
+          "confidence": 0.95,
+          "explanation": "Directly invoking `__enter__()` instead of using a `with` statement is unidiomatic Python that breaks standard context manager ergonomics and lowers code maintainability."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "security"
+    ]
+  },
+  "raw": "Unavailable specialists: security.\n\n# Review\n\n- stream.py:3 (logic, high): Manually calling `__enter__()` without a corresponding `__exit__()` or `try...finally` block prevents context cleanup, leaving the leased stream open and unreleased upon return.\n\n- stream.py:3 (maintainability, medium): Directly invoking `__enter__()` instead of using a `with` statement is unidiomatic Python that breaks standard context manager ergonomics and lowers code maintainability.",
+  "providerError": null,
+  "retrievedPaths": [
+    "stream.py"
+  ],
+  "latencyMs": 87105.256,
+  "callLatencyMs": 84589.22029999999,
+  "retryWaitMs": 2415,
+  "inputTokens": 1422,
+  "outputTokens": 5276,
+  "queryEmbeddingTokens": 207,
+  "tokens": 6905,
+  "score": {
+    "units": [
+      {
+        "text": "stream.py:3 (logic, high): Manually calling `__enter__()` without a corresponding `__exit__()` or `try...finally` block prevents context cleanup, leaving the leased stream open and unreleased upon return.",
+        "finding": {
+          "file": "stream.py",
+          "line": 3,
+          "category": "logic"
+        }
+      },
+      {
+        "text": "stream.py:3 (maintainability, medium): Directly invoking `__enter__()` instead of using a `with` statement is unidiomatic Python that breaks standard context manager ergonomics and lowers code maintainability.",
+        "finding": {
+          "file": "stream.py",
+          "line": 3,
+          "category": "maintainability"
+        }
+      }
+    ],
+    "tp": 0,
+    "fp": 2,
+    "fn": 1,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

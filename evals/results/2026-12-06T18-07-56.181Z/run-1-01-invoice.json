@@ -1,0 +1,47 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-07T09:21:54.463Z",
+  "fixtureHash": "306cab1600875e71fc5b7bfe9db9958c561c95a6a534c040ab4a867872a30cc4",
+  "run": 1,
+  "id": "01-invoice",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "raw": "# Review\n\n- invoice.py:7 (logic, high): balance(order) returns the settled balance in integer cents, but total_dollars returns this value directly without dividing by 100 to convert cents to dollars.\n\n- invoice.py:7 (maintainability, medium): Function 'total_dollars' returns integer cents from balance(order) without unit conversion, creating a misleading interface.\n\n- invoice.py:6 (missing test, medium): The newly added `total_dollars` function lacks unit tests to verify its return value and ensure proper dollar calculation from integer cents.",
+  "providerError": null,
+  "retrievedPaths": [
+    "invoice.py",
+    "ledger.py"
+  ],
+  "latencyMs": 113905.704,
+  "callLatencyMs": 108700.19249999999,
+  "retryWaitMs": 2786,
+  "inputTokens": 1472,
+  "outputTokens": 5308,
+  "queryEmbeddingTokens": 134,
+  "tokens": 6914,
+  "score": {
+    "units": [
+      {
+        "text": "invoice.py:6 (missing test, medium): The newly added `total_dollars` function lacks unit tests to verify its return value and ensure proper dollar calculation from integer cents.",
+        "finding": {
+          "file": "invoice.py",
+          "line": 6,
+          "category": "missing test"
+        }
+      }
+    ],
+    "tp": 0,
+    "fp": 1,
+    "fn": 1,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

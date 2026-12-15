@@ -1,0 +1,78 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 2,
+  "date": "2026-12-15T00:07:28.952Z",
+  "fixtureHash": "99f25c3da145091b301b97268fd619351d8313ad26c2b16e64c2f4a94994af85",
+  "run": 2,
+  "id": "11-listener",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0005999999993946403,
+    "classify": 0.7430999999924097,
+    "retrieve": 548.1031000000075,
+    "analyze": 88212.96180000002,
+    "critique": 0.32859999997890554,
+    "synthesize": 0.009999999980209395,
+    "post": 0.0005999999993946403
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "performance",
+        "finding": {
+          "file": "listener.py",
+          "line": 2,
+          "category": "performance",
+          "severity": "high",
+          "confidence": 0.9,
+          "explanation": "Subscribing a handler on every refresh call without ever unsubscribing causes handler accumulation in the bus, leading to unbound memory growth and increasing CPU overhead during subsequent event dispatches."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "security",
+      "logic"
+    ]
+  },
+  "raw": "Unavailable specialists: security, logic.\n\n# Review\n\n- listener.py:2 (performance, high): Subscribing a handler on every refresh call without ever unsubscribing causes handler accumulation in the bus, leading to unbound memory growth and increasing CPU overhead during subsequent event dispatches.",
+  "providerError": null,
+  "retrievedPaths": [
+    "listener.py"
+  ],
+  "latencyMs": 88768.32809999998,
+  "callLatencyMs": 66360.91909999997,
+  "retryWaitMs": 22361,
+  "inputTokens": 680,
+  "outputTokens": 3955,
+  "queryEmbeddingTokens": 96,
+  "tokens": 4731,
+  "score": {
+    "units": [
+      {
+        "text": "listener.py:2 (performance, high): Subscribing a handler on every refresh call without ever unsubscribing causes handler accumulation in the bus, leading to unbound memory growth and increasing CPU overhead during subsequent event dispatches.",
+        "finding": {
+          "file": "listener.py",
+          "line": 2,
+          "category": "performance"
+        }
+      }
+    ],
+    "tp": 0,
+    "fp": 1,
+    "fn": 1,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

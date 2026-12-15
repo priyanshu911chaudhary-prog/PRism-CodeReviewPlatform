@@ -1,0 +1,54 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-07T09:26:19.353Z",
+  "fixtureHash": "1702fd660787969ad8eca8e18d69e4148786ae560b30b4801cd375167b03ebfd",
+  "run": 1,
+  "id": "04-report",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "raw": "# Review\n\n- report.py:2 (security, high): Logging client emails exposes Personally Identifiable Information (PII) to operational logs shared with contractors.\n\n- report.py:2 (logic, high): Passing 'report.client_emails' directly logs detailed email addresses into the log rather than an aggregate count, violating the specification to include only aggregate counts in contractor-shared logs.",
+  "providerError": null,
+  "retrievedPaths": [
+    "report.py"
+  ],
+  "latencyMs": 72066.53330000001,
+  "callLatencyMs": 57840.72900000005,
+  "retryWaitMs": 14097,
+  "inputTokens": 1227,
+  "outputTokens": 4240,
+  "queryEmbeddingTokens": 144,
+  "tokens": 5611,
+  "score": {
+    "units": [
+      {
+        "text": "report.py:2 (security, high): Logging client emails exposes Personally Identifiable Information (PII) to operational logs shared with contractors.",
+        "finding": {
+          "file": "report.py",
+          "line": 2,
+          "category": "security"
+        }
+      },
+      {
+        "text": "report.py:2 (logic, high): Passing 'report.client_emails' directly logs detailed email addresses into the log rather than an aggregate count, violating the specification to include only aggregate counts in contractor-shared logs.",
+        "finding": {
+          "file": "report.py",
+          "line": 2,
+          "category": "logic"
+        }
+      }
+    ],
+    "tp": 1,
+    "fp": 1,
+    "fn": 0,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

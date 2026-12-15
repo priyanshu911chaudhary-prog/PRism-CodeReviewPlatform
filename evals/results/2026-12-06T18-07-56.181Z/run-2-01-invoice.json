@@ -1,0 +1,103 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-11T21:11:38.253Z",
+  "fixtureHash": "306cab1600875e71fc5b7bfe9db9958c561c95a6a534c040ab4a867872a30cc4",
+  "run": 2,
+  "id": "01-invoice",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "21ced9eb91c55d6c0b9194a85b6417e1e8c2a77d",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0008000000088941306,
+    "classify": 2.3981000000057975,
+    "retrieve": 510.5807999999961,
+    "analyze": 69504.65569999999,
+    "critique": 1.678299999999581,
+    "synthesize": 0.04610000000684522,
+    "post": 0.0005999999993946403
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "logic",
+        "finding": {
+          "file": "invoice.py",
+          "line": 7,
+          "category": "logic",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "`balance(order)` returns the total in integer cents, but `total_dollars` returns the raw value without converting cents to dollars.",
+          "suggestedFix": "    return balance(order) / 100"
+        }
+      },
+      {
+        "role": "maintainability",
+        "finding": {
+          "file": "invoice.py",
+          "line": 7,
+          "category": "maintainability",
+          "severity": "medium",
+          "confidence": 0.9,
+          "explanation": "'total_dollars' returns the output of 'balance(order)', which returns integer cents according to ledger.balance. Returning raw cents in a function named 'total_dollars' creates a misleading interface and unit mismatch.",
+          "suggestedFix": "    return balance(order) / 100"
+        }
+      },
+      {
+        "role": "missing test",
+        "finding": {
+          "file": "invoice.py",
+          "line": 6,
+          "category": "missing test",
+          "severity": "medium",
+          "confidence": 0.8,
+          "explanation": "The newly added `total_dollars` function lacks corresponding unit tests to verify its behavior and calculations."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": []
+  },
+  "raw": "# Review\n\n- invoice.py:7 (logic, high): `balance(order)` returns the total in integer cents, but `total_dollars` returns the raw value without converting cents to dollars.\n\n- invoice.py:7 (maintainability, medium): 'total_dollars' returns the output of 'balance(order)', which returns integer cents according to ledger.balance. Returning raw cents in a function named 'total_dollars' creates a misleading interface and unit mismatch.\n\n- invoice.py:6 (missing test, medium): The newly added `total_dollars` function lacks corresponding unit tests to verify its behavior and calculations.",
+  "providerError": null,
+  "retrievedPaths": [
+    "invoice.py",
+    "ledger.py"
+  ],
+  "latencyMs": 70027.6841,
+  "callLatencyMs": 57349.576499999996,
+  "retryWaitMs": 12616,
+  "inputTokens": 1472,
+  "outputTokens": 4632,
+  "queryEmbeddingTokens": 134,
+  "tokens": 6238,
+  "score": {
+    "units": [
+      {
+        "text": "invoice.py:7 (maintainability, medium): 'total_dollars' returns the output of 'balance(order)', which returns integer cents according to ledger.balance. Returning raw cents in a function named 'total_dollars' creates a misleading interface and unit mismatch.",
+        "finding": null
+      },
+      {
+        "text": "invoice.py:6 (missing test, medium): The newly added `total_dollars` function lacks corresponding unit tests to verify its behavior and calculations.",
+        "finding": {
+          "file": "invoice.py",
+          "line": 6,
+          "category": "missing test"
+        }
+      }
+    ],
+    "tp": 0,
+    "fp": 2,
+    "fn": 1,
+    "unparseable": 1,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

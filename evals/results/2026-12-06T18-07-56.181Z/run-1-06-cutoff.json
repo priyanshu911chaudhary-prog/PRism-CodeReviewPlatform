@@ -1,0 +1,90 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-11T20:37:45.823Z",
+  "fixtureHash": "541bbc6dcbe95735d06316b97805b0df4cd6d6e9df6993f52e7fe1cd56fad30e",
+  "run": 1,
+  "id": "06-cutoff",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "21ced9eb91c55d6c0b9194a85b6417e1e8c2a77d",
+  "dirty": false,
+  "nodeMs": {
+    "fetchContext": 0.0009999999892897904,
+    "classify": 1.9624000000039814,
+    "retrieve": 494.6719999999914,
+    "analyze": 68994.1069,
+    "critique": 0.5811999999859836,
+    "synthesize": 0.016100000008009374,
+    "post": 0.0007000000041443855
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "logic",
+        "finding": {
+          "file": "cutoff.py",
+          "line": 2,
+          "category": "logic",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "The filter condition uses `<` which excludes observations on the cutoff day itself, violating the requirement to report observations up to and including the cutoff day.",
+          "suggestedFix": "    return [day for day in days if day <= cutoff]"
+        }
+      },
+      {
+        "role": "missing test",
+        "finding": {
+          "file": "cutoff.py",
+          "line": 2,
+          "category": "missing test",
+          "severity": "medium",
+          "confidence": 0.9,
+          "explanation": "New filtering logic was added to `recent`, but there are no unit tests covering this behavior or its boundary conditions (e.g., when a day equals `cutoff`)."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": []
+  },
+  "raw": "# Review\n\n- cutoff.py:2 (logic, high): The filter condition uses `<` which excludes observations on the cutoff day itself, violating the requirement to report observations up to and including the cutoff day.\n\n- cutoff.py:2 (missing test, medium): New filtering logic was added to `recent`, but there are no unit tests covering this behavior or its boundary conditions (e.g., when a day equals `cutoff`).",
+  "providerError": null,
+  "retrievedPaths": [
+    "cutoff.py"
+  ],
+  "latencyMs": 69501.1548,
+  "callLatencyMs": 31430.316499999986,
+  "retryWaitMs": 37805,
+  "inputTokens": 1177,
+  "outputTokens": 3127,
+  "queryEmbeddingTokens": 119,
+  "tokens": 4423,
+  "score": {
+    "units": [
+      {
+        "text": "cutoff.py:2 (logic, high): The filter condition uses `<` which excludes observations on the cutoff day itself, violating the requirement to report observations up to and including the cutoff day.",
+        "finding": {
+          "file": "cutoff.py",
+          "line": 2,
+          "category": "logic"
+        }
+      },
+      {
+        "text": "cutoff.py:2 (missing test, medium): New filtering logic was added to `recent`, but there are no unit tests covering this behavior or its boundary conditions (e.g., when a day equals `cutoff`).",
+        "finding": null
+      }
+    ],
+    "tp": 1,
+    "fp": 1,
+    "fn": 0,
+    "unparseable": 1,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

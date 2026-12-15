@@ -1,0 +1,77 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-11T21:44:40.028Z",
+  "fixtureHash": "ef1b6ff12fe451073084a81ca35c13a006750101dd101bbb851dd39fe31d7a73",
+  "run": 2,
+  "id": "13-rounding",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "21ced9eb91c55d6c0b9194a85b6417e1e8c2a77d",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0004000000189989805,
+    "classify": 0.9279999999853317,
+    "retrieve": 860.7037999999884,
+    "analyze": 59463.3247,
+    "critique": 0.6670999999914784,
+    "synthesize": 0.00849999999627471,
+    "post": 0.00039999998989515007
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "missing test",
+        "finding": {
+          "file": "rounding.py",
+          "line": 2,
+          "category": "missing test",
+          "severity": "medium",
+          "confidence": 0.95,
+          "explanation": "The newly added zero-weight boundary condition (`if weight == 0:`) lacks unit test coverage in `test_prices.py`."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "logic"
+    ]
+  },
+  "raw": "Unavailable specialists: logic.\n\n# Review\n\n- rounding.py:2 (missing test, medium): The newly added zero-weight boundary condition (`if weight == 0:`) lacks unit test coverage in `test_prices.py`.",
+  "providerError": null,
+  "retrievedPaths": [
+    "rounding.py",
+    "test_prices.py"
+  ],
+  "latencyMs": 60330.83919999999,
+  "callLatencyMs": 22214.363599999953,
+  "retryWaitMs": 38061,
+  "inputTokens": 1422,
+  "outputTokens": 3537,
+  "queryEmbeddingTokens": 114,
+  "tokens": 5073,
+  "score": {
+    "units": [
+      {
+        "text": "rounding.py:2 (missing test, medium): The newly added zero-weight boundary condition (`if weight == 0:`) lacks unit test coverage in `test_prices.py`.",
+        "finding": {
+          "file": "rounding.py",
+          "line": 2,
+          "category": "missing test"
+        }
+      }
+    ],
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

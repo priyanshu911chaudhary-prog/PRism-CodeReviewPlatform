@@ -1,0 +1,77 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-11T21:43:38.337Z",
+  "fixtureHash": "9b3badcdda9b0e9aacb2405075c35b779790498182b64127c884110bb98840a6",
+  "run": 2,
+  "id": "12-stock",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "21ced9eb91c55d6c0b9194a85b6417e1e8c2a77d",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0004999999946448952,
+    "classify": 0.9493000000074971,
+    "retrieve": 562.1764000000112,
+    "analyze": 61114.63410000001,
+    "critique": 0.30189999999129213,
+    "synthesize": 0.008399999991524965,
+    "post": 0.00039999998989515007
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "security",
+        "finding": {
+          "file": "stock.py",
+          "line": 4,
+          "category": "security",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "Awaiting `audit.record()` between checking `stock.available` and decrementing it introduces an asynchronous Time-of-Check to Time-of-Use (TOCTOU) race condition. Concurrent coroutines can pass the availability check before any single coroutine decrements the stock, leading to overselling."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "logic",
+      "missing test"
+    ]
+  },
+  "raw": "Unavailable specialists: logic, missing test.\n\n# Review\n\n- stock.py:4 (security, high): Awaiting `audit.record()` between checking `stock.available` and decrementing it introduces an asynchronous Time-of-Check to Time-of-Use (TOCTOU) race condition. Concurrent coroutines can pass the availability check before any single coroutine decrements the stock, leading to overselling.",
+  "providerError": null,
+  "retrievedPaths": [
+    "stock.py"
+  ],
+  "latencyMs": 61684.15570000002,
+  "callLatencyMs": 30770.138799999942,
+  "retryWaitMs": 30847,
+  "inputTokens": 1417,
+  "outputTokens": 5550,
+  "queryEmbeddingTokens": 202,
+  "tokens": 7169,
+  "score": {
+    "units": [
+      {
+        "text": "Unavailable specialists: logic, missing test.",
+        "finding": null
+      },
+      {
+        "text": "stock.py:4 (security, high): Awaiting `audit.record()` between checking `stock.available` and decrementing it introduces an asynchronous Time-of-Check to Time-of-Use (TOCTOU) race condition. Concurrent coroutines can pass the availability check before any single coroutine decrements the stock, leading to overselling.",
+        "finding": null
+      }
+    ],
+    "tp": 0,
+    "fp": 2,
+    "fn": 1,
+    "unparseable": 2,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

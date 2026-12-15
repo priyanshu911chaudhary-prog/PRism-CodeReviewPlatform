@@ -1,0 +1,98 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 2,
+  "date": "2026-12-14T23:39:09.952Z",
+  "fixtureHash": "5d25f06db8b0d2ebfdc4bf27bce332381c8af94eae9a47a17c55b4941c4e9cef",
+  "run": 1,
+  "id": "02-cursor",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0017000000002553861,
+    "classify": 8.225199999999859,
+    "retrieve": 1166.7741,
+    "analyze": 122348.891,
+    "critique": 1.0865000000048894,
+    "synthesize": 0.053299999999580905,
+    "post": 0.0007000000041443855
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "logic",
+        "finding": {
+          "file": "cursor.py",
+          "line": 7,
+          "category": "logic",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "next_cursor(page) returns an empty string \"\" at EOF. Checking 'is not None' evaluates to True for empty strings, causing has_more() to incorrectly return True at EOF.",
+          "suggestedFix": "    return bool(next_cursor(page))"
+        }
+      },
+      {
+        "role": "missing test",
+        "finding": {
+          "file": "cursor.py",
+          "line": 6,
+          "category": "missing test",
+          "severity": "medium",
+          "confidence": 0.9,
+          "explanation": "The newly added `has_more` function lacks unit tests to cover its execution and edge cases (such as when `next_cursor` returns an empty string)."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "maintainability"
+    ]
+  },
+  "raw": "Unavailable specialists: maintainability.\n\n# Review\n\n- cursor.py:7 (logic, high): next_cursor(page) returns an empty string \"\" at EOF. Checking 'is not None' evaluates to True for empty strings, causing has_more() to incorrectly return True at EOF.\n\n- cursor.py:6 (missing test, medium): The newly added `has_more` function lacks unit tests to cover its execution and edge cases (such as when `next_cursor` returns an empty string).",
+  "providerError": null,
+  "retrievedPaths": [
+    "cursor.py",
+    "catalog.py"
+  ],
+  "latencyMs": 123576.5805,
+  "callLatencyMs": 123212.4984,
+  "retryWaitMs": 225,
+  "inputTokens": 1542,
+  "outputTokens": 4885,
+  "queryEmbeddingTokens": 134,
+  "tokens": 6561,
+  "score": {
+    "units": [
+      {
+        "text": "cursor.py:7 (logic, high): next_cursor(page) returns an empty string \"\" at EOF. Checking 'is not None' evaluates to True for empty strings, causing has_more() to incorrectly return True at EOF.",
+        "finding": {
+          "file": "cursor.py",
+          "line": 7,
+          "category": "logic"
+        }
+      },
+      {
+        "text": "cursor.py:6 (missing test, medium): The newly added `has_more` function lacks unit tests to cover its execution and edge cases (such as when `next_cursor` returns an empty string).",
+        "finding": {
+          "file": "cursor.py",
+          "line": 6,
+          "category": "missing test"
+        }
+      }
+    ],
+    "tp": 1,
+    "fp": 1,
+    "fn": 0,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

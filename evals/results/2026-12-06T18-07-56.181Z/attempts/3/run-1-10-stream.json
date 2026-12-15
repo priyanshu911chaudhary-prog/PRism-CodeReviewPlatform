@@ -1,0 +1,77 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 3,
+  "date": "2026-12-15T00:22:09.731Z",
+  "fixtureHash": "d8187cbc009854e08bcfc1c6e7313a257eed0d0b97e1fd45d9ed80ece934bb0d",
+  "run": 1,
+  "id": "10-stream",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.00120000000060827,
+    "classify": 5.984699999999975,
+    "retrieve": 1093.8845000000001,
+    "analyze": 111209.9167,
+    "critique": 0.6505999999935739,
+    "synthesize": 0.06459999999788124,
+    "post": 0.0007000000041443855
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "maintainability",
+        "finding": {
+          "file": "stream.py",
+          "line": 3,
+          "category": "maintainability",
+          "severity": "medium",
+          "confidence": 0.95,
+          "explanation": "Directly invoking the `__enter__()` dunder method bypasses standard Python context management (`with` statement) syntax, breaking idiomatic resource lifecycle conventions and making code maintenance harder."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "logic"
+    ]
+  },
+  "raw": "Unavailable specialists: logic.\n\n# Review\n\n- stream.py:3 (maintainability, medium): Directly invoking the `__enter__()` dunder method bypasses standard Python context management (`with` statement) syntax, breaking idiomatic resource lifecycle conventions and making code maintenance harder.",
+  "providerError": null,
+  "retrievedPaths": [
+    "stream.py"
+  ],
+  "latencyMs": 112348.1859,
+  "callLatencyMs": 112253.9944,
+  "retryWaitMs": 0,
+  "inputTokens": 1422,
+  "outputTokens": 6259,
+  "queryEmbeddingTokens": 207,
+  "tokens": 7888,
+  "score": {
+    "units": [
+      {
+        "text": "stream.py:3 (maintainability, medium): Directly invoking the `__enter__()` dunder method bypasses standard Python context management (`with` statement) syntax, breaking idiomatic resource lifecycle conventions and making code maintenance harder.",
+        "finding": {
+          "file": "stream.py",
+          "line": 3,
+          "category": "maintainability"
+        }
+      }
+    ],
+    "tp": 0,
+    "fp": 1,
+    "fn": 1,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

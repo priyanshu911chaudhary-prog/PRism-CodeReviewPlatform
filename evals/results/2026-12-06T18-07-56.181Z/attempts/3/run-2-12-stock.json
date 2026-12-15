@@ -1,0 +1,79 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 3,
+  "date": "2026-12-15T00:49:11.287Z",
+  "fixtureHash": "9b3badcdda9b0e9aacb2405075c35b779790498182b64127c884110bb98840a6",
+  "run": 2,
+  "id": "12-stock",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0004999999655410647,
+    "classify": 2.383299999986775,
+    "retrieve": 536.6832999999751,
+    "analyze": 112682.58699999994,
+    "critique": 1.2785000000149012,
+    "synthesize": 0.013000000035390258,
+    "post": 0.0005000000819563866
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "logic",
+        "finding": {
+          "file": "stock.py",
+          "line": 4,
+          "category": "logic",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "Awaiting `audit.record()` before decrementing `stock.available` yields execution to the event loop. Concurrent callers can pass the availability check at line 2 before any caller decrements the stock, resulting in over-reservation."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "security",
+      "maintainability",
+      "missing test"
+    ]
+  },
+  "raw": "Unavailable specialists: security, maintainability, missing test.\n\n# Review\n\n- stock.py:4 (logic, high): Awaiting `audit.record()` before decrementing `stock.available` yields execution to the event loop. Concurrent callers can pass the availability check at line 2 before any caller decrements the stock, resulting in over-reservation.",
+  "providerError": null,
+  "retrievedPaths": [
+    "stock.py"
+  ],
+  "latencyMs": 113230.75999999995,
+  "callLatencyMs": 102026.29329999996,
+  "retryWaitMs": 11159,
+  "inputTokens": 1133,
+  "outputTokens": 5207,
+  "queryEmbeddingTokens": 202,
+  "tokens": 6542,
+  "score": {
+    "units": [
+      {
+        "text": "stock.py:4 (logic, high): Awaiting `audit.record()` before decrementing `stock.available` yields execution to the event loop. Concurrent callers can pass the availability check at line 2 before any caller decrements the stock, resulting in over-reservation.",
+        "finding": {
+          "file": "stock.py",
+          "line": 4,
+          "category": "logic"
+        }
+      }
+    ],
+    "tp": 0,
+    "fp": 1,
+    "fn": 1,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

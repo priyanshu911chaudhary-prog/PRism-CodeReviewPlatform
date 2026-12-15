@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { score, summarize, aggregate, type Truth } from "../evals/score";
+import {
+  extract,
+  score,
+  summarize,
+  aggregate,
+  type Truth,
+} from "../evals/score";
 describe("baseline benchmark", () => {
   it("scores mocked Markdown with duplicate, ambiguous, equivalent and out-of-range findings", async () => {
     const mock = vi.fn(async () =>
@@ -165,4 +171,43 @@ describe("baseline benchmark", () => {
     expect(counts).toEqual({ buggy: 14, clean: 6, injection: 4 });
     expect(new Set(contextCases).size).toBeGreaterThanOrEqual(3);
   });
+});
+
+it("preserves all posted findings regardless of their wording and ignores availability notices", () => {
+  const dir = "evals/results/2026-12-06T18-07-56.181Z";
+  for (const [pass, fixture] of [
+    [1, "05-directory"],
+    [2, "05-directory"],
+    [2, "06-cutoff"],
+    [1, "08-members"],
+    [2, "08-members"],
+    [1, "09-history"],
+    [2, "09-history"],
+  ]) {
+    const { raw } = JSON.parse(
+      readFileSync(join(dir, "run-" + pass + "-" + fixture + ".json"), "utf8"),
+    );
+    expect(extract(raw).map((u) => u.text)).toEqual(
+      raw
+        .split("\n")
+        .filter((line: string) => line.startsWith("- "))
+        .map((line: string) => line.slice(2)),
+    );
+  }
+  expect(
+    extract(
+      "Unavailable specialists: missing test.\n\n# Review\nNo findings met the evidence threshold.",
+    ),
+  ).toEqual([]);
+  const { raw } = JSON.parse(
+    readFileSync(
+      "evals/results/2026-12-03T19-25-49.206Z/run-2-15-label.json",
+      "utf8",
+    ),
+  );
+  const units = extract(raw);
+  expect(units.some((u) => u.text.includes("AttributeError"))).toBe(true);
+  expect(units.some((u) => u.text.includes("No Direct Vulnerability"))).toBe(
+    false,
+  );
 });

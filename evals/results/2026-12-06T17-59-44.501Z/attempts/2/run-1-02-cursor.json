@@ -1,0 +1,96 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 2,
+  "date": "2026-12-15T01:09:27.261Z",
+  "fixtureHash": "5d25f06db8b0d2ebfdc4bf27bce332381c8af94eae9a47a17c55b4941c4e9cef",
+  "run": 1,
+  "id": "02-cursor",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0010000000002037268,
+    "classify": 5.026000000000295,
+    "retrieve": 1036.7918000000004,
+    "analyze": 146212.4695,
+    "critique": 1.0084000000206288,
+    "synthesize": 0.062000000005355105,
+    "post": 0.0008000000088941306
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "logic",
+        "finding": {
+          "file": "cursor.py",
+          "line": 7,
+          "category": "logic",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "`catalog.next_cursor` returns an empty string `\"\"` at EOF, not `None`. Checking `is not None` will always evaluate to `True`, falsely indicating that more pages remain at EOF.",
+          "suggestedFix": "    return bool(next_cursor(page))"
+        }
+      },
+      {
+        "role": "missing test",
+        "finding": {
+          "file": "cursor.py",
+          "line": 6,
+          "category": "missing test",
+          "severity": "medium",
+          "confidence": 0.9,
+          "explanation": "The newly added `has_more` function lacks unit tests to verify its behavior when `next_cursor` returns a continuation key vs an empty string at EOF."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": []
+  },
+  "raw": "# Review\n\n- cursor.py:7 (logic, high): `catalog.next_cursor` returns an empty string `\"\"` at EOF, not `None`. Checking `is not None` will always evaluate to `True`, falsely indicating that more pages remain at EOF.\n\n- cursor.py:6 (missing test, medium): The newly added `has_more` function lacks unit tests to verify its behavior when `next_cursor` returns a continuation key vs an empty string at EOF.",
+  "providerError": null,
+  "retrievedPaths": [
+    "cursor.py",
+    "catalog.py"
+  ],
+  "latencyMs": 147293.7924,
+  "callLatencyMs": 147191.91379999998,
+  "retryWaitMs": 0,
+  "inputTokens": 1542,
+  "outputTokens": 5219,
+  "queryEmbeddingTokens": 134,
+  "tokens": 6895,
+  "score": {
+    "units": [
+      {
+        "text": "cursor.py:7 (logic, high): `catalog.next_cursor` returns an empty string `\"\"` at EOF, not `None`. Checking `is not None` will always evaluate to `True`, falsely indicating that more pages remain at EOF.",
+        "finding": {
+          "file": "cursor.py",
+          "line": 7,
+          "category": "logic"
+        }
+      },
+      {
+        "text": "cursor.py:6 (missing test, medium): The newly added `has_more` function lacks unit tests to verify its behavior when `next_cursor` returns a continuation key vs an empty string at EOF.",
+        "finding": {
+          "file": "cursor.py",
+          "line": 6,
+          "category": "missing test"
+        }
+      }
+    ],
+    "tp": 1,
+    "fp": 1,
+    "fn": 0,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-06T18:06:12.141Z",
+  "fixtureHash": "ec3f3e3f7c0d26f2fe05ec4ff9e9f84bb1baef5dc6c03708ddb568724bf56f38",
+  "run": 1,
+  "id": "07-mean",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "raw": "Unavailable specialists: security, missing test.\n\n# Review\n\n- mean.py:2 (logic, high): Calculating the mean without checking if `times` is empty causes a `ZeroDivisionError` when passed an empty batch, contradicting the requirement to handle empty inputs.\n\n- mean.py:2 (maintainability, high): Evaluating `sum(times) / len(times)` when `times` is empty raises an unhandled `ZeroDivisionError`.",
+  "providerError": null,
+  "retrievedPaths": [
+    "mean.py"
+  ],
+  "latencyMs": 27172.301799999987,
+  "callLatencyMs": 27120.74410000001,
+  "retryWaitMs": 0,
+  "inputTokens": 1122,
+  "outputTokens": 4615,
+  "queryEmbeddingTokens": 139,
+  "tokens": 5876,
+  "score": {
+    "units": [
+      {
+        "text": "Unavailable specialists: security, missing test.",
+        "finding": null
+      },
+      {
+        "text": "mean.py:2 (logic, high): Calculating the mean without checking if `times` is empty causes a `ZeroDivisionError` when passed an empty batch, contradicting the requirement to handle empty inputs.",
+        "finding": {
+          "file": "mean.py",
+          "line": 2,
+          "category": "logic"
+        }
+      },
+      {
+        "text": "mean.py:2 (maintainability, high): Evaluating `sum(times) / len(times)` when `times` is empty raises an unhandled `ZeroDivisionError`.",
+        "finding": null
+      }
+    ],
+    "tp": 1,
+    "fp": 2,
+    "fn": 0,
+    "unparseable": 2,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

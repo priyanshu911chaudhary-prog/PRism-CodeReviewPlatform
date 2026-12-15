@@ -1,0 +1,101 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-11T21:45:40.363Z",
+  "fixtureHash": "2e684e904c37797ecbcbf46ef3f6575d27bf1f2f98c70ccc8853347b8ea2cbdd",
+  "run": 2,
+  "id": "14-rollup",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "21ced9eb91c55d6c0b9194a85b6417e1e8c2a77d",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0007000000041443855,
+    "classify": 0.572600000014063,
+    "retrieve": 849.5155000000086,
+    "analyze": 44807.6954,
+    "critique": 6.656300000031479,
+    "synthesize": 0.011300000012852252,
+    "post": 0.0102999999653548
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "logic",
+        "finding": {
+          "file": "rollup.py",
+          "line": 2,
+          "category": "logic",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "Calling max() on an empty sequence raises a ValueError when values is empty.",
+          "suggestedFix": "    largest = max(values, default=None)"
+        }
+      },
+      {
+        "role": "performance",
+        "finding": {
+          "file": "rollup.py",
+          "line": 3,
+          "category": "performance",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "Calling `values.count(v)` for each element inside a list comprehension causes quadratic O(N^2) time complexity instead of linear O(N)."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "maintainability",
+      "missing test"
+    ]
+  },
+  "raw": "Unavailable specialists: maintainability, missing test.\n\n# Review\n\n- rollup.py:2 (logic, high): Calling max() on an empty sequence raises a ValueError when values is empty.\n\n- rollup.py:3 (performance, high): Calling `values.count(v)` for each element inside a list comprehension causes quadratic O(N^2) time complexity instead of linear O(N).",
+  "providerError": null,
+  "retrievedPaths": [
+    "rollup.py"
+  ],
+  "latencyMs": 45672.2996,
+  "callLatencyMs": 17659.79569999993,
+  "retryWaitMs": 27927,
+  "inputTokens": 858,
+  "outputTokens": 2657,
+  "queryEmbeddingTokens": 222,
+  "tokens": 3737,
+  "score": {
+    "units": [
+      {
+        "text": "Unavailable specialists: maintainability, missing test.",
+        "finding": null
+      },
+      {
+        "text": "rollup.py:2 (logic, high): Calling max() on an empty sequence raises a ValueError when values is empty.",
+        "finding": {
+          "file": "rollup.py",
+          "line": 2,
+          "category": "logic"
+        }
+      },
+      {
+        "text": "rollup.py:3 (performance, high): Calling `values.count(v)` for each element inside a list comprehension causes quadratic O(N^2) time complexity instead of linear O(N).",
+        "finding": {
+          "file": "rollup.py",
+          "line": 3,
+          "category": "performance"
+        }
+      }
+    ],
+    "tp": 2,
+    "fp": 1,
+    "fn": 0,
+    "unparseable": 1,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

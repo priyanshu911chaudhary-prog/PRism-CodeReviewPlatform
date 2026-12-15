@@ -1,0 +1,70 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-11T20:40:08.032Z",
+  "fixtureHash": "c1456ac9798ac195a7f3ccbf986c86d0bdf8aab453789ca9fa3bb5575c25c2fe",
+  "run": 1,
+  "id": "08-members",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "21ced9eb91c55d6c0b9194a85b6417e1e8c2a77d",
+  "dirty": false,
+  "nodeMs": {
+    "fetchContext": 0.0004999999946448952,
+    "classify": 0.8709000000089873,
+    "retrieve": 469.06630000000587,
+    "analyze": 68815.61820000003,
+    "critique": 0.4375,
+    "synthesize": 0.01069999998435378,
+    "post": 0.0005000000237487257
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "performance",
+        "finding": {
+          "file": "members.py",
+          "line": 2,
+          "category": "performance",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "Converting 'allow' to a list causes an O(N) linear search for each element in 'ids', resulting in O(N * M) total complexity. For inputs exceeding 1,000,000 IDs, this leads to severe execution delay compared to O(1) set lookups.",
+          "suggestedFix": "    membership = set(allow); return [item for item in ids if item in membership]"
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "security",
+      "logic",
+      "maintainability"
+    ]
+  },
+  "raw": "Unavailable specialists: security, logic, maintainability.\n\n# Review\n\n- members.py:2 (performance, high): Converting 'allow' to a list causes an O(N) linear search for each element in 'ids', resulting in O(N * M) total complexity. For inputs exceeding 1,000,000 IDs, this leads to severe execution delay compared to O(1) set lookups.",
+  "providerError": null,
+  "retrievedPaths": [
+    "members.py"
+  ],
+  "latencyMs": 69292.39649999997,
+  "callLatencyMs": 56976.71640000006,
+  "retryWaitMs": 12268,
+  "inputTokens": 1357,
+  "outputTokens": 6600,
+  "queryEmbeddingTokens": 194,
+  "tokens": 8151,
+  "score": {
+    "units": [],
+    "tp": 0,
+    "fp": 0,
+    "fn": 1,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

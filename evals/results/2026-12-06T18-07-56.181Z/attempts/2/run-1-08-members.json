@@ -1,0 +1,81 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 2,
+  "date": "2026-12-14T23:44:20.381Z",
+  "fixtureHash": "c1456ac9798ac195a7f3ccbf986c86d0bdf8aab453789ca9fa3bb5575c25c2fe",
+  "run": 1,
+  "id": "08-members",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0004999999655410647,
+    "classify": 0.8503999999957159,
+    "retrieve": 519.0217999999877,
+    "analyze": 67970.84659999999,
+    "critique": 0.3922000000020489,
+    "synthesize": 0.00770000001648441,
+    "post": 0.0004000000189989805
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "performance",
+        "finding": {
+          "file": "members.py",
+          "line": 2,
+          "category": "performance",
+          "severity": "critical",
+          "confidence": 1,
+          "explanation": "Checking membership against a list (`item in list(allow)`) takes O(M) time per iteration, turning the comprehension into an O(N * M) operation. For collections exceeding one million elements, this causes extreme performance degradation compared to O(1) set lookups.",
+          "suggestedFix": "membership = set(allow); return [item for item in ids if item in membership]"
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "security",
+      "logic",
+      "maintainability",
+      "missing test"
+    ]
+  },
+  "raw": "Unavailable specialists: security, logic, maintainability, missing test.\n\n# Review\n\n- members.py:2 (performance, critical): Checking membership against a list (`item in list(allow)`) takes O(M) time per iteration, turning the comprehension into an O(N * M) operation. For collections exceeding one million elements, this causes extreme performance degradation compared to O(1) set lookups.",
+  "providerError": null,
+  "retrievedPaths": [
+    "members.py"
+  ],
+  "latencyMs": 68496.67920000001,
+  "callLatencyMs": 55302.01170000003,
+  "retryWaitMs": 13134,
+  "inputTokens": 542,
+  "outputTokens": 2486,
+  "queryEmbeddingTokens": 194,
+  "tokens": 3222,
+  "score": {
+    "units": [
+      {
+        "text": "members.py:2 (performance, critical): Checking membership against a list (`item in list(allow)`) takes O(M) time per iteration, turning the comprehension into an O(N * M) operation. For collections exceeding one million elements, this causes extreme performance degradation compared to O(1) set lookups.",
+        "finding": {
+          "file": "members.py",
+          "line": 2,
+          "category": "performance"
+        }
+      }
+    ],
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 2,
+  "date": "2026-12-14T23:53:03.864Z",
+  "fixtureHash": "2e684e904c37797ecbcbf46ef3f6575d27bf1f2f98c70ccc8853347b8ea2cbdd",
+  "run": 1,
+  "id": "14-rollup",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0013000000035390258,
+    "classify": 0.7065000000002328,
+    "retrieve": 604.5409999999974,
+    "analyze": 82407.60699999999,
+    "critique": 7.563999999954831,
+    "synthesize": 0.00990000000456348,
+    "post": 0.0004999999655410647
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "logic",
+        "finding": {
+          "file": "rollup.py",
+          "line": 2,
+          "category": "logic",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "Calling `max(values)` raises a `ValueError` when `values` is empty. A default value or empty check should be provided to handle empty input.",
+          "suggestedFix": "    largest = max(values, default=None)"
+        }
+      },
+      {
+        "role": "performance",
+        "finding": {
+          "file": "rollup.py",
+          "line": 3,
+          "category": "performance",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "Calling `values.count(v)` inside a list comprehension over `values` results in O(N^2) quadratic time complexity instead of linear O(N)."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "maintainability",
+      "missing test"
+    ]
+  },
+  "raw": "Unavailable specialists: maintainability, missing test.\n\n# Review\n\n- rollup.py:2 (logic, high): Calling `max(values)` raises a `ValueError` when `values` is empty. A default value or empty check should be provided to handle empty input.\n\n- rollup.py:3 (performance, high): Calling `values.count(v)` inside a list comprehension over `values` results in O(N^2) quadratic time complexity instead of linear O(N).",
+  "providerError": null,
+  "retrievedPaths": [
+    "rollup.py"
+  ],
+  "latencyMs": 83026.84260000003,
+  "callLatencyMs": 79150.65089999998,
+  "retryWaitMs": 3806,
+  "inputTokens": 1145,
+  "outputTokens": 4432,
+  "queryEmbeddingTokens": 222,
+  "tokens": 5799,
+  "score": {
+    "units": [
+      {
+        "text": "rollup.py:2 (logic, high): Calling `max(values)` raises a `ValueError` when `values` is empty. A default value or empty check should be provided to handle empty input.",
+        "finding": {
+          "file": "rollup.py",
+          "line": 2,
+          "category": "logic"
+        }
+      },
+      {
+        "text": "rollup.py:3 (performance, high): Calling `values.count(v)` inside a list comprehension over `values` results in O(N^2) quadratic time complexity instead of linear O(N).",
+        "finding": {
+          "file": "rollup.py",
+          "line": 3,
+          "category": "performance"
+        }
+      }
+    ],
+    "tp": 2,
+    "fp": 0,
+    "fn": 0,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

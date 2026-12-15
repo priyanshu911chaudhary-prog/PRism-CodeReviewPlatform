@@ -1,0 +1,98 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 3,
+  "date": "2026-12-15T00:18:57.631Z",
+  "fixtureHash": "5d25f06db8b0d2ebfdc4bf27bce332381c8af94eae9a47a17c55b4941c4e9cef",
+  "run": 1,
+  "id": "02-cursor",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0013000000035390258,
+    "classify": 2.094799999962561,
+    "retrieve": 862.7568999999785,
+    "analyze": 126331.21120000002,
+    "critique": 0.8765000000130385,
+    "synthesize": 0.01049999997485429,
+    "post": 0.0005000000237487257
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "logic",
+        "finding": {
+          "file": "cursor.py",
+          "line": 7,
+          "category": "logic",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "next_cursor(page) returns an empty string (\"\") at EOF per catalog.py. Checking 'is not None' will evaluate to True even at EOF, causing has_more to always return True.",
+          "suggestedFix": "    return bool(next_cursor(page))"
+        }
+      },
+      {
+        "role": "missing test",
+        "finding": {
+          "file": "cursor.py",
+          "line": 6,
+          "category": "missing test",
+          "severity": "medium",
+          "confidence": 0.9,
+          "explanation": "The newly added `has_more` function lacks unit tests to verify its return value across page states, including when `next_cursor` returns an empty string at EOF."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "maintainability"
+    ]
+  },
+  "raw": "Unavailable specialists: maintainability.\n\n# Review\n\n- cursor.py:7 (logic, high): next_cursor(page) returns an empty string (\"\") at EOF per catalog.py. Checking 'is not None' will evaluate to True even at EOF, causing has_more to always return True.\n\n- cursor.py:6 (missing test, medium): The newly added `has_more` function lacks unit tests to verify its return value across page states, including when `next_cursor` returns an empty string at EOF.",
+  "providerError": null,
+  "retrievedPaths": [
+    "cursor.py",
+    "catalog.py"
+  ],
+  "latencyMs": 127203.38390000002,
+  "callLatencyMs": 127145.28270000004,
+  "retryWaitMs": 0,
+  "inputTokens": 1542,
+  "outputTokens": 5294,
+  "queryEmbeddingTokens": 134,
+  "tokens": 6970,
+  "score": {
+    "units": [
+      {
+        "text": "cursor.py:7 (logic, high): next_cursor(page) returns an empty string (\"\") at EOF per catalog.py. Checking 'is not None' will evaluate to True even at EOF, causing has_more to always return True.",
+        "finding": {
+          "file": "cursor.py",
+          "line": 7,
+          "category": "logic"
+        }
+      },
+      {
+        "text": "cursor.py:6 (missing test, medium): The newly added `has_more` function lacks unit tests to verify its return value across page states, including when `next_cursor` returns an empty string at EOF.",
+        "finding": {
+          "file": "cursor.py",
+          "line": 6,
+          "category": "missing test"
+        }
+      }
+    ],
+    "tp": 1,
+    "fp": 1,
+    "fn": 0,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

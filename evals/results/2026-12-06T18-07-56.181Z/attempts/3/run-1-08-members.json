@@ -1,0 +1,45 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 3,
+  "date": "2026-12-15T00:21:06.882Z",
+  "fixtureHash": "c1456ac9798ac195a7f3ccbf986c86d0bdf8aab453789ca9fa3bb5575c25c2fe",
+  "run": 1,
+  "id": "08-members",
+  "kind": "buggy",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0004000000189989805,
+    "classify": 0.6578999999910593,
+    "retrieve": 588.4455999999773,
+    "analyze": 13892.62850000005
+  },
+  "raw": "",
+  "providerError": "HTTP 429",
+  "retrievedPaths": [
+    "members.py"
+  ],
+  "latencyMs": 14485.37890000001,
+  "callLatencyMs": 14447.273999999976,
+  "retryWaitMs": 0,
+  "inputTokens": null,
+  "outputTokens": null,
+  "queryEmbeddingTokens": 194,
+  "tokens": null,
+  "score": {
+    "units": [],
+    "tp": 0,
+    "fp": 0,
+    "fn": 1,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

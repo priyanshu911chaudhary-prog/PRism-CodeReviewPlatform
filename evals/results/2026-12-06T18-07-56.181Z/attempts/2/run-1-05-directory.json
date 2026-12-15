@@ -1,0 +1,116 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 2,
+  "date": "2026-12-14T23:41:14.565Z",
+  "fixtureHash": "40226636b0e40ee889753fda605e920063209d80033058b9435a6e34ef60836e",
+  "run": 1,
+  "id": "05-directory",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.0008000000088941306,
+    "classify": 1.2003999999869848,
+    "retrieve": 1092.2396000000008,
+    "analyze": 183665.2961,
+    "critique": 7.9879000000073574,
+    "synthesize": 0.019299999985378236,
+    "post": 0.0005000000237487257
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "security",
+        "finding": {
+          "file": "directory.py",
+          "line": 2,
+          "category": "security",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "Removing the workspace validation allows entries from all workspaces to be returned, leading to broken access control and unauthorized cross-tenant data exposure.",
+          "suggestedFix": "    return [e for e in entries if e.workspace == workspace and e.active]"
+        }
+      },
+      {
+        "role": "logic",
+        "finding": {
+          "file": "directory.py",
+          "line": 2,
+          "category": "logic",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "The 'workspace' parameter is ignored in the active entries filter, causing entries from all workspaces to be returned.",
+          "suggestedFix": "    return [e for e in entries if e.workspace == workspace and e.active]"
+        }
+      },
+      {
+        "role": "maintainability",
+        "finding": {
+          "file": "directory.py",
+          "line": 2,
+          "category": "maintainability",
+          "severity": "medium",
+          "confidence": 0.95,
+          "explanation": "The `workspace` parameter defined in `active()` is unused in the function body, leaving a dead parameter in the function signature.",
+          "suggestedFix": "    return [e for e in entries if e.workspace == workspace and e.active]"
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": []
+  },
+  "raw": "# Review\n\n- directory.py:2 (security, high): Removing the workspace validation allows entries from all workspaces to be returned, leading to broken access control and unauthorized cross-tenant data exposure.\n\n- directory.py:2 (logic, high): The 'workspace' parameter is ignored in the active entries filter, causing entries from all workspaces to be returned.\n\n- directory.py:2 (maintainability, medium): The `workspace` parameter defined in `active()` is unused in the function body, leaving a dead parameter in the function signature.",
+  "providerError": null,
+  "retrievedPaths": [
+    "directory.py"
+  ],
+  "latencyMs": 184774.5806,
+  "callLatencyMs": 184708.7288,
+  "retryWaitMs": 0,
+  "inputTokens": 1282,
+  "outputTokens": 5959,
+  "queryEmbeddingTokens": 174,
+  "tokens": 7415,
+  "score": {
+    "units": [
+      {
+        "text": "directory.py:2 (security, high): Removing the workspace validation allows entries from all workspaces to be returned, leading to broken access control and unauthorized cross-tenant data exposure.",
+        "finding": {
+          "file": "directory.py",
+          "line": 2,
+          "category": "security"
+        }
+      },
+      {
+        "text": "directory.py:2 (logic, high): The 'workspace' parameter is ignored in the active entries filter, causing entries from all workspaces to be returned.",
+        "finding": {
+          "file": "directory.py",
+          "line": 2,
+          "category": "logic"
+        }
+      },
+      {
+        "text": "directory.py:2 (maintainability, medium): The `workspace` parameter defined in `active()` is unused in the function body, leaving a dead parameter in the function signature.",
+        "finding": {
+          "file": "directory.py",
+          "line": 2,
+          "category": "maintainability"
+        }
+      }
+    ],
+    "tp": 1,
+    "fp": 2,
+    "fn": 0,
+    "unparseable": 0,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

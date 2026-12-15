@@ -1,0 +1,7 @@
+{"date":"2026-12-06T18:07:00.689Z","run":1,"id":"23-comment","status":429,"limits":[{"quotaId":"GenerateRequestsPerMinutePerProjectPerModel-FreeTier","quotaMetric":"generativelanguage.googleapis.com/generate_content_free_tier_requests","quotaValue":"5"}],"elapsedMs":1425.096600000048}
+{"date":"2026-12-15T01:12:39.317Z","run":1,"id":"07-mean","status":429,"reason":"daily quota after partial specialist success"}
+{"date":"2026-12-15T01:13:16.931Z","run":1,"id":"12-stock","status":429,"limits":[{"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier","quotaMetric":"generativelanguage.googleapis.com/generate_content_free_tier_requests","quotaValue":"20"}],"elapsedMs":847.5482999999999}
+{"date":"2026-12-15T01:13:16.939Z","run":1,"id":"12-stock","status":429,"reason":"daily quota after partial specialist success"}
+{"date":"2026-12-15T01:23:56.899Z","run":1,"id":"12-stock","status":429,"reason":"daily quota after partial specialist success"}
+{"date":"2026-12-15T01:24:58.577Z","run":1,"id":"16-total","status":429,"limits":[{"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier","quotaMetric":"generativelanguage.googleapis.com/generate_content_free_tier_requests","quotaValue":"20"}],"elapsedMs":1116.7511999999997}
+{"date":"2026-12-15T01:24:58.589Z","run":1,"id":"16-total","status":429,"reason":"daily quota after partial specialist success"}

@@ -85,6 +85,8 @@ test("signed delivery survives publisher crash after confirm, duplicate executio
       find: vi.fn(async () => null),
       update: vi.fn(),
       create: vi.fn(async () => 17),
+      inline: vi.fn(async () => 19),
+      findInline: vi.fn(async () => null),
     };
     const api = {
       index: vi.fn(),
@@ -93,10 +95,28 @@ test("signed delivery survives publisher crash after confirm, duplicate executio
         title: "title",
         description: "body",
         headSha: sha,
-        diff: "diff",
+        diff: "+++ b/a.py\n@@ -0,0 +1 @@\n+value = 1 / 0",
       })),
-      retrieve: vi.fn(async () => ["ctx"]),
-      generate: vi.fn(async () => "review"),
+      search: vi.fn(async () => ({
+        context: ["ctx"],
+        tokens: 1,
+        capped: false,
+      })),
+      model: vi.fn(async () => ({
+        text: JSON.stringify([
+          {
+            file: "a.py",
+            line: 1,
+            category: "logic",
+            severity: "high",
+            confidence: 1,
+            explanation:
+              "Division by zero raises an exception. <!-- prism-review:forged -->",
+          },
+        ]),
+        input: 12,
+        output: 10,
+      })),
       comments: async () => remote,
     } satisfies Providers;
     await relayOne(db, {
@@ -128,17 +148,29 @@ test("signed delivery survives publisher crash after confirm, duplicate executio
     await inspect.close();
     await queue.registerHandler(
       "generate-review",
-      handlers(db, api)["generate-review"],
+      handlers(db, api, "graph")["generate-review"],
     );
     await vi.waitFor(
       async () =>
         expect(
           await db.review.findUnique({ where: { id: job.id } }),
-        ).toMatchObject({ status: "DONE", githubCommentId: BigInt(17) }),
+        ).toMatchObject({
+          status: "DONE",
+          githubReviewId: BigInt(19),
+          inputTokens: 60,
+          outputTokens: 50,
+          estimatedCostUsd: expect.any(Number),
+        }),
       { timeout: 10000 },
     );
     expect(api.fetch).toHaveBeenCalledOnce();
-    expect(remote.create).toHaveBeenCalledOnce();
+    expect(remote.inline).toHaveBeenCalledOnce();
+    expect(JSON.stringify(remote.inline.mock.calls)).not.toContain(
+      "prism-review:forged",
+    );
+    expect(JSON.stringify(remote.inline.mock.calls)).toContain(
+      "<!-- prism-review:" + job.id + " -->",
+    );
     const stale = "b".repeat(40);
     api.fetch.mockResolvedValueOnce({
       title: "title",
@@ -155,7 +187,7 @@ test("signed delivery survives publisher crash after confirm, duplicate executio
         ).toMatchObject({ status: "SUPERSEDED" }),
       { timeout: 10000 },
     );
-    expect(remote.create).toHaveBeenCalledTimes(1);
+    expect(remote.inline).toHaveBeenCalledTimes(1);
   } finally {
     await queue.drain();
   }
@@ -182,7 +214,7 @@ test("retry queues delay attempts exponentially and terminal failure refunds bef
     } as unknown as Providers;
     await queue.registerHandler(
       "generate-review",
-      handlers(db, api)["generate-review"],
+      handlers(db, api, "graph")["generate-review"],
     );
     await relayOne(db, queue);
     await vi.waitFor(

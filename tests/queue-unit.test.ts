@@ -29,13 +29,27 @@ test("index and review handlers resolve dependencies only for their stage", asyn
     prNumber: 2,
     status: "QUEUED",
     repository,
+    inputTokens: 0,
+    outputTokens: 0,
+    embeddingTokens: 0,
   };
   const tx = {
     $queryRaw: vi.fn(),
     queueOutbox: { findUnique: () => ({ id: "intent" }) },
     review: {
       findUnique: () => job,
-      update: ({ data }: { data: object }) => Object.assign(job, data),
+      update: ({ data }: { data: Record<string, unknown> }) =>
+        Object.assign(
+          job,
+          Object.fromEntries(
+            Object.entries(data).map(([k, v]) => [
+              k,
+              v && typeof v === "object" && "increment" in v
+                ? Number(job[k as keyof typeof job] ?? 0) + Number(v.increment)
+                : v,
+            ]),
+          ),
+        ),
     },
     repository: {
       findUnique: () => repository,
@@ -52,24 +66,39 @@ test("index and review handlers resolve dependencies only for their stage", asyn
       headSha: "sha",
       title: "Title",
       description: "Body",
-      diff: "Diff",
+      diff: "+++ b/a.py\n@@ -0,0 +1 @@\n+return 1",
     })),
-    retrieve: vi.fn(async () => ["ctx"]),
-    generate: vi.fn(async () => "review"),
+    search: vi.fn(async () => ({ context: ["ctx"], capped: false, tokens: 1 })),
+    model: vi.fn(async () => ({ text: "[]", input: 1, output: 1 })),
     comments: vi.fn(),
   } satisfies Providers;
-  const registered = handlers(db, api);
+  const legacy = {
+    retrieve: vi.fn(async () => ["legacy context"]),
+    generate: vi.fn(async () => "legacy text"),
+  };
+  const registered = handlers(db, api, "graph");
   await registered["index-repo"].run({ id: "r" });
   await registered["index-repo"].run({ id: "r" });
   expect(api.index).toHaveBeenCalledOnce();
-  api.generate.mockRejectedValueOnce(Error("transient"));
+  api.model.mockRejectedValue(Error("transient"));
   await expect(registered["generate-review"].run({ id: "j" })).rejects.toThrow(
-    "transient",
+    "All review specialists failed",
   );
   expect(job.status).toBe("GENERATING");
+  api.model.mockResolvedValue({ text: "[]", input: 1, output: 1 });
   await registered["generate-review"].run({ id: "j" });
   expect(api.fetch).toHaveBeenCalledOnce();
-  expect(api.retrieve).toHaveBeenCalledOnce();
-  expect(api.generate).toHaveBeenCalledWith("Title", "Body", "Diff", ["ctx"]);
+  expect(api.search).toHaveBeenCalledOnce();
+  expect(api.model).toHaveBeenCalledTimes(10);
   expect(api.comments).toHaveBeenCalledOnce();
+  Object.assign(job, { status: "QUEUED", graphState: null, pipeline: null });
+  await handlers(db, api, "legacy", legacy)["generate-review"].run({ id: "j" });
+  expect(legacy.retrieve).toHaveBeenCalledOnce();
+  expect(legacy.generate).toHaveBeenCalledWith(
+    "Title",
+    "Body",
+    expect.any(String),
+    ["legacy context"],
+  );
+  expect(api.model).toHaveBeenCalledTimes(10);
 });

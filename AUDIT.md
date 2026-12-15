@@ -2,6 +2,8 @@
 
 ## Fixed
 
+- **M4** — Untrusted PR metadata, diff lines and retrieved snippets enter specialist prompts inside escaped JSON data blocks. The graph offers no tools, scans code and output for secrets, validates findings, checks diff anchors and limits their size. Publication adds the recovery marker after model text has been sanitized. See the graph and queue regression tests. Prompt-injection resistance remains an empirical property.
+
 Remediation verified locally on 29 November 2026. The findings, line references, and command results below this section describe the original audited snapshot.
 
 | Finding         | Fix                                                                                                                                                                                                                                                                                                          | Regression evidence                                                                                                   |

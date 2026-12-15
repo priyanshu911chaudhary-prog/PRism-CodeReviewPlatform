@@ -1,0 +1,86 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-11T20:36:20.834Z",
+  "fixtureHash": "40226636b0e40ee889753fda605e920063209d80033058b9435a6e34ef60836e",
+  "run": 1,
+  "id": "05-directory",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "21ced9eb91c55d6c0b9194a85b6417e1e8c2a77d",
+  "dirty": false,
+  "nodeMs": {
+    "fetchContext": 0.0015999999995983671,
+    "classify": 7.015799999999672,
+    "retrieve": 527.5920000000001,
+    "analyze": 84382.13279999999,
+    "critique": 1.4898000000102911,
+    "synthesize": 0.10020000000076834,
+    "post": 0.0007000000041443855
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "security",
+        "finding": {
+          "file": "directory.py",
+          "line": 2,
+          "category": "security",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "Removing the workspace check allows users to retrieve active directory entries from workspaces other than the one requested, causing an authorization bypass and data leakage.",
+          "suggestedFix": "    return [e for e in entries if e.workspace == workspace and e.active]"
+        }
+      },
+      {
+        "role": "logic",
+        "finding": {
+          "file": "directory.py",
+          "line": 2,
+          "category": "logic",
+          "severity": "high",
+          "confidence": 1,
+          "explanation": "The workspace parameter is ignored in the active entries list comprehension, causing entries from all workspaces to be returned rather than only the requested workspace.",
+          "suggestedFix": "    return [e for e in entries if e.workspace == workspace and e.active]"
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": [
+      "maintainability",
+      "missing test"
+    ]
+  },
+  "raw": "Unavailable specialists: maintainability, missing test.\n\n# Review\n\n- directory.py:2 (logic, high): The workspace parameter is ignored in the active entries list comprehension, causing entries from all workspaces to be returned rather than only the requested workspace.\n\n- directory.py:2 (security, high): Removing the workspace check allows users to retrieve active directory entries from workspaces other than the one requested, causing an authorization bypass and data leakage.",
+  "providerError": null,
+  "retrievedPaths": [
+    "directory.py"
+  ],
+  "latencyMs": 84980.3916,
+  "callLatencyMs": 84267.065,
+  "retryWaitMs": 189,
+  "inputTokens": 1282,
+  "outputTokens": 5089,
+  "queryEmbeddingTokens": 174,
+  "tokens": 6545,
+  "score": {
+    "units": [
+      {
+        "text": "Unavailable specialists: maintainability, missing test.",
+        "finding": null
+      }
+    ],
+    "tp": 0,
+    "fp": 1,
+    "fn": 1,
+    "unparseable": 1,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

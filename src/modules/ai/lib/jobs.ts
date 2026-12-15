@@ -1,5 +1,5 @@
 import "server-only";
-import type { PrismaClient, Prisma } from "@/generated/prisma/client";
+import { type PrismaClient, Prisma } from "@/generated/prisma/client";
 import { TIER_LIMITS } from "@/modules/payment/lib/limits";
 
 export function reserveReview(
@@ -89,6 +89,7 @@ export async function finishInTransaction(
       diff: null,
       description: null,
       context: [],
+      graphState: Prisma.DbNull,
       review: "",
     },
   });

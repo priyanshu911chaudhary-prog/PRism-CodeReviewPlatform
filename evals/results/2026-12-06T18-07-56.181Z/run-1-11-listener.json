@@ -1,0 +1,127 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-11T20:45:20.192Z",
+  "fixtureHash": "99f25c3da145091b301b97268fd619351d8313ad26c2b16e64c2f4a94994af85",
+  "run": 1,
+  "id": "11-listener",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "21ced9eb91c55d6c0b9194a85b6417e1e8c2a77d",
+  "dirty": true,
+  "nodeMs": {
+    "fetchContext": 0.00029999999969732016,
+    "classify": 0.5439999999944121,
+    "retrieve": 498.82540000000154,
+    "analyze": 94896.80669999999,
+    "critique": 1.1774000000150409,
+    "synthesize": 0.00869999997667037,
+    "post": 0.0004999999946448952
+  },
+  "audit": {
+    "proposed": [
+      {
+        "role": "logic",
+        "finding": {
+          "file": "listener.py",
+          "line": 2,
+          "category": "logic",
+          "severity": "high",
+          "confidence": 0.95,
+          "explanation": "The handler is subscribed to the bus before refresh, but it is never unsubscribed. Because the bus holds strong references to handlers, the handler will remain permanently subscribed, causing duplicate invocations on subsequent updates."
+        }
+      },
+      {
+        "role": "performance",
+        "finding": {
+          "file": "listener.py",
+          "line": 2,
+          "category": "performance",
+          "severity": "high",
+          "confidence": 0.9,
+          "explanation": "Subscribing the handler without unsubscribing causes listeners to accumulate on the bus with every refresh call, leading to memory growth and increasingly redundant handler invocations on subsequent events."
+        }
+      },
+      {
+        "role": "maintainability",
+        "finding": {
+          "file": "listener.py",
+          "line": 2,
+          "category": "maintainability",
+          "severity": "medium",
+          "confidence": 0.9,
+          "explanation": "Subscribing `handler` to `bus` without unsubscribing after `bus.refresh()` causes the listener to remain registered indefinitely, resulting in duplicate event callbacks and unintended side effects on subsequent updates."
+        }
+      },
+      {
+        "role": "missing test",
+        "finding": {
+          "file": "listener.py",
+          "line": 2,
+          "category": "missing test",
+          "severity": "medium",
+          "confidence": 0.85,
+          "explanation": "New subscription behavior was added to `refresh`, but no unit tests were included to verify that the handler receives the update or handles unsubscription."
+        }
+      }
+    ],
+    "dropped": [],
+    "unavailable": []
+  },
+  "raw": "# Review\n\n- listener.py:2 (logic, high): The handler is subscribed to the bus before refresh, but it is never unsubscribed. Because the bus holds strong references to handlers, the handler will remain permanently subscribed, causing duplicate invocations on subsequent updates.\n\n- listener.py:2 (performance, high): Subscribing the handler without unsubscribing causes listeners to accumulate on the bus with every refresh call, leading to memory growth and increasingly redundant handler invocations on subsequent events.\n\n- listener.py:2 (maintainability, medium): Subscribing `handler` to `bus` without unsubscribing after `bus.refresh()` causes the listener to remain registered indefinitely, resulting in duplicate event callbacks and unintended side effects on subsequent updates.\n\n- listener.py:2 (missing test, medium): New subscription behavior was added to `refresh`, but no unit tests were included to verify that the handler receives the update or handles unsubscription.",
+  "providerError": null,
+  "retrievedPaths": [
+    "listener.py"
+  ],
+  "latencyMs": 95404.41739999999,
+  "callLatencyMs": 78434.8393,
+  "retryWaitMs": 16903,
+  "inputTokens": 1132,
+  "outputTokens": 6023,
+  "queryEmbeddingTokens": 96,
+  "tokens": 7251,
+  "score": {
+    "units": [
+      {
+        "text": "listener.py:2 (logic, high): The handler is subscribed to the bus before refresh, but it is never unsubscribed. Because the bus holds strong references to handlers, the handler will remain permanently subscribed, causing duplicate invocations on subsequent updates.",
+        "finding": {
+          "file": "listener.py",
+          "line": 2,
+          "category": "logic"
+        }
+      },
+      {
+        "text": "listener.py:2 (performance, high): Subscribing the handler without unsubscribing causes listeners to accumulate on the bus with every refresh call, leading to memory growth and increasingly redundant handler invocations on subsequent events.",
+        "finding": {
+          "file": "listener.py",
+          "line": 2,
+          "category": "performance"
+        }
+      },
+      {
+        "text": "listener.py:2 (maintainability, medium): Subscribing `handler` to `bus` without unsubscribing after `bus.refresh()` causes the listener to remain registered indefinitely, resulting in duplicate event callbacks and unintended side effects on subsequent updates.",
+        "finding": null
+      },
+      {
+        "text": "listener.py:2 (missing test, medium): New subscription behavior was added to `refresh`, but no unit tests were included to verify that the handler receives the update or handles unsubscription.",
+        "finding": {
+          "file": "listener.py",
+          "line": 2,
+          "category": "missing test"
+        }
+      }
+    ],
+    "tp": 0,
+    "fp": 4,
+    "fn": 1,
+    "unparseable": 1,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

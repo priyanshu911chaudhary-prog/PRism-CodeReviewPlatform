@@ -1,3 +1,12 @@
+import { execFileSync } from "node:child_process";
+import {
+  nodes,
+  defaults,
+  roles,
+  minimumConfidence,
+} from "../src/modules/ai/graph/review";
+import { attemptFile, trials as savedTrials } from "./attempts.mjs";
+import { evaluate } from "./rescore";
 import { report } from "./report";
 import { test, vi } from "vitest";
 import {
@@ -89,11 +98,28 @@ vi.mock("@/lib/pinecone", () => ({
     }),
   },
 }));
-vi.mock("@/env", () => ({
-  env: {
-    GOOGLE_GENERATIVE_AI_API_KEY: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
-  },
-}));
+let lastGeneration = 0;
+let ledger = "",
+  exhausted: unknown,
+  trialProviderError: unknown;
+function logCall(
+  method: string,
+  input: number | null,
+  output: number | null,
+  status: number,
+) {
+  if (ledger)
+    appendFileSync(
+      ledger,
+      JSON.stringify({
+        date: new Date().toISOString(),
+        method,
+        input,
+        output,
+        status,
+      }) + "\n",
+    );
+}
 vi.mock("ai", async (importOriginal) => {
   const ai = await importOriginal<typeof import("ai")>();
   return {
@@ -105,12 +131,38 @@ vi.mock("ai", async (importOriginal) => {
         options.temperature !== undefined
       )
         throw Error("Baseline generator configuration changed");
-      const result = await ai.generateText({
-        ...options,
-        model: timedModel(options.model, "doGenerate"),
-      });
-      input = result.totalUsage.inputTokens ?? null;
-      output = result.totalUsage.outputTokens ?? null;
+      if (exhausted) throw exhausted;
+      if (process.env.EVAL_PIPELINE === "graph") {
+        // The development run reported a five-requests-per-minute free-tier quota.
+        const wait = Math.max(0, 12500 - (Date.now() - lastGeneration));
+        await new Promise((resolve) => setTimeout(resolve, wait));
+        timing.retryWaitMs += wait;
+        lastGeneration = Date.now();
+        failedAt.delete("doGenerate");
+      }
+      const result = await ai
+        .generateText({
+          ...options,
+          model: timedModel(options.model, "doGenerate"),
+        })
+        .catch((e) => {
+          trialProviderError = e;
+          logCall("generate", null, null, e.statusCode ?? 0);
+          if (
+            e.statusCode === 429 &&
+            /perday|daily/i.test(e.responseBody ?? "")
+          )
+            exhausted = e;
+          throw e;
+        });
+      logCall(
+        "generate",
+        result.totalUsage.inputTokens ?? null,
+        result.totalUsage.outputTokens ?? null,
+        200,
+      );
+      input = (input ?? 0) + (result.totalUsage.inputTokens ?? 0);
+      output = (output ?? 0) + (result.totalUsage.outputTokens ?? 0);
       modelVersion = result.response.modelId;
       return result;
     },
@@ -121,7 +173,18 @@ vi.mock("ai", async (importOriginal) => {
         ...options,
         model: timedModel(options.model, "doEmbed"),
       });
-      const n = result.usage.tokens;
+      const n =
+        result.usage.tokens > 0
+          ? result.usage.tokens
+          : process.env.EVAL_PIPELINE === "graph"
+            ? Buffer.byteLength(String(options.value))
+            : result.usage.tokens;
+      logCall(
+        "embed",
+        n > 0 ? n : Buffer.byteLength(String(options.value)),
+        0,
+        200,
+      );
       embeddingTokens =
         embeddingTokens !== null && Number.isFinite(n) && n > 0
           ? embeddingTokens + n
@@ -148,7 +211,7 @@ function save(path: string, value: unknown, immutable = false) {
   }
 }
 test("live production single-prompt baseline", async () => {
-  const { providers } = await import("../src/worker/providers");
+  const { baseline } = await import("../src/modules/ai/lib/single-prompt");
   const { generateEmbedding } = await import("../src/modules/ai/lib/rag");
   if (process.env.EVAL_ONLY_RUN)
     throw Error("Run one sequential benchmark process");
@@ -206,8 +269,10 @@ test("live production single-prompt baseline", async () => {
     throw Error(
       "This benchmark uses the confirmed free tier. Configure applicable rates before using a paid account.",
     );
+  const graph = process.env.EVAL_PIPELINE === "graph";
+  const selected = (process.env.EVAL_FIXTURES ?? ids.join(",")).split(",");
   const common = {
-    pipeline: "baseline",
+    pipeline: graph ? "graph" : "baseline",
     model: reviewModel,
     temperature,
     temperatureSource: "provider default; omitted by production",
@@ -215,177 +280,358 @@ test("live production single-prompt baseline", async () => {
     fixtureSetHash: fixtureHash,
     billingTier: tier,
   };
-  const manifest = { ...common, runs, timestamp };
+  const manifest = {
+    ...common,
+    runs,
+    timestamp,
+    ...(graph || selected.length !== ids.length ? { fixtures: selected } : {}),
+  };
+  const manifestPath = join(dir, "manifest.json");
+  const gitSha = execFileSync("git", ["rev-parse", "HEAD"], {
+    encoding: "utf8",
+  }).trim();
+  const dirty =
+    execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], {
+      encoding: "utf8",
+    }).trim().length > 0;
+  const settings = {
+    thresholds: graph ? { confidence: minimumConfidence } : {},
+    caps: graph
+      ? {
+          ...defaults,
+          retrievalTopK: 5,
+          contextMatches: 4,
+          specialistOutput: 1400,
+        }
+      : { retrievalTopK: 3 },
+    specialists: graph ? [...roles] : [],
+  };
+  const previous = process.env.EVAL_RESUME
+    ? JSON.parse(read(manifestPath))
+    : null;
   if (
-    process.env.EVAL_RESUME &&
-    JSON.stringify(JSON.parse(read(join(dir, "manifest.json")))) !==
-      JSON.stringify(manifest)
+    previous &&
+    Object.entries({ ...manifest, ...settings }).some(
+      ([key, value]) => JSON.stringify(previous[key]) !== JSON.stringify(value),
+    )
   )
     throw Error("Resume settings or fixture hashes differ");
-  save(join(dir, "manifest.json"), manifest, true);
-  console.info("Evaluation results:", dir);
-
-  for (let run = 1; run <= runs; run++) {
-    for (const fixture of fixtures) {
-      const { id, files, diff, pr, truth, fixtureHash: sha } = fixture;
-      const path = join(dir, "run-" + run + "-" + id + ".json");
-      if (existsSync(path)) {
-        continue;
-      }
-      const ns = id + ":ready";
-      const cache = join(dir, "index-" + id + ".json");
-      if (!index.has(ns)) {
-        if (existsSync(cache)) index.set(ns, JSON.parse(read(cache)).records);
-        else {
-          embeddingTokens = 0;
-          const records: RecordValue[] = [];
-          for (const file of files) {
-            const bytes = Buffer.from(file.text);
-            const entry = {
-              path: file.path,
-              sha: hash(file.text),
-              size: bytes.length,
-              type: "blob",
-              mode: "100644",
-            };
-            if (!eligible(entry, 262144)) continue;
-            const text = await readSafe(entry, async () => bytes, 262144);
-            if (!text) continue;
-            let i = 0;
-            for (const chunk of chunks(file.path, text))
-              records.push({
-                ...vectorRecord(id, sha, file.path, i++, chunk),
-                values: await generateEmbedding(chunk),
-              });
-          }
-          save(
-            cache,
-            {
-              ...common,
-              fixtureHash: sha,
-              date: new Date().toISOString(),
-              embeddingTokens,
-              records,
-            },
-            true,
-          );
-          index.set(ns, JSON.parse(read(cache)).records);
-        }
-      }
-      // Stand in for the READY row only. Both retrieval and generation use the worker provider.
-      const db = {
-        indexSnapshot: {
-          findFirst: async () => ({ id: "ready", repositoryId: id, sha }),
-          count: async () => 1,
-        },
-      } as unknown as PrismaClient;
-      const api = providers(db);
-      input = null;
-      output = null;
-      embeddingTokens = 0;
-      modelVersion = undefined;
-      retrievedPaths = [];
-      timing = { callLatencyMs: 0, retryWaitMs: 0 };
-      failedAt.clear();
-      const date = new Date().toISOString(),
-        start = performance.now();
-      const context = await api.retrieve(
-        {
-          id,
-          githubId: BigInt(1),
-          owner: "fixture",
-          name: id,
-          fullName: "fixture/" + id,
-          userId: "fixture",
-        },
-        pr.title,
-        pr.description,
+  const retry = process.env.EVAL_RERUN_DEGRADED === "yes";
+  const provenance = {
+    ...previous,
+    ...manifest,
+    ...settings,
+    gitSha: previous ? previous.gitSha : gitSha,
+    dirtyAtStart: previous ? (previous.dirtyAtStart ?? null) : dirty,
+    revisions: [...new Set([...(previous?.revisions ?? []), gitSha])],
+    skippedNodes: (previous?.skippedNodes ?? {}) as Record<
+      string,
+      string[] | null
+    >,
+  };
+  ledger = join(dir, retry ? "attempt-calls.jsonl" : "calls.jsonl");
+  const recordSelection = () => {
+    if (retry)
+      provenance.countedAttempts = Object.fromEntries(
+        savedTrials(dir).map((t) => [t.row.run + "/" + t.row.id, t.attempt]),
       );
-      if (context === null) throw Error("Fixture snapshot unavailable");
-      let raw = "",
-        providerError: string | null = null;
-      try {
-        raw = await api.generate(pr.title, pr.description, diff, context);
-      } catch (error) {
-        const last = (error as { lastError?: unknown }).lastError ?? error;
-        const status = (last as { statusCode?: number }).statusCode;
-        // Keep exhausted service failures in the denominator, and never serialize credentials.
-        if (status !== 503 && status !== 504 && status !== 429) throw error;
-        providerError = "HTTP " + status;
-        if (status === 429) {
-          const response = (last as { responseBody?: string }).responseBody;
-          const details = response
-            ? (JSON.parse(response).error?.details ?? [])
-            : [];
-          type Violation = {
-            quotaId?: string;
-            quotaMetric?: string;
-            quotaValue?: string;
-          };
-          const limits = details.flatMap((d: { violations?: Violation[] }) =>
-            (d.violations ?? []).map(
-              ({ quotaId, quotaMetric, quotaValue }) => ({
-                quotaId,
-                quotaMetric,
-                quotaValue,
-              }),
-            ),
+    save(manifestPath, provenance);
+  };
+  const finishReport = async () => {
+    if (retry) save(join(dir, "counted-metrics.json"), evaluate(dir));
+    else await report(dir);
+  };
+  recordSelection();
+  console.info("Evaluation results:", dir);
+  for (const round of retry ? [2, 3] : [1]) {
+    const scheduled = new Map(
+      retry
+        ? savedTrials(dir)
+            .filter((t) => t.pending && t.attempt + 1 === round)
+            .map((t) => [t.file, t])
+        : [],
+    );
+    for (let run = 1; run <= runs; run++) {
+      for (const fixture of fixtures) {
+        const { id, files, diff, pr, truth, fixtureHash: sha } = fixture;
+        if (!selected.includes(id)) continue;
+        const file = "run-" + run + "-" + id + ".json";
+        const prior = scheduled.get(file);
+        if (retry && !prior) continue;
+        const path = attemptFile(dir, file, round);
+        if (existsSync(path)) continue;
+        if (retry) {
+          mkdirSync(join(dir, "attempts", String(round)), { recursive: true });
+          await new Promise((resolve) =>
+            setTimeout(resolve, 1000 * 2 ** (round - 2)),
           );
+        }
+        const ns = id + ":ready";
+        const cache = join(dir, "index-" + id + ".json");
+        if (!index.has(ns)) {
+          const archived = join(
+            "evals/results/2026-12-03T19-25-49.206Z",
+            "index-" + id + ".json",
+          );
+          if (
+            graph &&
+            existsSync(archived) &&
+            JSON.parse(read(archived)).fixtureHash === sha
+          )
+            index.set(ns, JSON.parse(read(archived)).records);
+          else if (existsSync(cache))
+            index.set(ns, JSON.parse(read(cache)).records);
+          else {
+            embeddingTokens = 0;
+            const records: RecordValue[] = [];
+            for (const file of files) {
+              const bytes = Buffer.from(file.text);
+              const entry = {
+                path: file.path,
+                sha: hash(file.text),
+                size: bytes.length,
+                type: "blob",
+                mode: "100644",
+              };
+              if (!eligible(entry, 262144)) continue;
+              const text = await readSafe(entry, async () => bytes, 262144);
+              if (!text) continue;
+              let i = 0;
+              for (const chunk of chunks(file.path, text))
+                records.push({
+                  ...vectorRecord(id, sha, file.path, i++, chunk),
+                  values: await generateEmbedding(chunk),
+                });
+            }
+            save(
+              cache,
+              {
+                ...common,
+                fixtureHash: sha,
+                date: new Date().toISOString(),
+                embeddingTokens,
+                records,
+              },
+              true,
+            );
+            index.set(ns, JSON.parse(read(cache)).records);
+          }
+        }
+        // Stand in for the READY row only. Both retrieval and generation use the worker provider.
+        const db = {
+          indexSnapshot: {
+            findFirst: async () => ({ id: "ready", repositoryId: id, sha }),
+            count: async () => 1,
+          },
+        } as unknown as PrismaClient;
+        const api = baseline(db);
+        input = null;
+        output = null;
+        embeddingTokens = 0;
+        modelVersion = undefined;
+        trialProviderError = undefined;
+        retrievedPaths = [];
+        timing = { callLatencyMs: 0, retryWaitMs: 0 };
+        failedAt.clear();
+        const date = new Date().toISOString(),
+          start = performance.now();
+        const nodeMs: Record<string, number> = {};
+        const visited = new Set<string>();
+        const trial = run + "/" + id;
+        const recordNodes = () => {
+          if (retry) return;
+          provenance.skippedNodes[trial] = (
+            graph ? nodes : ["retrieve", "generate"]
+          ).filter((n) => !visited.has(n));
+          save(manifestPath, provenance);
+        };
+        let audit: unknown;
+        let raw = "",
+          providerError: string | null = null;
+        try {
+          if (graph) {
+            const { graphFixture } = await import("./graph-fixture");
+            const r = await graphFixture(
+              pr,
+              diff,
+              async (query) => {
+                const vector = await generateEmbedding(query);
+                const terms = new Set(
+                  query
+                    .toLowerCase()
+                    .match(/[a-z_][a-z0-9_]{2,}/g)
+                    ?.slice(0, 20),
+                );
+                const ranked = (index.get(ns) ?? []).map((v) => ({
+                  path: v.metadata.path,
+                  snippet: v.metadata.snippet,
+                  cosine: cosineSimilarity(v.values, vector),
+                  words: [
+                    ...new Set(
+                      (v.metadata.path + " " + v.metadata.snippet)
+                        .toLowerCase()
+                        .match(/\w+/g),
+                    ),
+                  ].filter((t) => terms.has(t)).length,
+                }));
+                const semantic = [...ranked]
+                    .sort((a, b) => b.cosine - a.cosine)
+                    .slice(0, 5),
+                  keyword = ranked
+                    .filter((v) => v.words)
+                    .sort((a, b) => b.words - a.words)
+                    .slice(0, 5);
+                retrievedPaths.push(...semantic.map((v) => v.path));
+                return { semantic, keyword, tokens: Buffer.byteLength(query) };
+              },
+              (name, elapsed) => {
+                visited.add(name);
+                nodeMs[name] = elapsed;
+              },
+            );
+            audit = r.audit;
+            raw = r.raw;
+            embeddingTokens ??= r.embeddingTokens;
+          } else {
+            visited.add("retrieve");
+            const context = await api.retrieve(
+              { id },
+              pr.title,
+              pr.description,
+            );
+            if (context === null) throw Error("Fixture snapshot unavailable");
+            visited.add("generate");
+            raw = await api.generate(pr.title, pr.description, diff, context);
+          }
+        } catch (error) {
+          recordNodes();
+          const last =
+            exhausted ??
+            trialProviderError ??
+            (error as { lastError?: unknown }).lastError ??
+            error;
+          const status = (last as { statusCode?: number }).statusCode;
+          // Only archive the provider status, never credentials or response headers.
+          if (
+            !trialProviderError &&
+            !(status && status >= 400) &&
+            !(
+              error instanceof Error &&
+              error.message === "All review specialists failed"
+            )
+          )
+            throw error;
+          providerError = status ? "HTTP " + status : "All outputs invalid";
+          if (status === 429) {
+            const response = (last as { responseBody?: string }).responseBody;
+            const details = response
+              ? (JSON.parse(response).error?.details ?? [])
+              : [];
+            type Violation = {
+              quotaId?: string;
+              quotaMetric?: string;
+              quotaValue?: string;
+            };
+            const limits = details.flatMap((d: { violations?: Violation[] }) =>
+              (d.violations ?? []).map(
+                ({ quotaId, quotaMetric, quotaValue }) => ({
+                  quotaId,
+                  quotaMetric,
+                  quotaValue,
+                }),
+              ),
+            );
+            appendFileSync(
+              join(dir, "interruptions.jsonl"),
+              JSON.stringify({
+                date: new Date().toISOString(),
+                run,
+                id,
+                status,
+                limits,
+                elapsedMs: performance.now() - start,
+              }) + "\n",
+            );
+            if (
+              !limits.length ||
+              limits.some(
+                (v: Violation) =>
+                  /per.?day|daily/i.test(v.quotaId ?? "") ||
+                  v.quotaValue === "0",
+              )
+            ) {
+              if (retry) {
+                exhausted = last;
+              } else {
+                await report(dir);
+                throw Error(
+                  "Provider quota prevents further reviews: " +
+                    JSON.stringify(limits),
+                );
+              }
+            }
+          }
+        }
+        recordNodes();
+        const latencyMs = performance.now() - start;
+        if (retry && !graph && embeddingTokens === null)
+          embeddingTokens = prior?.row.queryEmbeddingTokens ?? null;
+        const tokens =
+          input !== null && output !== null && embeddingTokens !== null
+            ? input + output + embeddingTokens
+            : null;
+        const row = {
+          ...common,
+          attempt: round,
+          skippedNodes: (graph ? nodes : ["retrieve", "generate"]).filter(
+            (n) => !visited.has(n),
+          ),
+          date,
+          fixtureHash: sha,
+          run,
+          id,
+          kind: pr.kind,
+          modelVersion,
+          gitSha,
+          dirty,
+          nodeMs,
+          audit,
+          raw,
+          providerError,
+          retrievedPaths,
+          latencyMs,
+          ...timing,
+          inputTokens: input,
+          outputTokens: output,
+          queryEmbeddingTokens: embeddingTokens,
+          tokens,
+
+          score: score(raw, truth),
+        };
+        save(path, row, retry);
+        if (retry) recordSelection();
+        if (exhausted) {
           appendFileSync(
             join(dir, "interruptions.jsonl"),
             JSON.stringify({
               date: new Date().toISOString(),
               run,
               id,
-              status,
-              limits,
-              elapsedMs: performance.now() - start,
+              status: 429,
+              reason: providerError
+                ? "provider quota reached"
+                : "daily quota after partial specialist success",
             }) + "\n",
           );
-          if (
-            !limits.length ||
-            limits.some(
-              (v: Violation) =>
-                /per.?day|daily/i.test(v.quotaId ?? "") || v.quotaValue === "0",
-            )
-          ) {
-            await report(dir);
-            throw Error(
-              "Provider quota prevents further reviews: " +
-                JSON.stringify(limits),
-            );
-          }
+          await finishReport();
+          throw Error(
+            "Daily provider quota reached; partial specialist result saved",
+          );
         }
+
+        console.info("Saved", run, id);
       }
-      const latencyMs = performance.now() - start;
-      const tokens =
-        input !== null && output !== null && embeddingTokens !== null
-          ? input + output + embeddingTokens
-          : null;
-      const row = {
-        ...common,
-        date,
-        fixtureHash: sha,
-        run,
-        id,
-        kind: pr.kind,
-        modelVersion,
-        raw,
-        providerError,
-        retrievedPaths,
-        latencyMs,
-        ...timing,
-        inputTokens: input,
-        outputTokens: output,
-        queryEmbeddingTokens: embeddingTokens,
-        tokens,
-
-        score: score(raw, truth),
-      };
-      save(path, row);
-
-      console.info("Saved", run, id);
     }
   }
-  await report(dir);
+  await finishReport();
 });

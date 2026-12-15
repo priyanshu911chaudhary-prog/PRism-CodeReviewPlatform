@@ -1,5 +1,6 @@
-import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { join, basename } from "node:path";
+import { trials as savedTrials, degraded } from "./attempts.mjs";
 import { z } from "zod";
 import { score, summarize, type Truth } from "./score";
 
@@ -39,16 +40,22 @@ const labels = z.record(
   z.string(),
   z.enum(["found", "partial", "missed", "yes", "no"]).nullable(),
 );
-export function evaluate(dir: string) {
-  const files = readdirSync(dir)
-    .filter((p) => /^run-\d+-.*\.json$/.test(p))
-    .sort();
+export function evaluate(
+  dir: string,
+  availability?: "healthy" | "degraded" | "original",
+) {
+  const files = savedTrials(dir, availability === "original").filter(
+    (t) =>
+      !availability ||
+      availability === "original" ||
+      (degraded(t.row) ? "degraded" : "healthy") === availability,
+  );
   const goldFile = join("evals/gold", basename(dir) + ".json");
   const gold = existsSync(goldFile)
     ? labels.parse(JSON.parse(readFileSync(goldFile, "utf8")))
     : {};
-  const trials = files.map((file) => {
-    const r = record.parse(JSON.parse(readFileSync(join(dir, file), "utf8")));
+  const trials = files.map(({ row }) => {
+    const r = record.parse(row);
     const truth: Truth = JSON.parse(
       readFileSync(join("evals/fixtures", r.id, "ground-truth.json"), "utf8"),
     );

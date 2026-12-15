@@ -1,0 +1,46 @@
+{
+  "pipeline": "graph",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "date": "2026-12-06T18:06:39.321Z",
+  "fixtureHash": "9b3badcdda9b0e9aacb2405075c35b779790498182b64127c884110bb98840a6",
+  "run": 1,
+  "id": "12-stock",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "raw": "Unavailable specialists: logic, performance, maintainability, missing test.\n\n# Review\n\n- stock.py:4 (security, high): Yielding execution with `await audit.record()` between checking `stock.available` and updating it creates a race condition (TOCTOU). Concurrent coroutines can pass the availability check before any stock is decremented, leading to stock over-reservation.",
+  "providerError": null,
+  "retrievedPaths": [
+    "stock.py"
+  ],
+  "latencyMs": 6331.105700000015,
+  "callLatencyMs": 6299.35409999988,
+  "retryWaitMs": 6.673999999999069,
+  "inputTokens": 262,
+  "outputTokens": 1205,
+  "queryEmbeddingTokens": 202,
+  "tokens": 1669,
+  "score": {
+    "units": [
+      {
+        "text": "Unavailable specialists: logic, performance, maintainability, missing test.",
+        "finding": null
+      },
+      {
+        "text": "stock.py:4 (security, high): Yielding execution with `await audit.record()` between checking `stock.available` and updating it creates a race condition (TOCTOU). Concurrent coroutines can pass the availability check before any stock is decremented, leading to stock over-reservation.",
+        "finding": null
+      }
+    ],
+    "tp": 0,
+    "fp": 2,
+    "fn": 1,
+    "unparseable": 2,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

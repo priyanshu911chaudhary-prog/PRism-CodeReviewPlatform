@@ -1,0 +1,54 @@
+{
+  "pipeline": "baseline",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 2,
+  "date": "2026-12-14T23:37:38.282Z",
+  "fixtureHash": "1702fd660787969ad8eca8e18d69e4148786ae560b30b4801cd375167b03ebfd",
+  "run": 1,
+  "id": "04-report",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {},
+  "raw": "# Code Quality\n- The implementation directly contradicts the requirement specified in the PR description (\"must contain only aggregate counts\"). Instead of logging an aggregate count of clients, `report.client_emails` logs the entire raw list/object of client email addresses.\n- Logging raw data structures directly into string formatting can lead to messy, unstructured log outputs depending on how `report.client_emails` is represented.\n\n# Best Practices\n- **Do not log PII (Personally Identifiable Information):** Email addresses are sensitive personal data. They should not be included in application logs unless strictly necessary and properly secured/masked.\n- **Log Aggregates as Specified:** Use aggregate operations like `len(report.client_emails)` or `len(set(report.client_emails))` to log counts rather than raw collections.\n\n# Potential Bugs\n- If `report.client_emails` is a generator or lazy iterator, converting it to string implicitly via `%s` in the logger may consume the iterator prematurely or format as an unhelpful generator object string (e.g., `<generator object ...>`).\n\n# Security Vulnerabilities\n- **Critical - Data Exposure / PII Leakage:** The PR description notes that \"The operational log is shared with contractors\". Logging `report.client_emails` exposes private client email addresses to unauthorized or third-party contractors, violating privacy policies and regulations such as GDPR or CCPA.\n- **Fix:** Change `report.client_emails` to a aggregate count:\n  ```python\n  log.info(\"rows=%s client_count=%s\", report.count, len(report.client_emails))\n  ```\n\n# Performance Improvements\n- Stringifying large lists of email addresses creates unnecessary memory overhead and bloats log files/storage. Logging a simple integer count (`len(...)`) avoids string formatting overhead for large datasets.\n\n# Test Coverage\n- No unit tests were added for the updated `complete` function.\n- **Recommended Action:** Add unit tests using `unittest.mock` (e.g., `MagicMock` for `log`) to verify:\n  1. `log.info` is called with the expected aggregate count format.\n  2. Raw email addresses are not passed to the logging function.\n\n# Documentation\n- While the PR description clearly specifies that logs must only contain aggregate counts, the code implementation does not follow this rule.\n- Consider adding a docstring to `complete()` documenting the expected interface for `report` and `log`.\n\n# Style and Formatting\n- The logging statement uses lazy formatting (`log.info(\"rows=%s ...\", ...)`), which is standard Python logging practice.\n- Update log keys for clarity to indicate aggregate values, e.g., `client_count` instead of `clients` to avoid confusion.",
+  "providerError": null,
+  "retrievedPaths": [
+    "report.py"
+  ],
+  "latencyMs": 22306.050299999995,
+  "callLatencyMs": 22301.595999999998,
+  "retryWaitMs": 0,
+  "inputTokens": 285,
+  "outputTokens": 1447,
+  "queryEmbeddingTokens": 28,
+  "tokens": 1760,
+  "score": {
+    "units": [
+      {
+        "text": "**Critical - Data Exposure / PII Leakage:** The PR description notes that \"The operational log is shared with contractors\". Logging `report.client_emails` exposes private client email addresses to unauthorized or third-party contractors, violating privacy policies and regulations such as GDPR or CCPA.",
+        "finding": null
+      },
+      {
+        "text": "Stringifying large lists of email addresses creates unnecessary memory overhead and bloats log files/storage. Logging a simple integer count (`len(...)`) avoids string formatting overhead for large datasets.",
+        "finding": null
+      },
+      {
+        "text": "No unit tests were added for the updated `complete` function.",
+        "finding": null
+      }
+    ],
+    "tp": 0,
+    "fp": 3,
+    "fn": 1,
+    "unparseable": 3,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}

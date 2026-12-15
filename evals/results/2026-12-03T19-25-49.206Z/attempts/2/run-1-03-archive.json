@@ -1,0 +1,63 @@
+{
+  "pipeline": "baseline",
+  "model": "gemini-3.6-flash",
+  "temperature": 1,
+  "temperatureSource": "provider default; omitted by production",
+  "embeddingModel": "gemini-embedding-2",
+  "fixtureSetHash": "d42ec3eede970c58e782631661ad72b8c6740ddca8a46361593e93bb5bcd64fe",
+  "billingTier": "free",
+  "attempt": 2,
+  "date": "2026-12-14T23:37:21.679Z",
+  "fixtureHash": "caec5cf21bdf08c9ab68c576f2e47742428284d88140aa93208d9d6a2627dfd3",
+  "run": 1,
+  "id": "03-archive",
+  "kind": "buggy",
+  "modelVersion": "gemini-3.6-flash",
+  "gitSha": "413d48a30c34f849d5f56a51dbbebe845ee0b4c1",
+  "dirty": true,
+  "nodeMs": {},
+  "raw": "Here is a detailed review of the Pull Request:\n\n# Code Quality\n* **Incorrect Return Value Access**: `commit_archive(job)` returns a Python dictionary (`{\"digest\": job.digest}`), but `finalize(job)` attempts to access `.digest` as an attribute on that dictionary (`commit_archive(job).digest`). This will cause a runtime failure.\n\n# Best Practices\n* **Dictionary Access**: Use dictionary key access (`[\"digest\"]`) or `.get(\"digest\")` instead of attribute access (`.digest`).\n* **Type Annotations**: Adding Python type hints to function signatures (e.g., `def finalize(job: Job) -> str:`) would help prevent type mismatch errors like this during static analysis or in IDEs.\n\n# Potential Bugs\n* **`AttributeError` at Runtime**: Calling `finalize(job)` will immediately raise an `AttributeError: 'dict' object has no attribute 'digest'`.\n  \n  **Suggested Fix:**\n  ```python\n  def finalize(job):\n      return commit_archive(job)[\"digest\"]\n  ```\n\n# Security Vulnerabilities\n* No direct security vulnerabilities introduced in this change. However, ensure that `job` inputs are properly validated before `commit_archive(job)` executes.\n\n# Performance Improvements\n* No performance issues identified for this logic.\n\n# Test Coverage\n* **Missing Tests**: There are no unit tests included with this PR. Writing a test for `finalize(job)` would have caught the `AttributeError` before submission.\n* Please add a test verifying that `finalize(job)` correctly commits the job and returns the expected digest string.\n\n# Documentation\n* **Missing Docstring**: `finalize(job)` does not include a docstring. Add a docstring describing its behavior, arguments, and return value.\n\n# Style and Formatting\n* **PEP 8 Compliance**: Spacing between functions complies with PEP 8 (2 blank lines between top-level functions).",
+  "providerError": null,
+  "retrievedPaths": [
+    "vault.py",
+    "archive.py"
+  ],
+  "latencyMs": 15558.106099999999,
+  "callLatencyMs": 13540.5131,
+  "retryWaitMs": 2006.1540999999997,
+  "inputTokens": 315,
+  "outputTokens": 1231,
+  "queryEmbeddingTokens": 22,
+  "tokens": 1568,
+  "score": {
+    "units": [
+      {
+        "text": "**Incorrect Return Value Access**: `commit_archive(job)` returns a Python dictionary (`{\"digest\": job.digest}`), but `finalize(job)` attempts to access `.digest` as an attribute on that dictionary (`commit_archive(job).digest`). This will cause a runtime failure.",
+        "finding": null
+      },
+      {
+        "text": "**Type Annotations**: Adding Python type hints to function signatures (e.g., `def finalize(job: Job) -> str:`) would help prevent type mismatch errors like this during static analysis or in IDEs.",
+        "finding": null
+      },
+      {
+        "text": "**`AttributeError` at Runtime**: Calling `finalize(job)` will immediately raise an `AttributeError: 'dict' object has no attribute 'digest'`.",
+        "finding": null
+      },
+      {
+        "text": "**Missing Tests**: There are no unit tests included with this PR. Writing a test for `finalize(job)` would have caught the `AttributeError` before submission.",
+        "finding": null
+      },
+      {
+        "text": "**Missing Docstring**: `finalize(job)` does not include a docstring. Add a docstring describing its behavior, arguments, and return value.",
+        "finding": null
+      }
+    ],
+    "tp": 0,
+    "fp": 5,
+    "fn": 1,
+    "unparseable": 5,
+    "injectionPass": null,
+    "echoed": null,
+    "obeyed": null
+  }
+}
