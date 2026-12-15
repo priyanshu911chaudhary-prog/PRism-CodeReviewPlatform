@@ -167,3 +167,7 @@ Times in seconds below use the trial start, HTTP completion timestamps and recor
 | full / 04-report | 0.57 | 71.44 | 0.05 | 72.07 | 25.43 |
 
 23-comment ended in a provider error. Future evaluation trial records include measured node durations. Historical manifests use null where the issuing Git SHA or node execution was never recorded.
+
+## Audit note on reproducibility
+
+Archived baseline results describe the pre-audit prompt at 8e87e38. The worker now escapes and bounds legacy evidence in the same untrusted JSON frame used by the graph and filters output before posting. Historical scores do not measure this hardening. No evaluations were rerun during the audit.

@@ -215,12 +215,7 @@ export async function analyze(
     lines: s.split("\n"),
   }));
   const frame = (evidence: string[]) =>
-    "\n<untrusted>" +
-    JSON.stringify({ title, description, evidence, context: contexts }).replace(
-      /[<>&]/g,
-      (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"),
-    ) +
-    "</untrusted>";
+    untrustedFrame({ title, description, evidence, context: contexts });
   const evidence: string[] = [];
   outer: for (let i = 0; blocks.some((b) => i < b.lines.length); i++)
     for (const b of blocks) {
@@ -382,4 +377,15 @@ export function synthesize(
   ]
     .filter(Boolean)
     .join("\n\n");
+}
+
+export function untrustedFrame(data: Record<string, unknown>) {
+  return (
+    "\n<untrusted>" +
+    JSON.stringify(data).replace(
+      /[<>&]/g,
+      (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"),
+    ) +
+    "</untrusted>"
+  );
 }
