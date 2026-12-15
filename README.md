@@ -4,7 +4,21 @@ PRism connects GitHub repositories, indexes code in Pinecone, and posts Gemini-g
 
 ## Review architecture
 
-A signed GitHub delivery reserves quota, creates the revision-specific Review and writes the RabbitMQ outbox intent in one transaction. The worker fetches the pinned PR diff and runs a seven-node LangGraph. It ranks eligible hunks, combines semantic and keyword retrieval from the READY snapshot, and asks five Gemini specialists for structured findings. After checking the changed lines, it submits a GitHub review with inline comments or posts a summary when anchoring fails. Recoverable node outputs live on the Review row. [Pipeline and measurement](docs/ai-pipeline.md) · [Worker operations](docs/queue.md)
+A signed GitHub pull request event reserves quota, creates a review for the revision and records a RabbitMQ outbox entry in one transaction. The worker fetches the diff and uses the pipeline selected for that review, including on retries.
+
+**The default pipeline is legacy** (`REVIEW_PIPELINE=legacy`). It uses a single prompt and posts a summary comment on GitHub.
+
+To opt into the seven-node LangGraph pipeline, set `REVIEW_PIPELINE=graph` and restart the worker. New reviews rank changed hunks, retrieve related snippets from a ready index when available and ask five specialists for findings. The graph checks line anchors before posting inline comments and can fall back to a summary.
+
+The graph evaluation used **automatic scoring on synthetic fixtures with no human validation**. See [pipeline design and evaluation limits](docs/ai-pipeline.md).
+
+## Local demo
+
+The [dashboard demo](DEMO.md) uses seeded data and a simulated contribution calendar. Set `REVIEW_DISABLED=true` to prevent new pull request reviews during the demo.
+
+## Security
+
+The [security audit](docs/security-audit.md) lists final findings, regression tests and known limitations. Verification covers local and CI checks. **No production deployment has been verified.**
 
 ## Verify a clean checkout
 
@@ -37,7 +51,3 @@ Before enabling the signed GitHub receiver, set a private random `GITHUB_WEBHOOK
 Set `SMTP_URL` and `SMTP_FROM` to a working mail transport for Better Auth email-change confirmations. Reconcile existing subscriptions after migration to populate their paid-through dates.
 
 Preview hook updates with `npm run migrate:hooks` and entitlement changes with `npm run reconcile:billing`. Both accept `--dry-run` (default). Pass `-- --apply` to the corresponding npm command to write the displayed changes. Each command reads provider state. Billing skips customers whose external ID cannot establish ownership, including legacy customers without one. Verify those identities separately before retrying. GitHub masks hook secrets, so preview lists every matching callback that would be rotated.
-
-The worker defaults to the single-prompt review. Set `REVIEW_PIPELINE=graph` and restart the worker to select LangGraph for new reviews. An in-progress review keeps its selected pipeline across retries.
-
-See the [offline dashboard demo](DEMO.md) for seeded review history and disabled dispatch.

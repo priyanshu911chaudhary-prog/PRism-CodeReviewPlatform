@@ -49,6 +49,7 @@ AUTH_ARCHITECTURE.md
 /docs/*
 !/docs/migrations.md
 !/docs/queue.md
+!/docs/security-audit.md
 /.agent
 /evals/results/*
 !/evals/results/2026-12-03T19-25-49.206Z/
