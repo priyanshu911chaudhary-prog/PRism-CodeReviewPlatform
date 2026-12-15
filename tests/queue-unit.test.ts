@@ -3,8 +3,9 @@ import { payloadSchema, type Queue } from "../src/lib/queue/contracts";
 import { handlers, type Providers } from "../src/worker/handlers";
 import type { PrismaClient } from "../src/generated/prisma/client";
 vi.mock("server-only", () => ({}));
-vi.mock("@/modules/ai/lib/publish", () => ({
-  publishReview: vi.fn(async () => "DONE"),
+vi.mock(import("../src/modules/ai/lib/publish"), async (original) => ({
+  ...(await original()),
+  publishReview: vi.fn(async () => "DONE" as const),
 }));
 test("queue contract accepts only an ID", async () => {
   expect(payloadSchema.safeParse({ id: "job", token: "private" }).success).toBe(

@@ -120,7 +120,10 @@ test("one verification email applies an unverified account's change; replay is r
   expect((await follow(url)).headers.get("location")).toMatch(
     /\/dashboard\/settings$/,
   );
-  expect(await read()).toMatchObject({ email: newEmail, emailVerified: true });
+  // Better Auth preserves the account's prior verification state. Proving
+  // control of a replacement address must not upgrade an unverified account.
+  expect(await read()).toMatchObject({ email: newEmail, emailVerified: false });
+  expect(await database.db.user.count({ where: { email: newEmail } })).toBe(1);
   expect((await follow(url)).headers.get("location")).toContain("error=");
   expect(inbox).toHaveLength(1);
 });
