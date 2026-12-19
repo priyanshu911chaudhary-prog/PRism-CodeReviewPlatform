@@ -1,6 +1,9 @@
 .git
 .env*
+!.env.example
 .next
 node_modules
 src/generated
 coverage
+logs
+*.log

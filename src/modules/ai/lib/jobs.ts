@@ -19,24 +19,37 @@ export async function reserveInTransaction(
   prNumber: number,
   headSha: string,
 ) {
-  await tx.$queryRaw`SELECT id FROM repository WHERE id = ${repositoryId} FOR UPDATE`;
+  return (await reserveReviewOutcome(tx, repositoryId, prNumber, headSha))
+    .review;
+}
+
+export async function reserveReviewOutcome(
+  tx: Prisma.TransactionClient,
+  repositoryId: string,
+  prNumber: number,
+  headSha: string,
+  userId?: string,
+  privateReview = false,
+) {
+  await tx.$queryRaw`SELECT id FROM repository WHERE id = ${repositoryId} FOR KEY SHARE`;
   const repository = await tx.repository.findUnique({
-    where: { id: repositoryId },
+    where: { id: repositoryId, userId },
     include: {
       user: { select: { subscriptionTier: true, paidThrough: true } },
     },
   });
-  if (!repository) return null;
-  const key = { repositoryId, prNumber, headSha };
+  if (!repository) return { status: "missing", review: null } as const;
+  // Serialize reservations without competing with index metadata updates.
+  await tx.repositoryReviewUsage.createMany({
+    data: { repositoryId },
+    skipDuplicates: true,
+  });
+  await tx.$queryRaw`SELECT "repositoryId" FROM "RepositoryReviewUsage" WHERE "repositoryId"=${repositoryId} FOR UPDATE`;
+  const key = { repositoryId, prNumber, headSha, privateReview };
   const existing = await tx.review.findUnique({
-    where: { repositoryId_prNumber_headSha: key },
+    where: { repositoryId_prNumber_headSha_privateReview: key },
   });
-  if (existing) return existing;
-  await tx.repositoryReviewUsage.upsert({
-    where: { repositoryId },
-    create: { repositoryId },
-    update: {},
-  });
+  if (existing) return { status: "existing", review: existing } as const;
   const paid =
     repository.user.subscriptionTier === "PRO" &&
     (!repository.user.paidThrough || repository.user.paidThrough > new Date());
@@ -47,7 +60,7 @@ export async function reserveInTransaction(
     },
     data: { count: { increment: 1 } },
   });
-  if (!charge.count) return null;
+  if (!charge.count) return { status: "quota", review: null } as const;
   const job = await tx.review.create({
     data: {
       ...key,
@@ -57,9 +70,12 @@ export async function reserveInTransaction(
     },
   });
   await tx.queueOutbox.create({
-    data: { job: "generate-review", targetId: job.id },
+    data: {
+      job: privateReview ? "generate-private-review" : "generate-review",
+      targetId: job.id,
+    },
   });
-  return job;
+  return { status: "queued", review: job } as const;
 }
 
 export function finishUnposted(
@@ -90,6 +106,8 @@ export async function finishInTransaction(
       description: null,
       context: [],
       graphState: Prisma.DbNull,
+      coverage: Prisma.DbNull,
+      findings: Prisma.DbNull,
       review: "",
     },
   });

@@ -1,5 +1,6 @@
 import { expect, test, vi } from "vitest";
 import { getRepositories } from "../src/modules/github/lib/github";
+vi.mock("server-only", () => ({}));
 vi.mock("@/env", () => ({ env: { NEXT_PUBLIC_DEMO_MODE: "true" } }));
 vi.mock("@/lib/auth", () => ({ auth: {} }));
 vi.mock("@/lib/db", () => ({

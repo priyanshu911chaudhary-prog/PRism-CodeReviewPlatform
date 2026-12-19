@@ -1,23 +1,28 @@
 # Review and indexing workers
 
-The web process accepts signed GitHub deliveries even while RabbitMQ is offline. It returns HTTP 202 after PostgreSQL commits the receipt and all eligible reservations. One GitHub repository connected by two users produces one review and one charge **per connection** for a PR head. Replayed deliveries and distinct deliveries for the same revision reuse the existing job. An exhausted connection gets no job or charge.
+The web process accepts signed GitHub deliveries even while RabbitMQ is offline. It returns HTTP 202 after PostgreSQL commits the receipt and dispatch intent. One GitHub repository connected by two users produces one review and one charge **per connection** for a PR head. Replayed deliveries and distinct deliveries for the same revision reuse the existing job. An exhausted connection gets no job or charge.
 
 ```mermaid
 flowchart LR
-  Hook[Signed PR webhook] --> Tx[Receipt + quota + QUEUED review + outbox]
+  Hook[Signed PR webhook] --> Tx[Receipt + dispatch outbox]
   Connect[Connect repository] --> IndexTx[Connection + index outbox]
   Tx --> Relay[PostgreSQL outbox relay]
   IndexTx --> Relay
   Relay -->|persistent ID message| Exchange[RabbitMQ direct exchange]
+  Exchange --> Dispatch[dispatch-review]
+  Dispatch --> ReviewTx[Quota + QUEUED review + generation outbox]
+  ReviewTx --> Relay
   Exchange --> Review[generate-review]
   Exchange --> Index[index-repo]
   Review --> State[Fetch → retrieve → generate → post]
   State --> Comment[GitHub comment + stored ID + DONE]
   Index --> Vectors[Pinecone upsert + indexedAt]
-  Review --> Retry[TTL retry queues]
+  Dispatch --> Retry[TTL retry queues]
+  Review --> Retry
   Index --> Retry
   Retry -->|dead-letter after delay| Exchange
   Review -->|final failure| DLQ[Per-job dead-letter queue]
+  Dispatch -->|final failure| DLQ
   Index -->|final failure| DLQ
 ```
 
@@ -54,6 +59,8 @@ N runs from 1 through MAX_ATTEMPTS−1. A handler error follows the application'
 Queue declaration arguments are immutable. Drain and recreate the affected queues before changing the delivery limit, routing arguments or retry TTLs. Follow **Routine deploys** in [the migration guide](migrations.md).
 
 ## Delivery and recovery
+
+The GitHub PR endpoint commits the delivery receipt and its `dispatch-review` intent before acknowledging GitHub. Dispatch reserves quota and queues generation, then clears the pending receipt fields in the same transaction. Dispatch failures use the existing RabbitMQ retry and dead-letter queues. Pending receipts remain available for replay even after normal receipt retention.
 
 The relay locks one due row using `FOR UPDATE SKIP LOCKED`. It publishes with mandatory routing and a publisher confirm, then records `publishedAt`. Failed sends leave the row pending with an attempt count, a safe error, and its next eligible time. A crash between confirmation and local commit can deliver twice. Monitor unpublished row ages, relay errors, worker health, and the ready/unacknowledged counts on `prism.*` queues. Multiple worker processes can share one database and broker.
 

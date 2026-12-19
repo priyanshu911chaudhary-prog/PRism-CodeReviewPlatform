@@ -23,14 +23,18 @@ test("H6 supersedes stale work and recovers a remote comment after a lost respon
     head: async () => "current",
     find: vi.fn(async () => stored),
     create: vi.fn(async () => {
-      stored = 42;
+      stored = {
+        id: 42,
+        html_url: "https://github.com/acme/repo/pull/1#issuecomment-42",
+      };
       throw new Error("lost response");
     }),
-    update: vi
-      .fn<(id: number, body: string) => Promise<void>>()
-      .mockResolvedValue(undefined),
+    update: vi.fn(async (id: number, body: string) => ({
+      id,
+      html_url: body.length ? undefined : null,
+    })),
   };
-  let stored: number | null = null;
+  let stored: { id: number; html_url: string } | null = null;
   await publishReview(db, stale.id, "Title", "Text", remote);
   expect(
     (await db.review.findUniqueOrThrow({ where: { id: stale.id } })).status,
@@ -56,7 +60,12 @@ test("H6 supersedes stale work and recovers a remote comment after a lost respon
   expect(remote.update).toHaveBeenCalledTimes(1);
   expect(
     await db.review.findUniqueOrThrow({ where: { id: current.id } }),
-  ).toMatchObject({ status: "DONE", githubCommentId: BigInt(42) });
+  ).toMatchObject({
+    status: "DONE",
+    githubCommentId: BigInt(42),
+    githubPostUrl: "https://github.com/acme/repo/pull/1#issuecomment-42",
+    publishedAt: expect.any(Date),
+  });
 });
 
 test("invalid inline anchor falls back to one recoverable summary", async () => {
@@ -68,7 +77,10 @@ test("invalid inline anchor falls back to one recoverable summary", async () => 
   const inline = vi.fn(async () => {
     throw Object.assign(Error("invalid line"), { status: 422 });
   });
-  const create = vi.fn(async () => 12);
+  const create = vi.fn(async () => ({
+    id: 12,
+    html_url: "https://github.com/acme/repo/pull/2#issuecomment-12",
+  }));
   const remote = {
     head: async () => "current",
     find: async () => null,
@@ -95,6 +107,7 @@ test("invalid inline anchor falls back to one recoverable summary", async () => 
     await db.review.findUniqueOrThrow({ where: { id: job.id } }),
   ).toMatchObject({
     githubCommentId: BigInt(12),
+    githubPostUrl: "https://github.com/acme/repo/pull/2#issuecomment-12",
     githubReviewId: null,
     status: "DONE",
   });

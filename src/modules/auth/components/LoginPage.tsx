@@ -12,13 +12,23 @@ import SignInSection from "./SignInSection";
 import LoginUI from "./LoginUI";
 import Footer from "./Footer";
 
-export default function LoginPage({ demo }: { demo: boolean }) {
+export default function LoginPage({
+  demo,
+  checkout,
+}: {
+  demo: boolean;
+  checkout: boolean;
+}) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleGithubLogin = () =>
     githubLogin(
-      () => authClient.signIn.social({ provider: "github" }),
+      () =>
+        authClient.signIn.social({
+          provider: "github",
+          ...(checkout && { callbackURL: "/success" }),
+        }),
       setIsLoading,
       (message) => {
         setError(message);
@@ -39,6 +49,7 @@ export default function LoginPage({ demo }: { demo: boolean }) {
         <SignInSection>
           <LoginUI
             demo={demo}
+            checkout={checkout}
             onGithubLogin={handleGithubLogin}
             isLoading={isLoading}
             setIsLoading={setIsLoading}

@@ -9,6 +9,7 @@ const devHostname = devOrigin?.hostname;
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  ...(process.env.PRISM_STANDALONE === "true" && { output: "standalone" }),
   reactCompiler: true,
   images: {
     remotePatterns: [

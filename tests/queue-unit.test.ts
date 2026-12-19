@@ -33,6 +33,7 @@ test("index and review handlers resolve dependencies only for their stage", asyn
     inputTokens: 0,
     outputTokens: 0,
     embeddingTokens: 0,
+    changedFileCount: null,
   };
   const tx = {
     $queryRaw: vi.fn(),
@@ -76,6 +77,16 @@ test("index and review handlers resolve dependencies only for their stage", asyn
   const legacy = {
     retrieve: vi.fn(async () => ["legacy context"]),
     generate: vi.fn(async () => "legacy text"),
+    generateBrief: vi.fn(async () => ({
+      markdown: "legacy text",
+      coverage: {
+        version: 1,
+        mode: "legacy",
+        changedFiles: null,
+        input: "supplied",
+        context: "included",
+      } as const,
+    })),
   };
   const registered = handlers(db, api, "graph");
   await registered["index-repo"].run({ id: "r" });
@@ -95,11 +106,13 @@ test("index and review handlers resolve dependencies only for their stage", asyn
   Object.assign(job, { status: "QUEUED", graphState: null, pipeline: null });
   await handlers(db, api, "legacy", legacy)["generate-review"].run({ id: "j" });
   expect(legacy.retrieve).toHaveBeenCalledOnce();
-  expect(legacy.generate).toHaveBeenCalledWith(
+  expect(legacy.generateBrief).toHaveBeenCalledWith(
     "Title",
     "Body",
     expect.any(String),
     ["legacy context"],
+    null,
+    false,
   );
   expect(api.model).toHaveBeenCalledTimes(10);
 });

@@ -1,6 +1,9 @@
 "use client";
 
 import { useMemo } from "react";
+import { useQueries } from "@tanstack/react-query";
+import { repositoryReviewReadiness } from "@/modules/repository/actions";
+import { ReviewControls } from "@/modules/repository/components/review-controls";
 
 import {
   Card,
@@ -127,6 +130,36 @@ const RepositoryPage = () => {
     return result;
   }, [allRepositories, searchQuery, language, sortBy]);
 
+  const readinessIds = filteredRepositories
+    .filter((repo) => repo.isConnected)
+    .map((repo) => String(repo.id));
+  const readinessQueries = useQueries({
+    queries: Array.from(
+      { length: Math.ceil(readinessIds.length / 50) },
+      (_, index) => {
+        const ids = readinessIds.slice(index * 50, (index + 1) * 50);
+        return {
+          queryKey: ["repository-review-readiness", ids],
+          queryFn: () => repositoryReviewReadiness(ids),
+          refetchInterval: (query: {
+            state: {
+              data?: Awaited<ReturnType<typeof repositoryReviewReadiness>>;
+            };
+          }) =>
+            query.state.data?.some((repo) => repo.pending)
+              ? 5000
+              : (false as const),
+          refetchIntervalInBackground: false,
+        };
+      },
+    ),
+  });
+  const readiness = new Map(
+    readinessQueries.flatMap(({ data }) =>
+      (data ?? []).map((repo) => [repo.githubId, repo] as const),
+    ),
+  );
+
   const handleConnect = (repo: Repository) => {
     setLocalConnectingId(repo.id);
     connectRepository(
@@ -243,12 +276,22 @@ const RepositoryPage = () => {
                         Connected
                       </Badge>
                     )}
+                    {readiness.has(String(repo.id)) && (
+                      <Badge variant="outline">
+                        {readiness.get(String(repo.id))?.label}
+                      </Badge>
+                    )}
 
                     <div className="flex items-center text-muted-foreground text-sm gap-1 ml-auto md:ml-2">
                       <Star className="h-3.5 w-3.5 fill-current" />
                       <span>{repo.stargazers_count}</span>
                     </div>
                   </div>
+
+                  {(() => {
+                    const controls = readiness.get(String(repo.id));
+                    return controls && <ReviewControls {...controls} />;
+                  })()}
 
                   {repo.description && (
                     <CardDescription className="line-clamp-2">

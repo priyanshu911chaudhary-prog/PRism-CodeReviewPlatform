@@ -51,7 +51,7 @@ export function formatReview(raw: string) {
       .map((l) => l.trim())
       .filter(
         (l) =>
-          !/^Unavailable specialists:|^Review scope was limited by|^Diff-only review:|^[-*_]{3,}$/.test(
+          !/^Unavailable specialists:|^Scope:|^Review scope was limited by|^Diff-only review:|^[-*_]{3,}$/.test(
             l,
           ),
       )

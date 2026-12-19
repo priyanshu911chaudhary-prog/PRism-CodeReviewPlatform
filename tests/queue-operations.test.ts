@@ -70,6 +70,13 @@ test("retention preserves pending intents, fresh receipts and completed reviews;
     context: ["snippet"],
     description: "private",
     review: "published",
+    coverage: {
+      version: 1,
+      mode: "legacy",
+      input: "supplied",
+      context: "no-index",
+      changedFiles: null,
+    },
     updatedAt: old,
   };
   const done = await db.review.create({
@@ -96,13 +103,20 @@ test("retention preserves pending intents, fresh receipts and completed reviews;
   ).toMatchObject({
     status: "DONE",
     review: "published",
+    coverage: data.coverage,
     context: [],
     description: null,
     diff: null,
   });
   expect(
     await db.review.findUniqueOrThrow({ where: { id: stale.id } }),
-  ).toMatchObject({ status: "FETCHING", review: "", context: [], diff: null });
+  ).toMatchObject({
+    status: "FETCHING",
+    review: "",
+    context: [],
+    diff: null,
+    coverage: null,
+  });
   expect(
     await db.review.findUniqueOrThrow({ where: { id: fresh.id } }),
   ).toMatchObject({ status: "GENERATING", diff: "patch" });

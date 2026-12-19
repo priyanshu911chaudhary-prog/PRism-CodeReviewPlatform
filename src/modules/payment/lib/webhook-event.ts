@@ -2,6 +2,7 @@ import { WebhookCustomerCreatedPayload$inboundSchema } from "@polar-sh/sdk/model
 import { WebhookSubscriptionActivePayload$inboundSchema } from "@polar-sh/sdk/models/components/webhooksubscriptionactivepayload";
 import { WebhookSubscriptionCanceledPayload$inboundSchema } from "@polar-sh/sdk/models/components/webhooksubscriptioncanceledpayload";
 import { WebhookSubscriptionRevokedPayload$inboundSchema } from "@polar-sh/sdk/models/components/webhooksubscriptionrevokedpayload";
+import { WebhookSubscriptionUpdatedPayload$inboundSchema } from "@polar-sh/sdk/models/components/webhooksubscriptionupdatedpayload";
 import {
   validateEvent,
   WebhookVerificationError,
@@ -38,6 +39,8 @@ export function validatePolarWebhook(
       return WebhookSubscriptionCanceledPayload$inboundSchema.parse(payload);
     case "subscription.revoked":
       return WebhookSubscriptionRevokedPayload$inboundSchema.parse(payload);
+    case "subscription.updated":
+      return WebhookSubscriptionUpdatedPayload$inboundSchema.parse(payload);
     default:
       return null;
   }

@@ -13,6 +13,7 @@ const schema = z.object({
   GITHUB_CLIENT_ID: required,
   GITHUB_CLIENT_SECRET: required,
   PINECONE_API_KEY: required,
+  PINECONE_INDEX_NAME: required.default("prism-v2"),
   GOOGLE_GENERATIVE_AI_API_KEY: required,
   POLAR_SERVER: z.enum(["sandbox", "production"]).default("sandbox"),
   POLAR_ACCESS_TOKEN: required,

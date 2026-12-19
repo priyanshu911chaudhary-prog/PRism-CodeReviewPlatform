@@ -1,6 +1,11 @@
 import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
 import { z } from "zod";
 import { excludedPath, readSafe } from "../lib/index-source";
+import {
+  coverageSummary,
+  type CoverageReason,
+  type ReviewCoverage,
+} from "@/modules/review/lib/coverage";
 
 export const nodes = [
   "fetchContext",
@@ -44,7 +49,7 @@ export const roles = [
   "maintainability",
   "missing test",
 ] as const;
-const schema = z
+export const findingSchema = z
   .object({
     file: z.string().min(1).max(512),
     line: z.number().int().positive(),
@@ -55,7 +60,7 @@ const schema = z
     suggestedFix: z.string().max(180).optional(),
   })
   .strict();
-export type Finding = z.infer<typeof schema>;
+export type Finding = z.infer<typeof findingSchema>;
 export type Model = (
   role: (typeof roles)[number],
   prompt: string,
@@ -65,6 +70,7 @@ export interface Hunk {
   file: string;
   lines: { line: number; text: string }[];
   excerpt: string;
+  partial?: boolean;
 }
 export interface Inputs {
   title: string;
@@ -101,23 +107,40 @@ export async function safeText(value: string, limit: number) {
 }
 export async function classify(diff: string, limits: Limits) {
   const hunks: Hunk[] = [];
+  const reasons = new Set<CoverageReason>();
+  const partialFiles = new Set<string>();
   let file = "",
     line = 0,
     left = 0,
     right = 0,
     current: Hunk | undefined,
-    capped = false;
+    capped = false,
+    sections = 0,
+    fileHeaders = 0,
+    hasTextHeader = false;
   for (const row of diff.split(/\r?\n/)) {
     if (row.startsWith("diff --git ")) {
+      if (sections && !hasTextHeader) reasons.add("filtered");
+      sections++;
+      hasTextHeader = false;
       file = "";
       current = undefined;
       left = right = 0;
       continue;
     }
     if (!left && !right && row.startsWith("+++ ")) {
+      hasTextHeader = true;
+      fileHeaders++;
       file = row.startsWith("+++ b/") ? row.slice(6) : "";
-      if (excludedPath(file) || file.length > 512 || !/^[\w./ -]+$/.test(file))
+      if (row === "+++ /dev/null") reasons.add("unanchored");
+      else if (
+        excludedPath(file) ||
+        file.length > 512 ||
+        !/^[\w./ -]+$/.test(file)
+      ) {
+        reasons.add("filtered");
         file = "";
+      }
       current = undefined;
       continue;
     }
@@ -137,7 +160,11 @@ export async function classify(diff: string, limits: Limits) {
       if (current.excerpt.length + row.length < 4000) {
         current.excerpt += (removed ? "-" : String(line)) + ": " + row + "\n";
         if (added) current.lines.push({ line, text: row.slice(1) });
-      } else capped = true;
+      } else {
+        capped = true;
+        current.partial = true;
+        reasons.add("diff-cap");
+      }
     }
     if (!removed) {
       right = Math.max(0, right - 1);
@@ -145,6 +172,7 @@ export async function classify(diff: string, limits: Limits) {
     }
     if (!added) left = Math.max(0, left - 1);
   }
+  if (sections && !hasTextHeader) reasons.add("filtered");
   const risk = (h: Hunk) =>
     Number(
       /auth|token|payment|permission|query|transaction|password/i.test(
@@ -154,25 +182,44 @@ export async function classify(diff: string, limits: Limits) {
   const files = new Set<string>(),
     selected: Hunk[] = [];
   for (const h of hunks.sort((a, b) => risk(b) - risk(a))) {
-    if (!h.lines.length) continue;
+    if ((await safeText(h.file, 512)) !== h.file) {
+      capped = true;
+      reasons.add("filtered");
+      continue;
+    }
+    if (!h.lines.length) {
+      reasons.add("unanchored");
+      partialFiles.add(h.file);
+      continue;
+    }
     if (
       (!files.has(h.file) && files.size >= limits.files) ||
       selected.length >= limits.files * 3
     ) {
       capped = true;
+      reasons.add("diff-cap");
+      partialFiles.add(h.file);
       continue;
     }
-    if (
-      (await safeText(h.file, 512)) !== h.file ||
-      (await safeText(h.excerpt, 4000)) !== h.excerpt
-    ) {
+    if ((await safeText(h.excerpt, 4000)) !== h.excerpt) {
       capped = true;
+      reasons.add("filtered");
+      partialFiles.add(h.file);
       continue;
     }
     files.add(h.file);
+    if (h.partial) partialFiles.add(h.file);
     selected.push(h);
   }
-  return { hunks: selected, capped };
+  return {
+    hunks: selected,
+    capped,
+    classification: {
+      reasons: [...reasons],
+      partialFiles: [...partialFiles].filter((path) => files.has(path)),
+      observedFiles: sections || fileHeaders,
+    },
+  };
 }
 const bytes = (s: string) => Buffer.byteLength(s);
 export class AnalysisFailure extends Error {
@@ -197,8 +244,9 @@ export async function analyze(
     input = 0,
     output = 0,
     capped = false;
-  if (!data.hunks.length)
-    return { findings, failed, invalid, input, output, capped };
+  const submittedHunks: Hunk[] = [];
+  let contextIncluded = false;
+  let completed = 0;
   const share = Math.floor(limits.tokens / roles.length),
     maxOutput = Math.min(1400, Math.floor(share / 3));
   const prefix =
@@ -209,7 +257,9 @@ export async function analyze(
   const excerpts = await Promise.all(
     data.hunks.map((h) => safeText(h.excerpt, 4000)),
   );
-  const contexts = await Promise.all(data.context.map((s) => safeText(s, 240)));
+  const contexts = (
+    await Promise.all(data.context.map((s) => safeText(s, 240)))
+  ).filter(Boolean);
   const blocks = excerpts.map((s, i) => ({
     file: data.hunks[i].file,
     lines: s.split("\n"),
@@ -217,8 +267,10 @@ export async function analyze(
   const frame = (evidence: string[]) =>
     untrustedFrame({ title, description, evidence, context: contexts });
   const evidence: string[] = [];
+  const submittedLines = blocks.map(() => new Set<number>());
+  const packedCounts = blocks.map(() => 0);
   outer: for (let i = 0; blocks.some((b) => i < b.lines.length); i++)
-    for (const b of blocks) {
+    for (const [block, b] of blocks.entries()) {
       if (!b.lines[i]) continue;
       const next = b.file + " " + b.lines[i];
       if (
@@ -229,7 +281,30 @@ export async function analyze(
         break outer;
       }
       evidence.push(next);
+      packedCounts[block]++;
+      const addedLine = /^(\d+): \+/.exec(b.lines[i]);
+      if (addedLine) submittedLines[block].add(Number(addedLine[1]));
     }
+  const packedHunks = data.hunks.map((hunk, index) => ({
+    ...hunk,
+    lines: hunk.lines.filter(({ line }) => submittedLines[index].has(line)),
+    partial:
+      hunk.partial ||
+      packedCounts[index] < blocks[index].lines.filter(Boolean).length,
+  }));
+  const result = () => ({
+    findings,
+    failed,
+    invalid,
+    input,
+    output,
+    capped,
+    submittedHunks,
+    completed,
+    contextIncluded,
+  });
+  if (packedHunks.every((h) => !h.lines.length)) return result();
+
   async function specialist(role: (typeof roles)[number]) {
     const prompt = prefix + role + frame(evidence);
     if (bytes(prompt) + maxOutput + 64 > share || !evidence.length) {
@@ -246,7 +321,7 @@ export async function analyze(
       );
       if (!Array.isArray(raw)) throw Error("shape");
       for (const item of raw.slice(0, 40)) {
-        const v = schema.safeParse(item);
+        const v = findingSchema.safeParse(item);
         if (v.success) {
           const f = v.data,
             explanation = await safeText(f.explanation, 600);
@@ -269,8 +344,12 @@ export async function analyze(
         } else invalid++;
       }
       invalid += Math.max(0, raw.length - 40);
-      if (raw.length && !raw.some((item) => schema.safeParse(item).success))
+      if (
+        raw.length &&
+        !raw.some((item) => findingSchema.safeParse(item).success)
+      )
         throw Error("invalid");
+      completed++;
     } catch (e) {
       if (
         e instanceof SyntaxError ||
@@ -285,7 +364,65 @@ export async function analyze(
   } else await Promise.all(roles.map(specialist));
   if (failed.length === roles.length)
     throw new AnalysisFailure(input, output, invalid);
-  return { findings, failed, invalid, input, output, capped };
+  if (completed) {
+    submittedHunks.push(...packedHunks.filter((h) => h.lines.length));
+    const omitted = new Set(
+      packedHunks.filter((h) => !h.lines.length).map((h) => h.file),
+    );
+    for (const h of submittedHunks) if (omitted.has(h.file)) h.partial = true;
+    contextIncluded = contexts.length > 0;
+  }
+  return result();
+}
+
+export function graphCoverage(
+  classification: Awaited<ReturnType<typeof classify>>["classification"],
+  analysis: Awaited<ReturnType<typeof analyze>>,
+  options: {
+    changedFiles: number | null;
+    diffOnly: boolean;
+    retrievalLimited: boolean;
+  },
+): Extract<ReviewCoverage, { mode: "graph" }> {
+  const submitted = new Set(analysis.submittedHunks.map((hunk) => hunk.file));
+  const partial = new Set([
+    ...classification.partialFiles,
+    ...analysis.submittedHunks
+      .filter((hunk) => hunk.partial)
+      .map((hunk) => hunk.file),
+  ]);
+  const changedFiles =
+    options.changedFiles !== null &&
+    options.changedFiles >=
+      Math.max(submitted.size, classification.observedFiles)
+      ? options.changedFiles
+      : null;
+  const reasons = new Set(classification.reasons);
+  if (analysis.capped) reasons.add("prompt-cap");
+  if (changedFiles !== null && changedFiles > classification.observedFiles)
+    reasons.add("provider-scope");
+  return {
+    version: 1,
+    mode: "graph",
+    changedFiles,
+    filesWithEvidence: submitted.size,
+    evidenceFiles: [...submitted]
+      .filter((path) => path.length <= 512 && /^[\w./ -]+$/.test(path))
+      .slice(0, 3),
+    partialFiles: [...submitted].filter((path) => partial.has(path)).length,
+    reasons: [...reasons],
+    context: options.diffOnly
+      ? "no-index"
+      : !analysis.completed
+        ? "not-used"
+        : analysis.contextIncluded
+          ? "included"
+          : "no-matches",
+    retrievalLimited: options.retrievalLimited,
+    specialistsCompleted: analysis.completed,
+    specialistsTotal: roles.length,
+    findingsLimited: false,
+  };
 }
 export async function critique(
   items: Finding[],
@@ -354,7 +491,30 @@ export function synthesize(
   diffOnly: boolean,
   capped: boolean,
   failed: string[],
+  coverage?: ReviewCoverage,
 ) {
+  if (coverage?.mode === "graph") {
+    const formatFinding = (f: Finding) =>
+      `- ${f.file}:${f.line} (${f.category}, ${f.severity}): ${f.explanation}`;
+    return [
+      "## Reviewer brief",
+      ...findings.slice(0, 3).map(formatFinding),
+      findings.length
+        ? ""
+        : coverage.filesWithEvidence
+          ? "No findings met the evidence threshold within this scope."
+          : "There is no finding assessment for this revision.",
+      failed.length
+        ? "Unavailable specialists: " + failed.join(", ") + "."
+        : "",
+      "Scope: " + coverageSummary(coverage),
+      ...(findings.length > 3
+        ? ["## Additional findings", ...findings.slice(3).map(formatFinding)]
+        : []),
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+  }
   return [
     diffOnly ? "Diff-only review: no repository index snapshot was ready." : "",
     capped ? "Review scope was limited by the configured budget." : "",

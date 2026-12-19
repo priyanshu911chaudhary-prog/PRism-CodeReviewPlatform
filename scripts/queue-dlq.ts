@@ -3,6 +3,7 @@ import db from "../src/lib/db";
 import { env } from "../src/env";
 import { RabbitQueue } from "../src/lib/queue/rabbit";
 import { storeLetter, replayLetter } from "../src/lib/queue/dead-letters";
+import { isReviewJob } from "../src/lib/queue/contracts";
 
 async function main() {
   const [command, id, ...rest] = process.argv.slice(2);
@@ -39,11 +40,15 @@ async function main() {
     return;
   }
   const letter = await db.queueDeadLetter.findUniqueOrThrow({ where: { id } });
-  const target =
-    letter.job === "generate-review"
-      ? await db.review.findUnique({
+  const target = isReviewJob(letter.job)
+    ? await db.review.findUnique({
+        where: { id: letter.targetId },
+        select: { status: true, error: true },
+      })
+    : letter.job === "dispatch-review"
+      ? await db.githubDelivery.findUnique({
           where: { id: letter.targetId },
-          select: { status: true, error: true },
+          select: { receivedAt: true, prNumber: true },
         })
       : letter.targetId.startsWith("cleanup:")
         ? await db.indexSnapshot.findUnique({

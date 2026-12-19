@@ -1,30 +1,30 @@
 # PRism
 
-PRism connects GitHub repositories, indexes code in Pinecone, and posts Gemini-generated pull request reviews through a RabbitMQ worker.
+PRism reviews GitHub pull requests and gives developers an evidence-based reviewer brief. Authors can ask for private feedback on a draft, and teams can see which findings carry forward after a push.
 
-## Review architecture
+## What you can do
 
-A signed GitHub pull request event reserves quota, creates a review for the revision and records a RabbitMQ outbox entry in one transaction. The worker fetches the diff and uses the pipeline selected for that review, including on retries.
+| Workflow            | What PRism shows                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Automatic review    | Review progress, a brief, evidence coverage, and the exact GitHub comment or inline review                         |
+| On-demand review    | Request the current commit from the dashboard and reuse a matching review                                          |
+| Private pre-review  | Get feedback on a PR you authored in a connected repository, visible only in your PRism dashboard                  |
+| Finding follow-up   | Compare completed revisions in the same review mode and see **New**, **Still present**, and **Needs another look** |
+| Repository controls | Pause automatic reviews, skip drafts until ready, and see why a revision was skipped                               |
 
-**The default pipeline is legacy** (`REVIEW_PIPELINE=legacy`). It uses a single prompt and posts a summary comment on GitHub.
+## Architecture
 
-To opt into the seven-node LangGraph pipeline, set `REVIEW_PIPELINE=graph` and restart the worker. New reviews rank changed hunks, retrieve related snippets from a ready index when available and ask five specialists for findings. The graph checks line anchors before posting inline comments and can fall back to a summary.
+GitHub webhooks and dashboard requests converge on a revision-aware reservation in PostgreSQL. A transactional outbox sends work to RabbitMQ. The worker fetches the pinned PR revision, retrieves available repository context, and runs either the default single-prompt Gemini review or the optional checkpointed LangGraph pipeline. Public results go to GitHub. Private jobs complete in the dashboard.
 
-The graph evaluation used **automatic scoring on synthetic fixtures with no human validation**. See [pipeline design and evaluation limits](docs/ai-pipeline.md).
+**Stack** · TypeScript, React, Next.js App Router, Tailwind CSS, Node.js, PostgreSQL, Prisma, RabbitMQ, Gemini, Pinecone, LangGraph, Docker, GitHub Actions
 
-## Local demo
+[Architecture and trade-offs](docs/architecture.md) · [Evaluation evidence](evals/README.md) · [CI runs](https://github.com/priyanshu911chaudhary-prog/PRism-CodeReviewPlatform/actions)
 
-The [dashboard demo](DEMO.md) uses seeded data and a simulated contribution calendar. Set `REVIEW_DISABLED=true` to prevent new pull request reviews during the demo.
+## Run the local demo
 
-## Security
+Use Node.js 24 and Docker with Linux containers. Copy `.env.example` to `.env`, start a disposable PostgreSQL database, and follow the [seeded dashboard walkthrough](DEMO.md). The demo uses sample reviews and simulated contribution data.
 
-The [security audit](docs/security-audit.md) lists final findings, regression tests and known limitations. Verification covers local and CI checks. **No production deployment has been verified.**
-
-## Verify a clean checkout
-
-Use Node.js 24, npm, and a running Docker engine using Linux containers. On Windows start Docker Desktop first. The first run needs network access for npm packages, Prisma engines, the RabbitMQ, Mailpit and Postgres container images and the build-time Google font.
-
-From the repository root, copy `.env.example` to `.env` (`cp .env.example .env` on Linux/macOS or `Copy-Item .env.example .env` in PowerShell). The example supplies disposable build settings. Run these commands in order:
+To verify the checkout, run:
 
 ```sh
 npm ci
@@ -34,20 +34,13 @@ npm test
 npm run build
 ```
 
-Install generates the Prisma client and configures Git hooks. Typecheck generates Next.js route types first. Vitest starts an isolated Postgres container, applies the committed migrations, exercises the database, and removes the container. Use `npm run test:watch` during development or `npm run test:coverage` for a coverage report.
+Tests that need Postgres or RabbitMQ start disposable containers. The Next.js build fetches the Outfit font.
 
-## Run the application
+## Operations
 
-For live features, configure a PostgreSQL database and replace the example values with credentials for GitHub OAuth, Gemini, Pinecone and Polar. Generate a private random Better Auth secret (at least 32 characters). Set the public URL to the origin of your deployment and use that origin for callbacks. Choose the matching Polar server and product ID. Set RABBITMQ_URL for the worker. See [.env.example](.env.example) for variable names. The application validates configuration on startup.
+- [Production deployment and service configuration](docs/deployment.md)
+- [Migrations and historical cutovers](docs/migrations.md)
+- [Queue health, retries, and dead-letter replay](docs/queue.md)
+- [Security audit and verification scope](docs/security-audit.md)
 
-Run `npx prisma migrate deploy` against the intended database, then `npm run dev`. Open [localhost:3000](http://localhost:3000). For a production build use `npm run build` followed by `npm start`.
-
-For local services run `docker compose up --build -d` from the configured checkout. The worker applies migrations to the Compose database. Match the web app’s database URL to the local password and loopback port configured in Compose. Use separately provisioned credentials from your secret manager for hosted services. With hosted services run `npm run worker` on a long-running host. See [queue operation and recovery](docs/queue.md).
-
-## Existing connections
-
-Before enabling the signed GitHub receiver, set a private random `GITHUB_WEBHOOK_SECRET` of at least 32 characters, apply migrations with `npx prisma migrate deploy`, and run `npm run migrate:hooks -- --apply` with deployment credentials. The script updates hooks matching the configured callback URL and reports failed repositories for retry. Deploy the receiver and start the worker. Redeliver PR webhooks that failed during the transition.
-
-Set `SMTP_URL` and `SMTP_FROM` to a working mail transport for Better Auth email-change confirmations. Reconcile existing subscriptions after migration to populate their paid-through dates.
-
-Preview hook updates with `npm run migrate:hooks` and entitlement changes with `npm run reconcile:billing`. Both accept `--dry-run` (default). Pass `-- --apply` to the corresponding npm command to write the displayed changes. Each command reads provider state. Billing skips customers whose external ID cannot establish ownership, including legacy customers without one. Verify those identities separately before retrying. GitHub masks hook secrets, so preview lists every matching callback that would be rotated.
+Review coverage describes the evidence supplied to PRism. The archived evaluation uses synthetic fixtures and automated scoring. Production deployment is pending.

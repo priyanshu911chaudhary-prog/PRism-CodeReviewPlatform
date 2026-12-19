@@ -8,6 +8,7 @@ import {
   analyze,
   critique,
   synthesize,
+  graphCoverage,
   type Model,
 } from "../src/modules/ai/graph/review";
 const diff =
@@ -22,6 +23,73 @@ const finding = {
 };
 const limits = { files: 4, findings: 3, tokens: 32000 };
 describe("review graph", () => {
+  it("limits coverage and anchors to added lines actually packed in the prompt", async () => {
+    const largeLine = "+return " + "sample".repeat(400);
+    const patch = [
+      "diff --git a/pay.py b/pay.py",
+      "+++ b/pay.py",
+      "@@ -0,0 +1,2 @@",
+      "+return 1",
+      largeLine,
+      "diff --git a/image.png b/image.png",
+      "Binary files differ",
+    ].join("\n");
+    const { hunks, classification } = await classify(patch, limits);
+    const result = await analyze(
+      async () => ({
+        text: JSON.stringify([
+          { ...finding, line: 1 },
+          { ...finding, line: 2 },
+        ]),
+        input: 1,
+        output: 1,
+      }),
+      { title: "", description: "", hunks, context: [] },
+      { ...limits, tokens: 5500 },
+    );
+    const summary = graphCoverage(classification, result, {
+      changedFiles: 3,
+      diffOnly: false,
+      retrievalLimited: false,
+    });
+    expect(summary).toMatchObject({
+      filesWithEvidence: 1,
+      partialFiles: 1,
+      context: "no-matches",
+      reasons: expect.arrayContaining([
+        "filtered",
+        "prompt-cap",
+        "provider-scope",
+      ]),
+    });
+    const kept = await critique(result.findings, result.submittedHunks, 5);
+    expect(kept.map(({ line }) => line)).toEqual([1]);
+    expect(synthesize(kept, false, true, result.failed, summary)).toContain(
+      "Evidence from 1 of 3 changed files",
+    );
+  });
+
+  it("reports zero evidence for a deletion-only patch without running specialists", async () => {
+    const { hunks, classification } = await classify(
+      "diff --git a/pay.py b/pay.py\n+++ /dev/null\n@@ -1 +0,0 @@\n-return 1",
+      limits,
+    );
+    const model: Model = vi.fn();
+    const result = await analyze(
+      model,
+      { title: "", description: "", hunks, context: [] },
+      limits,
+    );
+    expect(model).not.toHaveBeenCalled();
+    const summary = graphCoverage(classification, result, {
+      changedFiles: 1,
+      diffOnly: true,
+      retrievalLimited: false,
+    });
+    const brief = synthesize([], true, false, [], summary);
+    expect(brief).toContain("No usable diff evidence reached analysis.");
+    expect(brief).not.toContain("No findings met the evidence threshold");
+  });
   it("classifies and maps only visible right-side anchors", async () => {
     const result = await classify(diff, limits);
     expect(result.hunks.map((h) => h.file)).toEqual(["pay.py"]);

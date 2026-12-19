@@ -1,7 +1,7 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import { finishInTransaction } from "@/modules/ai/lib/jobs";
 import { failIndex } from "./index-recovery";
-import { jobs, type Job } from "./contracts";
+import { isReviewJob, jobs, type Job } from "./contracts";
 export interface DeadLetter {
   id: string;
   job: Job;
@@ -20,9 +20,9 @@ export async function storeLetter(db: PrismaClient, letter: DeadLetter) {
     if (!inserted.count || !deliveryLimitExceeded) return;
     // Broker-side failures never reached the handler's terminal callback.
     const reason = "Broker delivery limit exceeded";
-    if (record.job === "generate-review") {
+    if (isReviewJob(record.job)) {
       await finishInTransaction(tx, record.targetId, "FAILED", reason);
-    } else {
+    } else if (record.job === "index-repo") {
       await failIndex(tx, record.targetId, reason);
     }
   });
@@ -37,12 +37,17 @@ export async function replayLetter(db: PrismaClient, id: string) {
     const job = jobs.find((j) => j === letter.job);
     if (!job) throw Error("Unknown job");
     // Only the failed target may transition. A replay keeps the original refund.
-    const { count } =
-      job === "generate-review"
-        ? await tx.review.updateMany({
-            where: { id: letter.targetId, status: "FAILED" },
-            data: { status: "QUEUED", error: null, quotaRefunded: true },
-          })
+    const { count } = isReviewJob(job)
+      ? await tx.review.updateMany({
+          where: { id: letter.targetId, status: "FAILED" },
+          data: { status: "QUEUED", error: null, quotaRefunded: true },
+        })
+      : job === "dispatch-review"
+        ? {
+            count: await tx.githubDelivery.count({
+              where: { id: letter.targetId, githubId: { not: null } },
+            }),
+          }
         : letter.targetId.startsWith("cleanup:")
           ? await tx.indexSnapshot.updateMany({
               where: {

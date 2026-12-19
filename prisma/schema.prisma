@@ -73,6 +73,9 @@ model Repository {
   updatedAt   DateTime @updatedAt
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   review Review[]
+  reviewSkips ReviewSkip[]
+  reviewsPaused Boolean @default(false)
+  skipDraftReviews Boolean @default(false)
   reviewUsage RepositoryReviewUsage?
 
   @@unique([userId, githubId])
@@ -95,8 +98,14 @@ model Review{
   restartCount Int @default(0)
   quotaRefunded Boolean @default(false)
   headSha String
+  privateReview Boolean @default(false)
+  findings Json?
   githubCommentId BigInt?
   githubReviewId BigInt?
+  githubPostUrl String?
+  publishedAt DateTime?
+  changedFileCount Int?
+  coverage Json?
   pipeline String?
   graphState Json?
   nodeMs Json @default("{}")
@@ -112,9 +121,29 @@ model Review{
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@unique([repositoryId, prNumber, headSha])
+  @@unique([repositoryId, prNumber, headSha, privateReview])
+  @@index([repositoryId, prNumber, privateReview, createdAt(sort: Desc), id(sort: Desc)], map: "review_revision_history_idx")
   @@index([repositoryId])
   @@map("review")
+}
+
+enum ReviewSkipReason {
+  PAUSED
+  DRAFT
+  QUOTA
+}
+
+model ReviewSkip {
+  id String @id @default(uuid())
+  repositoryId String
+  repository Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  prNumber Int
+  headSha String
+  reason ReviewSkipReason
+  createdAt DateTime @default(now())
+
+  @@unique([repositoryId, prNumber, headSha, reason])
+  @@index([repositoryId, createdAt])
 }
 
 model RepositoryReviewUsage {
@@ -195,6 +224,10 @@ model PolarWebhookEvent {
 model GithubDelivery {
   id String @id
   receivedAt DateTime @default(now())
+  githubId BigInt?
+  prNumber Int?
+  headSha String?
+  draft Boolean?
   @@index([receivedAt])
 }
 

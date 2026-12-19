@@ -3,6 +3,7 @@ import type { Finding } from "../graph/review";
 import "server-only";
 import { finishInTransaction } from "./jobs";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
+import { safeGitHubLink } from "@/modules/github/lib/links";
 
 // Apply at publication, including retries of older checkpoints.
 export async function reviewText(text: string, limit = 48000) {
@@ -14,17 +15,35 @@ export async function reviewText(text: string, limit = 48000) {
     .replace(/!(?=\[)/g, "&#33;")
     .slice(0, limit);
 }
+export interface PublishedReference {
+  id: number;
+  html_url?: string | null;
+}
+
 export interface CommentTarget {
   inline?(
     body: string,
     sha: string,
     comments: { path: string; line: number; side: "RIGHT"; body: string }[],
-  ): Promise<number>;
-  findInline?(marker: string): Promise<number | null>;
+  ): Promise<PublishedReference>;
+  findInline?(marker: string): Promise<PublishedReference | null>;
   head(): Promise<string>;
-  find(marker: string): Promise<number | null>;
-  create(body: string): Promise<number>;
-  update(id: number, body: string): Promise<void>;
+  find(marker: string): Promise<PublishedReference | null>;
+  create(body: string, sha: string): Promise<PublishedReference>;
+  update(id: number, body: string, sha: string): Promise<PublishedReference>;
+}
+
+export function completePrivateReview(db: PrismaClient, id: string) {
+  return db.review.updateMany({
+    where: { id, privateReview: true, status: "POSTING" },
+    data: {
+      status: "DONE",
+      graphState: Prisma.DbNull,
+      diff: null,
+      description: null,
+      context: [],
+    },
+  });
 }
 
 export async function publishReview(
@@ -42,6 +61,7 @@ export async function publishReview(
       >`SELECT r.id FROM repository r JOIN review j ON j."repositoryId"=r.id WHERE j.id=${id} FOR UPDATE OF r,j`;
       if (!locked.length) return "SUPERSEDED";
       const job = await tx.review.findUniqueOrThrow({ where: { id } });
+      if (job.privateReview) throw Error("Private reviews cannot be published");
       if (
         job.status !== "QUEUED" &&
         job.status !== "RUNNING" &&
@@ -50,15 +70,17 @@ export async function publishReview(
         return job.status;
       const start = Date.now();
       const marker = "<!-- prism-review:" + id + " -->";
-      let reviewId =
-        job.githubReviewId ??
-        (findings.length && remote.findInline
-          ? await remote.findInline(marker)
-          : null);
+      const storedLink = job.githubPostUrl;
+      let inline =
+        job.githubReviewId !== null
+          ? { id: Number(job.githubReviewId), html_url: storedLink }
+          : findings.length && remote.findInline
+            ? await remote.findInline(marker)
+            : null;
       const existing =
         job.githubCommentId === null
           ? await remote.find(marker)
-          : Number(job.githubCommentId);
+          : { id: Number(job.githubCommentId), html_url: storedLink };
       if ((await remote.head()) !== job.headSha) {
         await finishInTransaction(tx, id, "SUPERSEDED", null);
         return "SUPERSEDED";
@@ -67,9 +89,9 @@ export async function publishReview(
         (await reviewText(review)) ||
         "Review text withheld by output validation.";
       const body = "PRism Code Review\n\n" + cleanReview + "\n\n" + marker;
-      if (!reviewId && existing === null && findings.length && remote.inline) {
+      if (!inline && existing === null && findings.length && remote.inline) {
         try {
-          reviewId = await remote.inline(
+          inline = await remote.inline(
             body,
             job.headSha,
             await Promise.all(
@@ -90,14 +112,21 @@ export async function publishReview(
           if ((error as { status?: number }).status !== 422) throw error;
         }
       }
-      const commentId =
-        existing ?? (reviewId ? null : await remote.create(body));
-      if (existing !== null) await remote.update(existing, body);
+      const comment = existing
+        ? await remote.update(existing.id, body, job.headSha)
+        : inline
+          ? null
+          : await remote.create(body, job.headSha);
+      const result = comment ?? inline;
       await tx.review.update({
         where: { id },
         data: {
-          githubCommentId: commentId === null ? null : BigInt(commentId),
-          githubReviewId: reviewId ? BigInt(reviewId) : null,
+          githubCommentId: comment ? BigInt(comment.id) : null,
+          githubReviewId: inline ? BigInt(inline.id) : null,
+          githubPostUrl:
+            safeGitHubLink(result?.html_url) ??
+            safeGitHubLink(existing?.html_url),
+          publishedAt: job.publishedAt ?? new Date(),
           graphState: Prisma.DbNull,
           nodeMs: {
             ...(job.nodeMs as Record<string, number>),
