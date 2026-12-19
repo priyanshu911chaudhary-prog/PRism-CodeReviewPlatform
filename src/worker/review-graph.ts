@@ -1,7 +1,8 @@
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import type { Providers } from "./handlers";
 import { finishInTransaction } from "@/modules/ai/lib/jobs";
-import { publishReview } from "@/modules/ai/lib/publish";
+import { completePrivateReview, publishReview } from "@/modules/ai/lib/publish";
+import { snapshotFindings } from "@/modules/review/lib/findings";
 import {
   nodes,
   runGraph,
@@ -9,6 +10,7 @@ import {
   analyze,
   critique,
   synthesize,
+  graphCoverage,
   defaults,
   AnalysisFailure,
   roles,
@@ -21,6 +23,9 @@ interface Checkpoint {
   hunks: Hunk[];
   findings: Finding[];
   capped: boolean;
+  classification?: Awaited<ReturnType<typeof classify>>["classification"];
+  retrievalLimited?: boolean;
+  coverage?: ReturnType<typeof graphCoverage>;
 }
 export async function processReview(
   db: PrismaClient,
@@ -77,6 +82,8 @@ export async function processReview(
               data.diff = pr.diff;
               data.prTitle = pr.title;
               data.description = pr.description;
+              data.prUrl = pr.url;
+              data.changedFileCount = pr.changedFileCount ?? null;
             }
             data.status = "RETRIEVING";
             break;
@@ -91,6 +98,7 @@ export async function processReview(
               Math.floor(limits.tokens / 5),
             );
             cp.capped ||= result.capped;
+            cp.retrievalLimited = result.capped;
             data.context = result.context ?? [];
             data.diffOnly = result.context === null;
             data.embeddingTokens = { increment: result.tokens };
@@ -143,6 +151,14 @@ export async function processReview(
             }
             cp.findings = result.findings;
             cp.capped ||= result.capped;
+            if (cp.classification) {
+              cp.coverage = graphCoverage(cp.classification, result, {
+                changedFiles: job.changedFileCount,
+                diffOnly: job.diffOnly,
+                retrievalLimited: cp.retrievalLimited ?? false,
+              });
+            }
+            cp.hunks = result.submittedHunks;
             data.failedSpecialists = result.failed;
             data.invalidFindings = { increment: result.invalid };
             data.inputTokens = { increment: result.input };
@@ -159,6 +175,8 @@ export async function processReview(
               limits.findings + 1,
             );
             cp.capped ||= kept.length > limits.findings;
+            if (cp.coverage)
+              cp.coverage.findingsLimited = kept.length > limits.findings;
             cp.findings = kept.slice(0, limits.findings);
             break;
           }
@@ -168,7 +186,10 @@ export async function processReview(
               job.diffOnly,
               cp.capped,
               job.failedSpecialists,
+              cp.coverage,
             );
+            if (cp.coverage) data.coverage = cp.coverage;
+            data.findings = snapshotFindings(cp.findings, cp.hunks);
             data.status = "POSTING";
             break;
         }
@@ -184,6 +205,10 @@ export async function processReview(
     );
     if (next === "analysis-failed")
       throw Error("All review specialists failed");
+    if (next?.privateReview) {
+      await completePrivateReview(db, id);
+      return;
+    }
     if (next)
       await publishReview(
         db,

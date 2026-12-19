@@ -10,3 +10,21 @@ test("checkout return renders the server reconciliation failure", async () => {
   );
   expect(sync).toHaveBeenCalledOnce();
 });
+
+test("checkout return offers a sign-in path when the session is missing", async () => {
+  sync.mockResolvedValue({ success: false, requiresSignIn: true });
+  const html = renderToStaticMarkup(await SuccessPage());
+  expect(html).toContain('href="/login?checkout=1"');
+  expect(html).toContain("Sign in to continue");
+});
+
+test("checkout return describes access as pending until Pro is confirmed", async () => {
+  sync.mockResolvedValue({ success: true, tier: "FREE" });
+  expect(renderToStaticMarkup(await SuccessPage())).toContain(
+    "Pro access is pending",
+  );
+  sync.mockResolvedValue({ success: true, tier: "PRO" });
+  expect(renderToStaticMarkup(await SuccessPage())).toContain(
+    "Your Pro subscription is ready.",
+  );
+});

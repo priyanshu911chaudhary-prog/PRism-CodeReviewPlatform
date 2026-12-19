@@ -77,15 +77,16 @@ test("signed delivery survives publisher crash after confirm, duplicate executio
       data: { githubId: 3 },
     });
     expect((await webhook(3, sha)).status).toBe(202);
-    const job = await db.review.findFirstOrThrow({
-      where: { repositoryId: repo.id },
-    });
+    expect(await db.review.count({ where: { repositoryId: repo.id } })).toBe(0);
     const remote = {
       head: vi.fn(async () => sha),
       find: vi.fn(async () => null),
       update: vi.fn(),
-      create: vi.fn(async () => 17),
-      inline: vi.fn(async () => 19),
+      create: vi.fn(async () => ({ id: 17 })),
+      inline: vi.fn(async () => ({
+        id: 19,
+        html_url: "https://github.com/org/repo/pull/1#pullrequestreview-19",
+      })),
       findInline: vi.fn(async () => null),
     };
     const api = {
@@ -143,12 +144,26 @@ test("signed delivery survives publisher crash after confirm, duplicate executio
     await relayOne(db, queue);
     const inspect = await observer.createChannel();
     expect(
-      (await inspect.checkQueue(queueName("generate-review"))).messageCount,
+      (await inspect.checkQueue(queueName("dispatch-review"))).messageCount,
     ).toBe(2);
     await inspect.close();
+    const registered = handlers(db, api, "graph");
+    await queue.registerHandler(
+      "dispatch-review",
+      registered["dispatch-review"],
+    );
+    await vi.waitFor(async () =>
+      expect(await db.review.count({ where: { repositoryId: repo.id } })).toBe(
+        1,
+      ),
+    );
+    const job = await db.review.findFirstOrThrow({
+      where: { repositoryId: repo.id },
+    });
+    await relayOne(db, queue);
     await queue.registerHandler(
       "generate-review",
-      handlers(db, api, "graph")["generate-review"],
+      registered["generate-review"],
     );
     await vi.waitFor(
       async () =>
@@ -157,6 +172,12 @@ test("signed delivery survives publisher crash after confirm, duplicate executio
         ).toMatchObject({
           status: "DONE",
           githubReviewId: BigInt(19),
+          githubPostUrl:
+            "https://github.com/org/repo/pull/1#pullrequestreview-19",
+          coverage: expect.objectContaining({
+            filesWithEvidence: 1,
+            specialistsCompleted: 5,
+          }),
           inputTokens: 60,
           outputTokens: 50,
           estimatedCostUsd: expect.any(Number),
@@ -179,6 +200,10 @@ test("signed delivery survives publisher crash after confirm, duplicate executio
       headSha: stale,
     });
     await webhook(3, stale);
+    await relayOne(db, queue);
+    await vi.waitFor(async () =>
+      expect(await db.review.count({ where: { headSha: stale } })).toBe(1),
+    );
     await relayOne(db, queue);
     await vi.waitFor(
       async () =>
@@ -204,7 +229,6 @@ test("retry queues delay attempts exponentially and terminal failure refunds bef
     });
     const sha = "c".repeat(40);
     await webhook(4, sha);
-    const job = await db.review.findFirstOrThrow({ where: { headSha: sha } });
     const times: number[] = [];
     const api = {
       fetch: async () => {
@@ -212,9 +236,19 @@ test("retry queues delay attempts exponentially and terminal failure refunds bef
         throw Error("fake token must never be persisted");
       },
     } as unknown as Providers;
+    const registered = handlers(db, api, "graph");
+    await queue.registerHandler(
+      "dispatch-review",
+      registered["dispatch-review"],
+    );
+    await relayOne(db, queue);
+    await vi.waitFor(async () =>
+      expect(await db.review.count({ where: { headSha: sha } })).toBe(1),
+    );
+    const job = await db.review.findFirstOrThrow({ where: { headSha: sha } });
     await queue.registerHandler(
       "generate-review",
-      handlers(db, api, "graph")["generate-review"],
+      registered["generate-review"],
     );
     await relayOne(db, queue);
     await vi.waitFor(

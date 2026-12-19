@@ -12,6 +12,7 @@ import type { Handler, Job } from "@/lib/queue/contracts";
 import { failIndex } from "@/lib/queue/index-recovery";
 import { finishInTransaction } from "@/modules/ai/lib/jobs";
 import { type CommentTarget } from "@/modules/ai/lib/publish";
+import { dispatchReview } from "@/modules/github/lib/dispatch-review";
 
 type Connection = Pick<
   Repository,
@@ -29,6 +30,8 @@ export interface Providers {
     diff: string;
     title: string;
     description: string;
+    url?: string;
+    changedFileCount?: number | null;
   }>;
   search(r: Connection, hunks: Hunk[], budget: number): Promise<Search>;
   model: Model;
@@ -42,17 +45,23 @@ export function handlers(
   mode: "graph" | "legacy",
   legacy?: ReturnType<typeof baseline>,
 ): Record<Job, Handler> {
-  return {
-    "generate-review": {
+  function reviewHandler(privateReview: boolean): Handler {
+    return {
       async run({ id }) {
         const selected = await db.$transaction(async (tx) => {
           await tx.$queryRaw`SELECT id FROM review WHERE id=${id} FOR UPDATE`;
           const review = await tx.review.findUnique({
             where: { id },
-            select: { graphState: true, status: true, pipeline: true },
+            select: {
+              graphState: true,
+              status: true,
+              pipeline: true,
+              privateReview: true,
+            },
           });
           if (
             !review ||
+            Boolean(review.privateReview) !== privateReview ||
             ![
               "QUEUED",
               "RUNNING",
@@ -82,9 +91,9 @@ export function handlers(
           await tx.$queryRaw`SELECT id FROM review WHERE id=${id} FOR UPDATE`;
           const job = await tx.review.findUnique({
             where: { id },
-            select: { status: true },
+            select: { status: true, privateReview: true },
           });
-          if (job)
+          if (job && Boolean(job.privateReview) === privateReview)
             await finishInTransaction(
               tx,
               id,
@@ -93,13 +102,22 @@ export function handlers(
             );
         });
       },
+    };
+  }
+  return {
+    "dispatch-review": {
+      run: ({ id }) => dispatchReview(db, id),
+      // The durable receipt remains pending for dead-letter replay.
+      async failed() {},
     },
+    "generate-review": reviewHandler(false),
+    "generate-private-review": reviewHandler(true),
     "index-repo": {
       async run({ id }) {
         await db.$transaction(
           async (tx) => {
             if (id.startsWith("cleanup:")) return api.cleanup(id.slice(8), tx);
-            await tx.$queryRaw`SELECT id FROM repository WHERE id=${id} FOR UPDATE`;
+            await tx.$queryRaw`SELECT id FROM repository WHERE id=${id} FOR NO KEY UPDATE`;
             const r = await tx.repository.findUnique({ where: { id } });
             if (!r || r.indexError) return;
             const intent = await tx.queueOutbox.findUnique({

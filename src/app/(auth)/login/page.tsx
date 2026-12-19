@@ -16,12 +16,18 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function LoginRoute() {
-  await requireUnAuth();
+export default async function LoginRoute({
+  searchParams,
+}: PageProps<"/login">) {
+  const checkout = (await searchParams).checkout === "1";
+  await requireUnAuth(checkout ? "/success" : "/");
 
   return (
     <main id="main-content" className="bg-background min-h-screen">
-      <LoginPage demo={env.NEXT_PUBLIC_DEMO_MODE === "true"} />
+      <LoginPage
+        demo={env.NEXT_PUBLIC_DEMO_MODE === "true"}
+        checkout={checkout}
+      />
     </main>
   );
 }

@@ -1,5 +1,5 @@
 import { retryRateLimit } from "@/modules/ai/lib/index-retry";
-import { githubClient } from "./worker-github";
+import { githubClient, resolveRepository } from "./worker-github";
 import { type FileEntry } from "@/modules/ai/lib/index-source";
 
 type TreeItem = Partial<FileEntry>;
@@ -29,18 +29,13 @@ export async function* walkTree(
   }
   yield* walk(root, "");
 }
-export async function sourceAtHead(
-  token: string,
-  r: { owner: string; name: string; githubId: bigint },
-) {
+export async function sourceAtHead(token: string, r: { githubId: bigint }) {
   const client = await githubClient(token);
   client.hook.wrap("request", (request, options) =>
     retryRateLimit(async () => request(options)),
   );
-  const args = { owner: r.owner, repo: r.name };
-  const { data: repo } = await client.rest.repos.get(args);
-  if (BigInt(repo.id) !== r.githubId)
-    throw Error("GitHub repository identity changed");
+  const repo = await resolveRepository(client, r.githubId);
+  const args = { owner: repo.owner.login, repo: repo.name };
   const { data: head } = await client.rest.git.getRef({
     ...args,
     ref: "heads/" + repo.default_branch,

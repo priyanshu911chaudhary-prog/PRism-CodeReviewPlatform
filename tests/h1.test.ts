@@ -39,7 +39,21 @@ test("authenticates exact body before parsing and validates PR fields", async ()
       )
     ).status,
   ).toBe(202);
-  expect(accept).toHaveBeenCalledWith(id, 123, 1, "a".repeat(40));
+  expect(accept).toHaveBeenCalledWith(id, 123, 1, "a".repeat(40), undefined);
+  expect(
+    (
+      await send(
+        JSON.stringify({
+          action: "ready_for_review",
+          number: 1,
+          pull_request: { head: { sha: "a".repeat(40) }, draft: false },
+          repository: { id: 123, full_name: "owner/repo" },
+        }),
+        true,
+      )
+    ).status,
+  ).toBe(202);
+  expect(accept).toHaveBeenLastCalledWith(id, 123, 1, "a".repeat(40), false);
   Object.assign(env, { REVIEW_DISABLED: true });
   const disabled = await send(
     JSON.stringify({
@@ -53,5 +67,5 @@ test("authenticates exact body before parsing and validates PR fields", async ()
   expect(await disabled.json()).toEqual({
     message: "Reviews are disabled in this demo.",
   });
-  expect(accept).toHaveBeenCalledTimes(1);
+  expect(accept).toHaveBeenCalledTimes(2);
 });

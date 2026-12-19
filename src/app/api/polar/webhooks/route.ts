@@ -25,7 +25,8 @@ export async function POST(req: Request) {
   const subscription =
     event.type === "subscription.active" ||
     event.type === "subscription.canceled" ||
-    event.type === "subscription.revoked"
+    event.type === "subscription.revoked" ||
+    event.type === "subscription.updated"
       ? event.data
       : null;
   if (
@@ -50,7 +51,8 @@ export async function POST(req: Request) {
         const receipt = await tx.polarWebhookEvent.createMany({
           data: {
             id,
-            subscriptionId: subscription?.id,
+            subscriptionId:
+              event.type === "subscription.updated" ? null : subscription?.id,
             eventTime: event.timestamp,
             precedence,
           },
@@ -100,6 +102,14 @@ export async function POST(req: Request) {
           event.type === "subscription.revoked"
             ? freeEntitlement
             : entitlement(subscription, env.POLAR_PRODUCT_ID, new Date());
+        if (event.type === "subscription.updated") {
+          // Non-entitling updates must not replace cancellation or revocation.
+          if (state.subscriptionTier !== "PRO") return;
+          await tx.polarWebhookEvent.update({
+            where: { id },
+            data: { subscriptionId: subscription.id },
+          });
+        }
         await tx.user.update({
           where: { id: user.id },
           data: { ...state, billingUpdatedAt: event.timestamp },

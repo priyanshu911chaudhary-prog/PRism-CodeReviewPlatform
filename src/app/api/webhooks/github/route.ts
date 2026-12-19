@@ -15,6 +15,7 @@ const push = z.object({
 const pullRequest = z.object({
   pull_request: z.object({
     head: z.object({ sha: z.string().regex(/^[0-9a-f]{40}$/i) }),
+    draft: z.boolean().optional(),
   }),
   action: z.string().min(1),
   number: z.int().positive(),
@@ -87,13 +88,18 @@ export async function POST(req: Request) {
   if (!result.success) return new Response(null, { status: 400 });
   if (env.REVIEW_DISABLED)
     return Response.json({ message: "Reviews are disabled in this demo." });
-  if (["opened", "synchronize"].includes(result.data.action)) {
+  if (
+    ["opened", "synchronize", "ready_for_review"].includes(result.data.action)
+  ) {
     try {
       await acceptDelivery(
         delivery.data,
         result.data.repository.id,
         result.data.number,
         result.data.pull_request.head.sha,
+        result.data.action === "ready_for_review"
+          ? false
+          : result.data.pull_request.draft,
       );
       return new Response(null, { status: 202 });
     } catch {

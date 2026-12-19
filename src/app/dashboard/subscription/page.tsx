@@ -79,6 +79,8 @@ export default function SubscriptionPage() {
       if (result.success) {
         toast.success("Subscription Synced successfully!");
         refetch();
+      } else if (result.pending) {
+        toast.info(result.message);
       } else {
         toast.error(result.error || "Failed to sync subscription");
       }

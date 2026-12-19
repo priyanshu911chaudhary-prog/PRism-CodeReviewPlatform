@@ -2,7 +2,12 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import type { Providers } from "./handlers";
 import type { baseline } from "@/modules/ai/lib/single-prompt";
 import { finishInTransaction } from "@/modules/ai/lib/jobs";
-import { publishReview, reviewText } from "@/modules/ai/lib/publish";
+import {
+  completePrivateReview,
+  publishReview,
+  reviewText,
+} from "@/modules/ai/lib/publish";
+import { coverageSummary } from "@/modules/review/lib/coverage";
 export async function processLegacyReview(
   db: PrismaClient,
   api: Providers,
@@ -36,6 +41,8 @@ export async function processLegacyReview(
                 status: "RETRIEVING",
                 prTitle: data.title,
                 description: data.description,
+                prUrl: data.url,
+                changedFileCount: data.changedFileCount ?? null,
                 diff: data.diff,
               },
             });
@@ -58,21 +65,25 @@ export async function processLegacyReview(
             return true;
           }
           case "GENERATING": {
-            const review = await reviewText(
-              await legacy.generate(
-                job.prTitle,
-                job.description ?? "",
-                job.diff ?? "",
-                job.context,
-              ),
+            const { markdown, coverage, findings } = await legacy.generateBrief(
+              job.prTitle,
+              job.description ?? "",
+              job.diff ?? "",
+              job.context,
+              job.changedFileCount,
+              job.diffOnly,
             );
+            const review = await reviewText(markdown);
             await tx.review.update({
               where,
               data: {
-                review: job.diffOnly
-                  ? "Diff-only review: no repository index snapshot was ready.\n\n" +
-                    review
-                  : review,
+                review:
+                  "## Reviewer brief\n\nScope: " +
+                  coverageSummary(coverage) +
+                  "\n\n" +
+                  (review || "Review text withheld by output validation."),
+                coverage,
+                findings,
                 status: "POSTING",
               },
             });
@@ -91,6 +102,10 @@ export async function processLegacyReview(
     const next = await advance(id);
     if (!next) return;
     if (next !== true) {
+      if (next.privateReview) {
+        await completePrivateReview(db, id);
+        return;
+      }
       await publishReview(
         db,
         id,

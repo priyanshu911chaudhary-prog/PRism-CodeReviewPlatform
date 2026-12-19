@@ -66,7 +66,9 @@ export function extract(markdown: string) {
       continue;
     }
     if (fence) continue;
-    if (/^(?:(?:[-*+]|\d+[.)])\s+)?Unavailable specialists:/i.test(s)) {
+    if (
+      /^(?:(?:[-*+]|\d+[.)])\s+)?(?:Unavailable specialists|Scope):/i.test(s)
+    ) {
       flush();
       continue;
     }

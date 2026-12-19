@@ -73,7 +73,11 @@ export async function syncSubscriptionStatus() {
   });
 
   if (!session?.user) {
-    throw new Error("Not authenticated");
+    return {
+      success: false,
+      requiresSignIn: true as const,
+      error: "Sign in to check your subscription.",
+    };
   }
 
   const user = await prisma.user.findUnique({
@@ -81,7 +85,12 @@ export async function syncSubscriptionStatus() {
   });
 
   if (!user || !user.polarCustomerId) {
-    return { success: false, message: "No Polar customer ID found" };
+    return {
+      success: false,
+      pending: true as const,
+      message:
+        "Checkout confirmation is pending. Check your subscription again shortly.",
+    };
   }
 
   try {
@@ -105,7 +114,11 @@ export async function syncSubscriptionStatus() {
         success: false,
         error: "Subscription changed during sync. Please retry.",
       };
-    return { success: true, status: state.subscriptionStatus };
+    return {
+      success: true,
+      status: state.subscriptionStatus,
+      tier: state.subscriptionTier,
+    };
   } catch (error) {
     console.error("Failed to sync subscription:", error);
     return { success: false, error: "Failed to sync with Polar" };

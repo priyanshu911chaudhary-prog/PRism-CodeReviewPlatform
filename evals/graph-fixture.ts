@@ -5,6 +5,7 @@ import {
   critique,
   synthesize,
   defaults,
+  graphCoverage,
   type Finding,
   type Hunk,
 } from "../src/modules/ai/graph/review";
@@ -28,6 +29,10 @@ export async function graphFixture(
     findings: Finding[] = [],
     failed: string[] = [],
     capped = false,
+    retrievalLimited = false,
+    classification:
+      Awaited<ReturnType<typeof classify>>["classification"] | undefined,
+    coverage: ReturnType<typeof graphCoverage> | undefined,
     raw = "",
     embeddingTokens = 0;
   await runGraph(async (node) => {
@@ -37,13 +42,14 @@ export async function graphFixture(
         case "fetchContext":
           break; // Immutable fixture input replaces the GitHub fetch.
         case "classify":
-          ({ hunks, capped } = await classify(diff, defaults));
+          ({ hunks, capped, classification } = await classify(diff, defaults));
           break;
         case "retrieve": {
           const r = await retrieveHunks(hunks, defaults.tokens / 5, lookup);
           context = r.context;
           embeddingTokens = r.tokens;
           capped ||= r.capped;
+          retrievalLimited = r.capped;
           break;
         }
         case "analyze": {
@@ -55,6 +61,13 @@ export async function graphFixture(
             (role, finding) => audit.proposed.push({ role, finding }),
           );
           findings = a.findings;
+          hunks = a.submittedHunks;
+          if (classification)
+            coverage = graphCoverage(classification, a, {
+              changedFiles: null,
+              diffOnly: false,
+              retrievalLimited,
+            });
           failed = a.failed;
           audit.unavailable = failed;
           capped ||= a.capped;
@@ -70,10 +83,12 @@ export async function graphFixture(
           for (const finding of findings.slice(defaults.findings))
             audit.dropped.push({ finding, reason: "output cap" });
           capped ||= findings.length > defaults.findings;
+          if (coverage)
+            coverage.findingsLimited = findings.length > defaults.findings;
           findings = findings.slice(0, defaults.findings);
           break;
         case "synthesize":
-          raw = synthesize(findings, false, capped, failed);
+          raw = synthesize(findings, false, capped, failed, coverage);
           break;
         case "post":
           break; // The archived body is the publication sink.

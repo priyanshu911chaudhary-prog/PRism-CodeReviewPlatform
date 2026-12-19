@@ -34,7 +34,7 @@ it("resumes a committed database checkpoint after each of seven crashes", async 
   }));
   const search = vi.fn(async () => ({ context: [], tokens: 1, capped: false })),
     model = vi.fn(async () => ({ text: "[]", input: 2, output: 1 }));
-  const create = vi.fn(async () => 9);
+  const create = vi.fn(async () => ({ id: 9 }));
   const api = {
     fetch,
     search,
@@ -76,4 +76,11 @@ it("resumes a committed database checkpoint after each of seven crashes", async 
   expect(search).toHaveBeenCalledOnce();
   expect(model).toHaveBeenCalledTimes(5);
   expect(create).toHaveBeenCalledOnce();
+  const done = await db.review.findUniqueOrThrow({ where: { id: job.id } });
+  expect(done.coverage).toMatchObject({
+    version: 1,
+    filesWithEvidence: 1,
+    context: "no-matches",
+  });
+  expect(done.graphState).toBeNull();
 });

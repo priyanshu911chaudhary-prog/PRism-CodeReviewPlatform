@@ -4,6 +4,7 @@ import { Octokit } from "octokit";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/db";
 import { headers } from "next/headers";
+import { githubCredential } from "./credential";
 
 export const getGithubToken = async () => {
   try {
@@ -16,33 +17,7 @@ export const getGithubToken = async () => {
     if (!session) {
       throw new Error("No valid session found");
     }
-    const account = await prisma.account.findFirst({
-      where: {
-        userId: session.user.id,
-        providerId: "github",
-      },
-    });
-    if (!account) {
-      throw new Error("No github account found");
-    }
-    if (!account.accessToken) {
-      throw new Error("No github access token found");
-    }
-
-    // GitHub App tokens expire — detect early instead of getting a cryptic 401
-    if (
-      account.accessTokenExpiresAt &&
-      new Date(account.accessTokenExpiresAt) < new Date()
-    ) {
-      console.error(
-        "[getGithubToken] GitHub access token has expired. User needs to re-authenticate.",
-      );
-      throw new Error(
-        "GitHub access token has expired — user needs to re-authenticate",
-      );
-    }
-
-    return account.accessToken;
+    return await githubCredential(prisma, session.user.id);
   } catch (err) {
     console.log(err);
     throw new Error("Failed to fetch github token");

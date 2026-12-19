@@ -15,6 +15,7 @@ import { GithubDark } from "@/components/ui/svgs/githubDark";
 
 const LoginUI = ({
   demo,
+  checkout,
   onGithubLogin,
   isLoading,
   setIsLoading,
@@ -22,6 +23,7 @@ const LoginUI = ({
   setError,
 }: {
   demo: boolean;
+  checkout: boolean;
   onGithubLogin: () => Promise<void>;
   isLoading: boolean;
   setIsLoading: (loading: boolean) => void;
@@ -43,7 +45,7 @@ const LoginUI = ({
         setError("Failed to sign in with Demo Account. Please try again.");
         setIsLoading(false);
       } else {
-        router.push("/dashboard");
+        router.push(checkout ? "/success" : "/dashboard");
       }
     } catch (error) {
       console.log("Error in Demo Login:", error);

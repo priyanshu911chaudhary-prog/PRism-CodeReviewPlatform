@@ -2,6 +2,37 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "vitest";
 import { polarHarness, subscriptionBody } from "./helpers/polar";
 const hook = polarHarness();
+test("a signed renewal extends the linked subscription without overriding a same-time revoke", async () => {
+  const user = await hook.user();
+  const body = subscriptionBody(user.polarCustomerId!);
+  expect((await hook.send(JSON.stringify(body))).status).toBe(200);
+  const current = () =>
+    hook.db.user.findUniqueOrThrow({ where: { id: user.id } });
+  const periodEnd = (await current()).paidThrough!;
+  const renewed = structuredClone(body);
+  renewed.type = "subscription.updated";
+  renewed.timestamp = new Date(+periodEnd + 1000).toISOString();
+  renewed.data.current_period_start = periodEnd.toISOString();
+  renewed.data.current_period_end = new Date(
+    +periodEnd + 86400000,
+  ).toISOString();
+  const id = randomUUID();
+  expect((await hook.send(JSON.stringify(renewed), id)).status).toBe(200);
+  expect((await hook.send(JSON.stringify(renewed), id)).status).toBe(200);
+  expect((await current()).paidThrough?.toISOString()).toBe(
+    renewed.data.current_period_end,
+  );
+  const revoked = structuredClone(renewed);
+  revoked.type = "subscription.revoked";
+  revoked.data.status = "canceled";
+  expect((await hook.send(JSON.stringify(revoked))).status).toBe(200);
+  expect((await hook.send(JSON.stringify(renewed))).status).toBe(200);
+  expect(await current()).toMatchObject({
+    subscriptionTier: "FREE",
+    paidThrough: null,
+  });
+});
+
 test("synthetic signed deliveries ignore other products, duplicates and stale changes", async () => {
   const user = await hook.user(),
     body = subscriptionBody(user.polarCustomerId!);

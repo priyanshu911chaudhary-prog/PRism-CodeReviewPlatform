@@ -1,27 +1,24 @@
 import "server-only";
 import { prisma } from "@/lib/db";
-import { reserveInTransaction } from "@/modules/ai/lib/jobs";
+
 export async function acceptDelivery(
   id: string,
   githubId: number,
   prNumber: number,
   headSha: string,
+  draft?: boolean,
 ) {
   return prisma.$transaction(
     async (tx) => {
       const receipt = await tx.githubDelivery.createMany({
-        data: { id },
+        data: { id, githubId: BigInt(githubId), prNumber, headSha, draft },
         skipDuplicates: true,
       });
       if (!receipt.count) return;
-      const connections = await tx.repository.findMany({
-        where: { githubId: BigInt(githubId) },
-        select: { id: true },
-        orderBy: { id: "asc" },
+      await tx.queueOutbox.create({
+        data: { job: "dispatch-review", targetId: id },
       });
-      for (const connection of connections)
-        await reserveInTransaction(tx, connection.id, prNumber, headSha);
     },
-    { timeout: 30000 },
+    { maxWait: 2000, timeout: 4000 },
   );
 }

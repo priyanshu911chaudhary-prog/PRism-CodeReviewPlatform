@@ -256,7 +256,7 @@ test("empty index posts an explicit diff-only note even if the model omits it", 
       review: "",
     },
   });
-  const create = vi.fn(async (body: string) => body.length);
+  const create = vi.fn(async (body: string) => ({ id: body.length }));
   const { handlers } = await import("../src/worker/handlers");
   await handlers(
     db,

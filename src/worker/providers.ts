@@ -10,21 +10,18 @@ import {
 import { pineconeIndex } from "@/lib/pinecone";
 import { embed } from "ai";
 import { google } from "@/lib/ai";
-import type { PrismaClient, Prisma } from "@/generated/prisma/client";
-import { githubClient, getDiff } from "@/modules/github/lib/worker-github";
+import type { PrismaClient } from "@/generated/prisma/client";
+import { githubCredential } from "@/modules/github/lib/credential";
+import {
+  githubClient,
+  getDiff,
+  repositoryPull,
+} from "@/modules/github/lib/worker-github";
 import { env } from "@/env";
 import { sourceAtHead } from "@/modules/github/lib/index-tree";
 import { generateEmbedding } from "@/modules/ai/lib/rag";
 import type { Providers } from "./handlers";
 export function providers(db: PrismaClient): Providers {
-  async function token(userId: string, reader: Prisma.TransactionClient = db) {
-    const account = await reader.account.findFirst({
-      where: { userId, providerId: "github" },
-      select: { accessToken: true },
-    });
-    if (!account?.accessToken) throw Error("Missing GitHub credential");
-    return account.accessToken;
-  }
   const store: VectorStore = {
     embed: generateEmbedding,
     upsert: (ns, records) => pineconeIndex.namespace(ns).upsert({ records }),
@@ -46,9 +43,12 @@ export function providers(db: PrismaClient): Providers {
   };
   return {
     fetch: async (r, pr, tx) =>
-      getDiff(await token(r.userId, tx), r.owner, r.name, pr),
+      getDiff(await githubCredential(db, r.userId, tx), r.githubId, pr),
     index: async (r, tx) => {
-      const source = await sourceAtHead(await token(r.userId, tx), r);
+      const source = await sourceAtHead(
+        await githubCredential(db, r.userId, tx),
+        r,
+      );
       return buildSnapshot(
         db,
         tx,
@@ -113,61 +113,76 @@ export function providers(db: PrismaClient): Providers {
       return { context, tokens, capped };
     },
     comments: async (r, prNumber) => {
-      const client = await githubClient(await token(r.userId));
-      const { owner, name: repo } = r;
-      const args = { owner, repo, issue_number: prNumber };
+      const client = await githubClient(await githubCredential(db, r.userId));
+      const target = () => repositoryPull(client, r.githubId, prNumber);
+      async function writeTarget(expectedSha: string) {
+        const { args, pull } = await target();
+        if (pull.head.sha !== expectedSha)
+          throw Error("Pull request changed before publication");
+        return { owner: args.owner, repo: args.repo };
+      }
       return {
         findInline: async (marker) => {
+          const { args } = await target();
           const me = (await client.rest.users.getAuthenticated()).data.id;
           for await (const page of client.paginate.iterator(
             client.rest.pulls.listReviews,
-            { owner, repo, pull_number: prNumber, per_page: 100 },
+            { ...args, per_page: 100 },
           )) {
             const match = page.data.find(
               (v) => v.user?.id === me && v.body?.endsWith(marker),
             );
-            if (match) return match.id;
+            if (match) return match;
           }
           return null;
         },
         inline: async (body, sha, comments) =>
           (
             await client.rest.pulls.createReview({
-              owner,
-              repo,
+              ...(await writeTarget(sha)),
               pull_number: prNumber,
               commit_id: sha,
               event: "COMMENT",
               body,
               comments,
             })
-          ).data.id,
-        head: async () =>
-          (await client.rest.pulls.get({ owner, repo, pull_number: prNumber }))
-            .data.head.sha,
+          ).data,
+        head: async () => (await target()).pull.head.sha,
         find: async (marker) => {
+          const { args } = await target();
           const me = (await client.rest.users.getAuthenticated()).data.id;
           for await (const page of client.paginate.iterator(
             client.rest.issues.listComments,
-            { ...args, per_page: 100 },
+            {
+              owner: args.owner,
+              repo: args.repo,
+              issue_number: prNumber,
+              per_page: 100,
+            },
           )) {
             const comment = page.data.find(
               (c) => c.user?.id === me && c.body?.endsWith(marker),
             );
-            if (comment) return comment.id;
+            if (comment) return comment;
           }
           return null;
         },
-        create: async (body) =>
-          (await client.rest.issues.createComment({ ...args, body })).data.id,
-        update: async (comment_id, body) => {
-          await client.rest.issues.updateComment({
-            owner,
-            repo,
-            comment_id,
-            body,
-          });
-        },
+        create: async (body, sha) =>
+          (
+            await client.rest.issues.createComment({
+              ...(await writeTarget(sha)),
+              issue_number: prNumber,
+              body,
+            })
+          ).data,
+        update: async (comment_id, body, sha) =>
+          (
+            await client.rest.issues.updateComment({
+              ...(await writeTarget(sha)),
+              comment_id,
+              body,
+            })
+          ).data,
       };
     },
   };

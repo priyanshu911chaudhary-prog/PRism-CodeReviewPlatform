@@ -1,169 +1,186 @@
 "use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Empty, EmptyTitle, EmptyDescription } from "@/components/ui/empty";
-import { Spinner } from "@/components/ui/spinner";
-import { Button } from "@/components/ui/button";
-import { ExternalLink, Clock, CheckCircle2 } from "lucide-react";
+import { useState } from "react";
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
-import { getReview } from "@/modules/review/actions";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import { Blobatar } from "@/components/ui/blobatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/PageHeader";
-import React from "react";
+import { listReviews, listReviewSkips } from "@/modules/review/actions";
+import { RequestReviewForm } from "@/modules/review/components/request-review-form";
+import { isActiveReview, reviewStatusLabel } from "@/modules/review/lib/status";
 
-interface ReviewType {
-  id: string;
-  repository?: { name: string };
-  status: string;
-  createdAt: string | Date;
-  prUrl?: string;
-  prTitle?: string;
-  review?: string;
-}
-
-const ReviewCardItem = React.memo(({ review }: { review: ReviewType }) => {
-  return (
-    <Card className="hover:shadow-md transition-all duration-200 border-border/50 bg-card overflow-hidden">
-      <CardHeader className="pb-4 border-b border-border/40 bg-muted/20">
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <Blobatar
-                name={review.repository?.name || "repo"}
-                className="h-6 w-6 rounded-md shrink-0"
-                blobatar={{ animate: "hover" }}
-              />
-              <Badge
-                variant="secondary"
-                className="bg-secondary/50 font-mono text-xs"
-              >
-                {review.repository?.name}
-              </Badge>
-
-              <Badge
-                variant={
-                  ["POSTED", "DONE"].includes(review.status)
-                    ? "default"
-                    : "outline"
-                }
-                className={`capitalize text-xs ${["POSTED", "DONE"].includes(review.status) ? "bg-success/10 text-success hover:bg-success/20 border-success/20" : ""}`}
-              >
-                {review.status}
-              </Badge>
-            </div>
-
-            <div className="flex items-center text-muted-foreground text-xs gap-1.5">
-              <Clock className="w-3.5 h-3.5" />
-              <span>
-                {formatDistanceToNow(new Date(review.createdAt), {
-                  addSuffix: true,
-                })}
-              </span>
-            </div>
-          </div>
-
-          <CardTitle className="text-xl leading-tight group mt-1">
-            <a
-              href={review.prUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-primary transition-colors inline-flex items-baseline gap-1.5 focus-visible:outline-2 focus-visible:outline-ring rounded-sm"
-            >
-              <span className="line-clamp-2">{review.prTitle}</span>
-              <ExternalLink className="w-4 h-4 text-muted-foreground opacity-50 group-hover:opacity-100 transition-opacity translate-y-0.5 shrink-0" />
-            </a>
-          </CardTitle>
-        </div>
-      </CardHeader>
-      <CardContent className="pt-6">
-        <div className="relative">
-          <div className="prose prose-sm md:prose-base dark:prose-invert max-w-none text-foreground/90 prose-headings:font-semibold prose-a:text-primary prose-a:no-underline hover:prose-a:underline overflow-hidden max-h-[150px]">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>
-              {review.review}
-            </ReactMarkdown>
-          </div>
-
-          <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-card to-transparent pointer-events-none" />
-        </div>
-
-        <div className="mt-2 flex justify-center">
-          <Button
-            variant="secondary"
-            size="sm"
-            asChild
-            className="rounded-full px-6 shadow-sm border border-border/50"
-          >
-            <a
-              href={review.prUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2"
-            >
-              View on GitHub <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
-  );
-});
-
-ReviewCardItem.displayName = "ReviewCardItem";
+const skipReasons = {
+  PAUSED: "Automatic reviews were paused.",
+  DRAFT: "This pull request was a draft.",
+  QUOTA: "This repository reached its review limit.",
+};
 
 export default function ReviewPage() {
-  const {
-    data: reviews,
-    isLoading,
-    error,
-  } = useQuery({
-    queryKey: ["reviews"],
-    queryFn: async () => {
-      return await getReview();
-    },
+  const [after, setAfter] = useState<string>();
+  const { data, isPending, isError, isFetching, refetch } = useQuery({
+    queryKey: ["reviews", after],
+    queryFn: () => listReviews(after ? { after } : {}),
+    refetchInterval: (query) =>
+      !after &&
+      query.state.data?.reviews.some((review) => isActiveReview(review.status))
+        ? 5000
+        : false,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
+  });
+  const skips = useQuery({
+    queryKey: ["skipped-reviews"],
+    queryFn: listReviewSkips,
   });
 
   return (
-    <div className="flex flex-col gap-6 w-full max-w-7xl mx-auto">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <PageHeader
-        title="Review History"
-        description="Your latest AI-powered code review summaries."
+        title="Pull request reviews"
+        description="Follow review progress and open published feedback."
       />
-
-      {isLoading && (
-        <div className="flex justify-center p-8">
-          <Spinner className="size-8 text-muted-foreground" />
-        </div>
+      <RequestReviewForm />
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="outline"
+          disabled={isFetching || skips.isFetching}
+          onClick={() => {
+            void refetch();
+            void skips.refetch();
+          }}
+        >
+          Refresh
+        </Button>
+        {after && (
+          <Button variant="ghost" onClick={() => setAfter(undefined)}>
+            Latest reviews
+          </Button>
+        )}
+      </div>
+      {skips.isError && (
+        <p role="alert">
+          Skipped reviews could not be loaded. Refresh to try again.
+        </p>
       )}
-
-      {error && (
-        <Empty className="my-8 border-destructive/50">
-          <EmptyTitle>Error</EmptyTitle>
-          <EmptyDescription>
-            Failed to fetch reviews: {error.message}
-          </EmptyDescription>
-        </Empty>
+      {!!skips.data?.length && (
+        <section aria-labelledby="skipped-heading" className="space-y-2">
+          <h2 id="skipped-heading" className="text-lg font-semibold">
+            Recently skipped
+          </h2>
+          <ul className="divide-y rounded-md border">
+            {skips.data.map((skip) => (
+              <li
+                key={skip.id}
+                className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3 text-sm"
+              >
+                {skip.prUrl ? (
+                  <a
+                    className="font-medium underline"
+                    href={skip.prUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {skip.repository} #{skip.prNumber}
+                  </a>
+                ) : (
+                  <span className="font-medium">
+                    {skip.repository} #{skip.prNumber}
+                  </span>
+                )}
+                <code>{skip.headSha}</code>
+                <span>{skipReasons[skip.reason]} No quota used.</span>
+                <time
+                  className="text-muted-foreground"
+                  dateTime={skip.createdAt.toISOString()}
+                >
+                  {formatDistanceToNow(skip.createdAt, { addSuffix: true })}
+                </time>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
-
-      {!isLoading && !error && reviews?.length === 0 && (
-        <Empty className="my-8">
-          <CheckCircle2 className="w-12 h-12 text-muted-foreground mb-4 opacity-20" />
-          <EmptyTitle>No reviews yet</EmptyTitle>
-          <EmptyDescription>
-            Your AI-powered code reviews will appear here once available.
-          </EmptyDescription>
-        </Empty>
+      {isPending && <p role="status">Loading reviews…</p>}
+      {isError && (
+        <p role="alert">Reviews could not be loaded. Refresh to try again.</p>
       )}
-
-      {!isLoading && !error && reviews && reviews.length > 0 && (
-        <div className="grid gap-6">
-          {reviews.map((review: ReviewType) => (
-            <ReviewCardItem key={review.id} review={review} />
-          ))}
-        </div>
+      {data?.reviews.length === 0 && (
+        <p>
+          {after
+            ? "No older reviews are available."
+            : "No reviews recorded yet. Open a pull request or push a new commit to an open pull request in a connected repository."}
+        </p>
+      )}
+      <div className="grid gap-4">
+        {data?.reviews.map((review) => (
+          <Card key={review.id}>
+            <CardHeader>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm text-muted-foreground">
+                  {review.repository.name} #{review.prNumber}
+                </span>
+                <Badge
+                  variant={
+                    review.status === "FAILED" ? "destructive" : "secondary"
+                  }
+                >
+                  {reviewStatusLabel(review.status, review.privateReview)}
+                </Badge>
+                {review.privateReview && (
+                  <Badge variant="outline">Private pre-review</Badge>
+                )}
+              </div>
+              <CardTitle>
+                <Link
+                  className="hover:underline"
+                  href={`/dashboard/reviews/${review.id}`}
+                >
+                  {review.prTitle}
+                </Link>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-wrap items-center gap-3 text-sm">
+              <code>{review.headSha}</code>
+              <span className="text-muted-foreground">
+                Updated{" "}
+                {formatDistanceToNow(review.updatedAt, { addSuffix: true })}
+              </span>
+              {review.githubPostUrl ? (
+                <a
+                  className="underline"
+                  href={review.githubPostUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Open published review
+                </a>
+              ) : (
+                review.prUrl && (
+                  <a
+                    className="underline"
+                    href={review.prUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Open pull request
+                  </a>
+                )
+              )}
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+      {data?.next && (
+        <Button
+          className="self-start"
+          variant="outline"
+          onClick={() => setAfter(data.next ?? undefined)}
+        >
+          Older reviews
+        </Button>
       )}
     </div>
   );
